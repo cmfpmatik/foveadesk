@@ -2,7 +2,7 @@
 <html>
     <head>
         <meta charset="UTF-8">
-        <title>Faveo Knowledge Base</title>
+        <title>FoveaDesk - Base de connaissances</title>
         <meta content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' name='viewport'>
         <!-- Bootstrap 3.3.2 -->
         <link href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.1/css/bootstrap.min.css" rel="stylesheet" type="text/css" />
@@ -46,13 +46,13 @@
                 @if($settings->logo)
                     <a href=""><img src="{{asset('lb-faveo/Img/icon/'.$settings->logo)}}" class="logo" alt="KNOWLEDGE BASE"/></a>
                 @else
-                    <a href="" class="logo">KNOWLEDGE BASE</a>
+                    <a href="" class="logo">{{ __('KNOWLEDGE BASE') }}</a>
                 @endif
                 <!-- Header Navbar: style can be found in header.less -->
                 <nav class="navbar navbar-static-top" role="navigation">
                     <!-- Sidebar toggle button-->
                     <a href="#" class="sidebar-toggle" data-toggle="offcanvas" role="button">
-                        <span class="sr-only">Toggle navigation</span>
+                        <span class="sr-only">{{ __('Toggle navigation') }}</span>
                         <span class="icon-bar"></span>
                         <span class="icon-bar"></span>
                         <span class="icon-bar"></span>
@@ -137,9 +137,9 @@
                                                 <p>{!! Auth::user()->firstname !!}{!! " ". Auth::user()->lastname !!}</p>
                                             @endif
                                             @if(Auth::user() && Auth::user()->active==1)
-                                                <a href="#"><i class="fa fa-circle text-success"></i> Online</a>
+                                                <a href="#"><i class="fa fa-circle text-success"></i> {{ __('Online') }}</a>
                                             @else
-                                                <a href="#"><i class="fa fa-circle"></i> Offline</a>
+                                                <a href="#"><i class="fa fa-circle"></i> {{ __('Offline') }}</a>
                                             @endif
                             </div>
                         </div>
@@ -235,7 +235,7 @@
                 <div class="pull-right hidden-xs">
                     <b>{!! Lang::get('lang.version') !!}</b> {{$settings->version}}
                 </div>
-                <strong>Copyright &copy; {{date("Y")}} <a href="{{$settings->website}}"> {{$settings->company_name}}</a>.  Powered By <a href="http://www.faveohelpdesk.com">Faveo</a>.</strong>
+                <strong>Copyright &copy; {{date("Y")}} <a href="{{$settings->website}}"> {{$settings->company_name}}</a>.  Based on <a href="http://www.faveohelpdesk.com">Faveo</a>.</strong>
             </footer>
         </div><!-- ./wrapper -->
 

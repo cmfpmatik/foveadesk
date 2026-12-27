@@ -25,7 +25,7 @@
     @if(Session::has('success'))
     <div class="alert alert-success alert-dismissable">
         <i class="fa  fa-check-circle"></i>
-        <b>Success!</b>
+        <b>{{ __('Success!') }}</b>
         <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
         {{Session::get('success')}}
     </div>
@@ -34,7 +34,7 @@
     @if(Session::has('fails'))
     <div class="alert alert-danger alert-dismissable">
         <i class="fa fa-ban"></i>
-        <b>Alert!</b> Failed.
+        <b>{{ __('Alert!') }}</b> {{ __('Failed.') }}
         <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
         {{Session::get('fails')}}
     </div>

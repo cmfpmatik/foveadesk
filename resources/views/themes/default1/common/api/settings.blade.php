@@ -21,7 +21,7 @@ class="nav-link active"
 @section('content')
 @if (count($errors) > 0)
 <div class="alert alert-danger">
-    <strong>Whoops!</strong> There were some problems with your input.<br><br>
+    <strong>{{ __('Whoops!') }}</strong> {{ __('There were some problems with your input.') }}<br><br>
     <ul>
         @foreach ($errors->all() as $error)
         <li>{{ $error }}</li>
@@ -165,7 +165,7 @@ jQuery(document).ready(function() {
                 // alert(response);
 
                 $("#messageBody").empty();
-                var message = "<div class='alert alert-info mb-0'>Copy and paste in the api to set a different Api key</div> <br/><b>Api key</b> : " + response;
+                var message = "<div class='alert alert-info mb-0'>{!! addslashes(__('Copy and paste in the api to set a different Api key')) !!}</div> <br/><b>Api key</b> : " + response;
                 $('#messageBody').html(message);
 
                 $('#clickGenerate').trigger("click");

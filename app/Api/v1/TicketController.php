@@ -515,18 +515,21 @@ class TicketController extends Controller
                     if ($ticket_delete->status == 5) {
                         $ticket_delete->delete();
                         $ticket_threads = Ticket_Thread::where('ticket_id', '=', $id)->get();
+                        $thread_ids = $ticket_threads->pluck('id')->all();
+                        if (!empty($thread_ids)) {
+                            $ticket_attachments = Ticket_attachments::whereIn('thread_id', $thread_ids)->get();
+                            if ($ticket_attachments) {
+                                foreach ($ticket_attachments as $ticket_attachment) {
+                                    if ($ticket_attachment) {
+                                        $ticket_attachment->delete();
+                                    }
+                                }
+                            }
+                        }
                         if ($ticket_threads) {
                             foreach ($ticket_threads as $ticket_thread) {
                                 if ($ticket_thread) {
                                     $ticket_thread->delete();
-                                }
-                            }
-                        }
-                        $ticket_attachments = Ticket_attachments::where('thread_id', '=', $id)->get();
-                        if ($ticket_attachments) {
-                            foreach ($ticket_attachments as $ticket_attachment) {
-                                if ($ticket_attachment) {
-                                    $ticket_attachment->delete();
                                 }
                             }
                         }

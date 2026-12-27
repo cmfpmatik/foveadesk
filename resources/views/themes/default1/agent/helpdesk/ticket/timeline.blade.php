@@ -16,6 +16,7 @@ active
 <?php
 $user = App\User::where('id', '=', $tickets->user_id)->first();
 $assignedto = App\User::where('id', '=', $tickets->assigned_to)->first();
+$equipe = $tickets->team_id ? App\Model\helpdesk\Agent\Teams::where('id', '=', $tickets->team_id)->first() : null;
 $agent_group = Auth::user()->assign_group;
 $group = App\Model\helpdesk\Agent\Groups::where('id', '=', $agent_group)->where('group_status', '=', '1')->first();
 ?>
@@ -33,6 +34,13 @@ $group = App\Model\helpdesk\Agent\Groups::where('id', '=', $agent_group)->where(
         <span>{!! Lang::get('lang.User') !!} </span>
         </br><i class="fa fa-user"></i> <b>{{$user->name() }}</b>
     </a>
+    @if($group && $group->can_edit_ticket == 1)
+    <div class="px-2 pb-2">
+        <button type="button" class="btn btn-xs btn-primary btn-block" data-toggle="modal" data-target="#ChangeOwner">
+            <i class="fas fa-user-edit"></i> {{ __('Edit client') }}
+        </button>
+    </div>
+    @endif
 </li>
 <li class="nav-item">
     @if($tickets->assigned_to > 0)
@@ -40,10 +48,16 @@ $group = App\Model\helpdesk\Agent\Groups::where('id', '=', $agent_group)->where(
         <span>{!! Lang::get('lang.Assigned_To') !!} </span>
         </br> {{$assignedto->first_name}}
     </a>
-    @else
+    @elseif(!$equipe)
     <a href="" class="nav-link">
         <span>{!! Lang::get('lang.Unassigned') !!} </span>
     </a>
+    @endif
+    @if($equipe)
+    <div class="nav-link">
+        <span>ÉQUIPE</span>
+        </br><i class="fa fa-users"></i> {{ $equipe->name }}
+    </div>
     @endif
 </li>
 
@@ -126,7 +140,17 @@ if ($thread->title != "") {
 <!-- Main content -->
 <div class="card card-light">
     <div class="card-header">
-        <h3 class="card-title" id="refresh2"><i class="fas fa-ticket-alt"> </i> {!! $thread->getSubject() !!}</h3>
+        <div class="d-flex justify-content-between align-items-center">
+            <div>
+                <h3 class="card-title" id="refresh2"><i class="fas fa-ticket-alt"> </i> <span id="subject-display">{!! $thread->getSubject() !!}</span></h3>
+                <input type="text" id="subject-input" value="{!! $thread->getSubject() !!}" style="display: none!important;" class="form-control d-inline-block w-auto">
+            </div>
+            <div>
+                <button id="edit-subject-btn" class="btn btn-sm btn-primary">{{ __('Edit Subject') }}</button>
+                <button id="save-subject-btn" class="btn btn-sm btn-success" style="display: none;">{{ __('Save') }}</button>
+                <button id="cancel-subject-btn" class="btn btn-sm btn-secondary" style="display: none;">{{ __('Cancel') }}</button>
+            </div>
+        </div>
     </div>
     <!-- ticket details Table -->
     <div class="card-body">
@@ -138,16 +162,23 @@ if ($thread->title != "") {
 
             if ($group->can_edit_ticket == 1) {
                 ?>
-            <button type="button" class="btn btn-sm btn-default btn-tool">
+            <button type="button" class="btn btn-sm btn-default btn-tool" data-toggle="modal" data-target="#Edit">
 
                 <i class="fas fa-edit" style="color:green;"></i> {{trans('lang.edit')}}
 
             </button>            <?php } ?>
 
             <?php if ($group->can_assign_ticket == 1) { ?>
-            <button type="button" class="btn btn-sm btn-default btn-tool">
+            <button type="button" class="btn btn-sm btn-default btn-tool" data-toggle="modal" data-target="#assign{{$tickets->id}}">
 
                 <i class="fas fa-hand-point-right" style="color:orange;"></i> {{trans('lang.assign')}}
+
+            </button>            <?php } ?>
+
+            <?php if ($group->can_edit_ticket == 1) { ?>
+            <button type="button" class="btn btn-sm btn-default btn-tool" data-toggle="modal" data-target="#ChangeOwner">
+
+                <i class="fas fa-user-edit" style="color:#0d6efd;"></i> {{ __('Change Client') }}
 
             </button>            <?php } ?>
 
@@ -429,6 +460,108 @@ if ($thread->title != "") {
                                 </div>
                             </div>
                         </div>
+                                                        <script type="text/javascript">
+                                    $(document).ready(function () {
+                                        $("#ai-analyze-btn").on('click', function () {
+                                            var replyContent = "";
+
+                                            try {
+                                                replyContent = $('#reply_content').summernote('code');
+                                            } catch (error) {
+                                                replyContent = $('#reply_content').val();
+                                            }
+
+                                            if (!replyContent.trim()) {
+                                                alert("Veuillez entrer du texte pour l'analyse IA");
+                                                return;
+                                            }
+
+                                            // Récupérer le prompt personnalisé
+                                            var improvementPrompt = $('#improvement-prompt').val();
+                                            if (!improvementPrompt.trim()) {
+                                                alert("Veuillez entrer un prompt d'amélioration");
+                                                return;
+                                            }
+
+                                            $(this).html('<i class="fas fa-spinner fa-spin"></i> Analyse en cours...');
+                                            $(this).prop('disabled', true);
+
+                                            $.ajax({
+                                                url: "{{ route('ia.ameliorer') }}",
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    _token: '{{ csrf_token() }}',
+                    type: 'reponse',
+                    consigne: improvementPrompt,
+                    texte: replyContent
+                },
+                                                success: function (response) {
+                                                    const improvedText = response.texte;
+
+                                                    // Créer une boîte de dialogue modal pour afficher le résultat de l'analyse
+                                                    var modalHtml = `
+                                        <div class="modal fade" id="aiAnalysisModal" tabindex="-1" role="dialog" aria-labelledby="aiAnalysisModalLabel">
+                                            <div class="modal-dialog modal-lg" role="document">
+                                                <div class="modal-content">
+                                                    <div class="modal-header">
+                                                        <h4 class="modal-title" id="aiAnalysisModalLabel">Analyse IA de votre réponse</h4>
+                                                        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <h5>Réponse améliorée:</h5>
+                                                        <div class="alert alert-info">
+                                                            ${improvedText}
+                                                        </div>
+                                                        <div class="form-check mt-3">
+                                                            <input class="form-check-input" type="checkbox" id="useAiText" checked>
+                                                            <label class="form-check-label" for="useAiText">
+                                                                Utiliser cette réponse améliorée
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer justify-content-between">
+                                                        <button type="button" class="btn btn-default" data-dismiss="modal">Annuler</button>
+                                                        <button type="button" class="btn btn-primary" id="applyAiChanges">Appliquer les modifications</button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        `;
+
+                                                    // Supprimer la modal existante s'il y en a une
+                                                    $("#aiAnalysisModal").remove();
+
+                                                    // Ajouter la nouvelle modal au document
+                                                    $('body').append(modalHtml);
+
+                                                    // Afficher la modal
+                                                    $("#aiAnalysisModal").modal('show');
+
+                                                    // Gérer le clic sur "Appliquer les modifications"
+                                                    $("#applyAiChanges").click(function () {
+                                                        if ($("#useAiText").is(':checked')) {
+                                                            try {
+                                                                $('#reply_content').summernote('code', improvedText);
+                                                            } catch (error) {
+                                                                $('#reply_content').val(improvedText);
+                                                            }
+                                                        }
+                                                        $("#aiAnalysisModal").modal('hide');
+                                                    });
+                                                },
+                                                error: function (xhr, status, error) {
+                                                    alert((xhr.responseJSON && xhr.responseJSON.erreur) || "Une erreur s'est produite lors de l'analyse IA. Veuillez réessayer.");
+                                                },
+                                                complete: function () {
+                                                    // Restaurer le bouton à son état initial
+                                                    $("#ai-analyze-btn").html('<i class="fas fa-robot"></i> Analyser avec IA');
+                                                    $("#ai-analyze-btn").prop('disabled', false);
+                                                }
+                                            });
+                                        });
+                                    });
+                                </script>
                         <div class="form-group {{ $errors->has('title') ? 'has-error' : '' }}"  id="reply_content_class">
                             <div class="row">
                                 <!-- reply content -->
@@ -444,6 +577,30 @@ if ($thread->title != "") {
                             </div>
                         </div>
                         <div class="form-group {{ $errors->has('title') ? 'has-error' : '' }}" id="reply_content_class">
+                            
+                                    <div class="row">
+                                        <div class="col-md-2">
+                                            <label>Prompt d'amélioration :</label>
+                                        </div>
+                                        <div class="col-md-10">
+                                            <textarea class="form-control" id="improvement-prompt" rows="2" placeholder="Instructions pour améliorer le texte...">{{ \App\Services\AssistantIa::lire('consigne_reponse') }}</textarea>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-group {{ $errors->has('title') ? 'has-error' : '' }}">
+                                    <div class="row">
+                                        <div class="col-md-2"></div>
+                                        <div class="col-md-10">
+                                            <div id="t5">
+                                                <button id="ai-analyze-btn" type="button" class="btn btn-info mr-2"><i
+                                                        class="fas fa-robot"></i> Amélioration par IA</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-group {{ $errors->has('title') ? 'has-error' : '' }}"
+                                    id="reply_content_class">
+
                             <div class="row">
                                 <div class="col-md-2">
                                         <label> {!! Lang::get('lang.attachment') !!}</label>
@@ -453,7 +610,7 @@ if ($thread->title != "") {
                                             <span class='btn btn-default btn-file'> <i class='fa fa-paperclip'></i> <span>{!! Lang::get('lang.upload') !!}</span><input type='file' name='attachment[]' id='attachment' multiple/></span>
                                             <div id='file_details'></div><div id='total-size'></div>{!! Lang::get('lang.max') !!}. {!! $max_size_in_actual !!}
                                             <div>
-                                                <a href="javascript:;" id='clear-file' onClick='clearAll()' style='display:none; cursor:pointer;'><i class='fas fa-times'></i> Clear all</a>
+                                                <a href="javascript:;" id='clear-file' onClick='clearAll()' style='display:none; cursor:pointer;'><i class='fas fa-times'></i> {{ __('Clear all') }}</a>
                                             </div>
                                         </div>
                                         
@@ -465,7 +622,12 @@ if ($thread->title != "") {
                                 <div class="col-md-2"></div>
                                 <div class="col-md-10">
                                     <div id="t5">
-                                        <button id="replybtn" type="submit" class="btn btn-primary"><i class="fas fa-check-square" style="color:white;"> </i> {!! Lang::get('lang.update') !!}</button>
+                                        <div class="form-check mb-2">
+                                                <input type="checkbox" id="ne-pas-prevenir" class="form-check-input" autocomplete="off">
+                                                <label class="form-check-label" for="ne-pas-prevenir"><strong>Ne pas envoyer cette réponse par e-mail au client</strong></label>
+                                                <small class="form-text text-muted">Si vous cochez, la réponse est enregistrée et reste visible par le client dans son espace, mais ni lui ni les personnes en copie ne reçoivent d'e-mail.</small>
+                                            </div>
+                                            <button id="replybtn" type="submit" class="btn btn-primary"><i class="fas fa-check-square" style="color:white;"> </i> {!! Lang::get('lang.update') !!}</button>
                                     </div>
                                 </div>
                             </div>
@@ -709,10 +871,11 @@ if ($thread->title != "") {
                                                                 var $iframe = "Id{{$conversation->id}}";
                                                                         $('<iframe src="about:blank" id=' + $iframe + ' class="iframe" frameborder="0"  scrolling="no" width="100%" style="height:1px"></iframe>').appendTo(".timeline-body{{$conversation->id}}");
                                                                         setTimeout(function(){
-                                                                        $('#' + $iframe).contents().find('body').append('<body><style>body{display:inline-block;}</style>{!!$conversation->purify(true)!!}<body>');
+                                                                        $('#' + $iframe).contents().find('body').append('<body><style>body{display:inline-block;}</style>{!!$conversation->affichage()!!}<body>');
                                                                         }, 100);
-                                                                        setTimeout(function(){
-                                                                        var frameid = document.getElementById($iframe);
+                                                                        var ajuster = function(){
+ var frameid = document.getElementById($iframe);
+ if (!frameid) { return; }
                                                                                 $("#" + $iframe).contents().find('a').attr('target', '_blank')
                                                                                 if (parseInt($("#" + $iframe).contents().find('img').css('width')) > 700){
                                                                         $("#" + $iframe).contents().find('img').css('width', '96%');
@@ -720,7 +883,10 @@ if ($thread->title != "") {
                                                                         frameid.contentWindow.document.body.style.width = "96%";
                                                                                 var iframe_height = frameid.contentWindow.document.body.scrollHeight;
                                                                                 frameid.style.height = iframe_height + "px";
-                                                                        }, 1000);
+                                                                        };
+ setTimeout(ajuster, 1000);
+ // les images arrivent après le texte : la hauteur est recalculée à chaque chargement
+ setTimeout(function(){ $('#' + $iframe).contents().find('img').on('load', ajuster); }, 150);
                                                                 }, 0);
                                                         }
                                                         else{
@@ -730,10 +896,11 @@ if ($thread->title != "") {
                                                                 var $iframe = "Id{{$conversation->id}}";
                                                                 $('<iframe src="about:blank" id=' + $iframe + ' class="iframe" frameborder="0"  scrolling="no" width="100%" style="height:1px"></iframe>').appendTo(".timeline-body{{$conversation->id}}");
                                                                 setTimeout(function(){
-                                                                $('#' + $iframe).contents().find('body').append('<body><style>body{display:inline-block;}</style>{!!$conversation->purify(true)!!}<body>');
+                                                                $('#' + $iframe).contents().find('body').append('<body><style>body{display:inline-block;}</style>{!!$conversation->affichage()!!}<body>');
                                                                 }, 100);
-                                                                setTimeout(function(){
-                                                                var frameid = document.getElementById($iframe);
+                                                                var ajuster = function(){
+ var frameid = document.getElementById($iframe);
+ if (!frameid) { return; }
                                                                         $("#" + $iframe).contents().find('a').attr('target', '_blank')
                                                                         if (parseInt($("#" + $iframe).contents().find('img').css('width')) > 700){
                                                                 $("#" + $iframe).contents().find('img').css('width', '96%');
@@ -741,7 +908,10 @@ if ($thread->title != "") {
                                                                 frameid.contentWindow.document.body.style.width = "100%";
                                                                         var iframe_height = frameid.contentWindow.document.body.scrollHeight;
                                                                         frameid.style.height = iframe_height + "px";
-                                                                }, 1000);
+                                                                };
+ setTimeout(ajuster, 1000);
+ // les images arrivent après le texte : la hauteur est recalculée à chaque chargement
+ setTimeout(function(){ $('#' + $iframe).contents().find('img').on('load', ajuster); }, 150);
                                                         }, 0);
                                                         }
                                             </script>
@@ -827,7 +997,7 @@ if ($thread->title != "") {
                         <div class="form-group">
                             <label>{!! Lang::get('lang.title') !!} <span class="text-red"> *</span></label>
                             <input type="text" name="subject" class="form-control" value="{{$thread->title}}" >
-                            <spam id="error-subject" style="display:none" class="help-block text-red">This is a required field</spam>
+                            <spam id="error-subject" style="display:none" class="help-block text-red">{{ __('This is a required field') }}</spam>
                         </div>
                         <div class="row">
                             <div class="col-md-6">
@@ -843,7 +1013,7 @@ if ($thread->title != "") {
                                         ?> >{!! $sla_plan->grace_period !!}</option>
                                         @endforeach
                                     </select>
-                                    <spam id="error-sla" style="display:none" class="help-block text-red">This is a required field</spam>
+                                    <spam id="error-sla" style="display:none" class="help-block text-red">{{ __('This is a required field') }}</spam>
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -860,7 +1030,7 @@ if ($thread->title != "") {
                                         ?> >{!! $helptopic->topic !!}</option>
                                         @endforeach
                                     </select>
-                                    <spam id="error-help" style="display:none" class="help-block text-red">This is a required field</spam>
+                                    <spam id="error-help" style="display:none" class="help-block text-red">{{ __('This is a required field') }}</spam>
                                 </div>
                             </div>
                             <div class="col-md-6">
@@ -876,7 +1046,7 @@ if ($thread->title != "") {
                                         ?> >{!! $ticketsource->value !!}</option>
                                         @endforeach 
                                     </select>
-                                    <spam id="error-source" style="display:none" class="help-block text-red">This is a required field</spam>
+                                    <spam id="error-source" style="display:none" class="help-block text-red">{{ __('This is a required field') }}</spam>
                                 </div>
                             </div>
     <?php ?>
@@ -893,7 +1063,7 @@ if ($thread->title != "") {
                                         ?> >{!! $ticket_priority->priority_desc !!}</option>
                                         @endforeach
                                     </select>
-                                    <spam id="error-priority" style="display:none" class="help-block text-red">This is a required field</spam>
+                                    <spam id="error-priority" style="display:none" class="help-block text-red">{{ __('This is a required field') }}</spam>
                                 </div>
                             </div>
                         </div>
@@ -963,7 +1133,7 @@ if ($thread->title != "") {
                         <div class="tab-pane active" id="ahah1">
                             <div id="change_alert" class="alert alert-danger alert-dismissable" style="display:none;">
                                 <button id="change_dismiss" type="button" class="close" data-dismiss="alert"  aria-hidden="true">×</button>
-                                <b><i class="icon fa fa-exclamation-circle"></i>Alert!</b>
+                                <b><i class="icon fa fa-exclamation-circle"></i>{{ __('Alert!') }}</b>
                                 <div id="message-success42"></div>
                             </div>
                             <div>
@@ -981,7 +1151,7 @@ if ($thread->title != "") {
                                         <div id="change-refresh" class="col-md-10">
 <?php $user = App\User::where('id', '=', $tickets->user_id)->first(); ?>
                                             <!-- <b>{!! Lang::get('lang.user_details') !!}User Details</b><br/> -->
-                                            <b>Current owner</b><br/>
+                                            <b>{{ __('Current owner') }}</b><br/>
                                             {!! $user->user_name !!}<br/>{!! $user->email !!}<br/>
                                             @if($user->phone != null)
                                             <b>{!! Lang::get('lang.contact_informations') !!}Contact Informations</b><br/>
@@ -1002,7 +1172,7 @@ if ($thread->title != "") {
                         <div class="tab-pane" id="haha2">
                             <div id="change_alert2" class="alert alert-danger alert-dismissable" style="display:none;">
                                 <button id="change_dismiss" type="button" class="close" data-dismiss="alert"  aria-hidden="true">×</button>
-                                <b><i class="icon fa fa-check"></i>Alert!</b>
+                                <b><i class="icon fa fa-check"></i>{{ __('Alert!') }}</b>
                                 <div id="message-success422"></div>
                             </div>
                             <div id="abc" class="p-2">
@@ -1041,7 +1211,7 @@ if ($thread->title != "") {
                     </div>
                     <div id="assign_alert" class="alert alert-success alert-dismissable" style="display:none;">
                         <button id="assign_dismiss" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
-                        <h4><i class="icon fa fa-check"></i>Alert!</h4>
+                        <h4><i class="icon fa fa-check"></i>{{ __('Alert!') }}</h4>
                         <div id="message-success1"></div>
                     </div>
                     <div class="modal-body">
@@ -1054,13 +1224,18 @@ if ($thread->title != "") {
                                 <?php
                                 $assign = App\User::where('role', '!=', 'user')->where('active', '=', '1')->orderBy('first_name')->get();
                                 $count_assign = count($assign);
-                                $teams = App\Model\helpdesk\Agent\Teams::where('status', '=', '1')->get();
+                                $teams = App\Model\helpdesk\Agent\Teams::where('status', '=', '1')->orderBy('name')->get();
                                 $count_teams = count($teams);
                                 ?>
                                
                                 <optgroup label="Agents ( {!! $count_assign !!} )">
                                     @foreach($assign as $user)
                                     <option  value="user_{{$user->id}}">{{$user->first_name." ".$user->last_name}}</option>
+                                    @endforeach
+                                </optgroup>
+                                <optgroup label="Équipes ( {{ $count_teams }} )">
+                                    @foreach($teams as $team)
+                                    <option value="team_{{ $team->id }}">{{ $team->name }}</option>
                                     @endforeach
                                 </optgroup>
                             </select>
@@ -1211,12 +1386,12 @@ if ($thread->title != "") {
                             <div class="col-md-12">
                                 <div id="merge-succ-alert" class="alert alert-success alert-dismissable" style="display:none;" >
                                     <!-- <button id="dismiss-merge" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button> -->
-                                    <b><i class="icon fa fa-check"></i>Alert!</b>
+                                    <b><i class="icon fa fa-check"></i>{{ __('Alert!') }}</b>
                                     <div id="message-merge-succ"></div>
                                 </div>
                                 <div id="merge-err-alert" class="alert alert-danger alert-dismissable" style="display:none;">
                                     <!-- <button id="dismiss-merge2" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button> -->
-                                    <h4><i class="icon fas fa-ban"></i>Alert!</h4>
+                                    <h4><i class="icon fas fa-ban"></i>{{ __('Alert!') }}</h4>
                                     <div id="message-merge-err"></div>
                                 </div>
                             </div>
@@ -1370,7 +1545,7 @@ if ($thread->title != "") {
     });
             jQuery(document).ready(function() {
     // Close a ticket
-    $('#close').on('click', function(e) {
+    $(document).on('click', '#close', function(e) {
     $.ajax({
     type: "POST",
             url: "../ticket/close/{{$tickets->id}}",
@@ -1578,7 +1753,10 @@ if ($thread->title != "") {
             return false;
     });
 // Assign a ticket
-            $('#form1').on('submit', function() {
+ $('#form1').on('submit', function () {
+
+           // $(document).on('submit', '#form1', function(e) {
+           //     e.preventDefault();
     $.ajax({
     type: "POST",
             url: "../ticket/assign/{{ $tickets->id }}",
@@ -1589,23 +1767,22 @@ if ($thread->title != "") {
                     $("#assign_loader").show();
             },
             success: function(response) {
-            if (response == 1)
-            {
-            // $("#assign_body").show();
-            // var message = "Success";
-            // $('#message-success1').html(message);
-            // setInterval(function(){$("#alert11").hide(); },4000);   
-            location.reload();
-            var message = "Success!";
-                    $("#alert10").css('display','block');
-                    $('#message-success0').html(message);
-                    setInterval(function(){$("#dismiss10").trigger("click"); }, 2000);
-            }
-            $("#assign_body").show();
-                    $("#assign_loader").hide();
-                    $("#dismis4").trigger("click");
-                    // $("#RefreshAssign").load( "../thread/{{$tickets->id}} #RefreshAssign");
-                    // $("#General").load( "../thread/{{$tickets->id}} #General");
+                if (response == 1) {
+                // $("#assign_body").show();
+                // var message = "Success";
+                // $('#message-success1').html(message);
+                // setInterval(function(){$("#alert11").hide(); },4000);   
+                location.reload();
+                var message = "{!! addslashes(__('Success!')) !!}";
+                        $("#alert10").css('display','block');
+                        $('#message-success0').html(message);
+                        setInterval(function(){$("#dismiss10").trigger("click"); }, 2000);
+                }
+                $("#assign_body").show();
+                $("#assign_loader").hide();
+                $("#dismis4").trigger("click");
+                // $("#RefreshAssign").load( "../thread/{{$tickets->id}} #RefreshAssign");
+                // $("#General").load( "../thread/{{$tickets->id}} #General");
             }
     })
             return false;
@@ -1725,8 +1902,7 @@ if ($thread->title != "") {
             },
             success: function(response) {
 
-            if (response == 1)
-            {
+            if (response == 1) {
             $("#refresh1").load("../thread/{{$tickets->id}}   #refresh1");
             $(".embed-responsive-item").load("../thread/{{$tickets->id}}   .embed-responsive-item");
             
@@ -1768,9 +1944,9 @@ if ($thread->title != "") {
             $('#attachment').change(function() {
                 input = document.getElementById('attachment');
                 if (!input) {
-                    alert("Um, couldn't find the fileinput element.");
+                    alert("{!! addslashes(__('Um, couldn\'t find the fileinput element.')) !!}");
                 } else if (!input.files) {
-                    alert("This browser doesn't seem to support the `files` property of file inputs.");
+                    alert("{!! addslashes(__('This browser doesn\'t seem to support the `files` property of file inputs.')) !!}");
                 } else if (!input.files[0]) {
                 } else {
                     $("#file_details").html("");
@@ -1787,7 +1963,7 @@ if ($thread->title != "") {
                         total_size += parseInt(file.size);
                     }
                     if(total_size > supported_size) {
-                        $("#total-size").append("<span style='color:red'>Your total file upload size is greater than "+ supported_actual_size +"</span>");
+                        $("#total-size").append("<span style='color:red'>{!! addslashes(__('Your total file upload size is greater than')) !!} "+ supported_actual_size +"</span>");
                         $("#replybtn").addClass('disabled');
                         $("#clear-file").show();
                     } else {
@@ -1807,9 +1983,15 @@ if ($thread->title != "") {
                 return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
             }
 
+            // $(document).ready(function () {
+
+            // Remplacez la section concernée dans votre fichier timeline.blade.php
+
             $('#form3').on('submit', function() {
             var fd = new FormData(document.getElementById("form3"));
             var reply_content = document.getElementById('reply_content').value;
+
+            // Vérification du contenu de la réponse
             if(reply_content) {
                 $("#reply_content_class").removeClass('has-error');
                 $("#alert23").hide();
@@ -1825,7 +2007,13 @@ if ($thread->title != "") {
                 }, 500);
                 return false;
             }
-            var reply_content = document.getElementById('reply_content').value;
+            //var reply_content = document.getElementById('reply_content').value;
+
+            if ($("#ne-pas-prevenir").is(":checked")) {
+                fd.append('do-not-send', '1');
+            }
+
+            // Envoyer la requête Ajax
             $.ajax({
             type: "POST",
                     url: "../thread/reply/{{ $tickets->id }}",
@@ -1842,6 +2030,7 @@ if ($thread->title != "") {
                 }, 500);
             },
             success: function(json) {
+                console.log("Réponse réussie:", json);
                 $("#show3").hide();
                 $("#t1").show();
                 setTimeout(function () {
@@ -1853,47 +2042,46 @@ if ($thread->title != "") {
             },
 
                 error: function(json) {
+                    console.log("Erreur lors de l'envoi:", json);
                     $("#show3").hide();
                     $("#t1").show();
                     var res = "";
                     $.each(json.responseJSON, function (idx, topic) {
                     res += "<li>" + topic + "</li>";
                     });
-                    $("#reply-response").html("<div class='alert alert-danger'><strong>Whoops!</strong> There were some problems with your input.<br><br><ul>" + res + "</ul></div>");
+                    $("#reply-response").html("<div class='alert alert-danger'><strong>{!! addslashes(__('Whoops!')) !!}</strong> {!! addslashes(__('There were some problems with your input.')) !!}<br><br><ul>" + res + "</ul></div>");
                     //$('html, body').animate({ scrollTop: $("#heading").offset().top }, 500);
             }
             })
             return false;
 
     });
+
 // Surrender
-            $('#Surrender').on('click', function() {
+$('#Surrender').on('click', function() {
     $.ajax({
     type: "GET",
             url: "../ticket/surrender/{{ $tickets->id }}",
             success: function(response) {
 
-            if (response == 1)
-            {
-            // alert('ticket has been un assigned');
-            var message = "{!! Lang::get('lang.you_have_unassigned_your_ticket') !!}";
-                    $("#alert10").css('display','block');
-                    $('#message-success0').html(message);
-                    setInterval(function(){$("#dismiss11").trigger("click"); }, 2000);
-                    // $("#refresh1").load( "http://localhost/faveo/public/thread/{{$tickets->id}}   #refresh1");
-                    $('#surrender_button').hide();
-                    location.reload();
-            }
-            else
-            {
-            var message = "{!! Lang::get('lang.for_some_reason_your_request_failed') !!}";
-                    $("#alert13").show();
-                    $('#message-danger1').html(message);
-                    setInterval(function(){$("#dismiss13").trigger("click"); }, 2000);
-                    // alert('fail');
-                    // $( "#dismis4" ).trigger( "click" );
-            }
-            $("#dismis6").trigger("click");
+                if (response == 1) {
+                // alert('ticket has been un assigned');
+                var message = "{!! Lang::get('lang.you_have_unassigned_your_ticket') !!}";
+                        $("#alert10").css('display','block');
+                        $('#message-success0').html(message);
+                        setInterval(function(){$("#dismiss11").trigger("click"); }, 2000);
+                        // $("#refresh1").load( "http://localhost/faveo/public/thread/{{$tickets->id}}   #refresh1");
+                        $('#surrender_button').hide();
+                        location.reload();
+                } else {
+                        var message = "{!! Lang::get('lang.for_some_reason_your_request_failed') !!}";
+                        $("#alert13").show();
+                        $('#message-danger1').html(message);
+                        setInterval(function(){$("#dismiss13").trigger("click"); }, 2000);
+                        // alert('fail');
+                        // $( "#dismis4" ).trigger( "click" );
+                }
+                $("#dismis6").trigger("click");
             }
     })
             return false;
@@ -2211,5 +2399,48 @@ echo $ticket_data->title;
            $('#reply_content').summernote('pasteHTML', response);
         }
     }
+
+    $(document).ready(function() {
+        $('#edit-subject-btn').click(function() {
+            $('#subject-display').hide();
+            $('#subject-input').show();
+            $(this).hide();
+            $('#save-subject-btn').show();
+            $('#cancel-subject-btn').show();
+        });
+
+        $('#cancel-subject-btn').click(function() {
+            $('#subject-input').val($('#subject-display').text());
+            $('#subject-display').show();
+            $('#subject-input').hide();
+            $('#edit-subject-btn').show();
+            $('#save-subject-btn').hide();
+            $(this).hide();
+        });
+
+        $('#save-subject-btn').click(function() {
+            var newSubject = $('#subject-input').val();
+            $.ajax({
+                url: '{{ route("ticket.update.subject", $tickets->id) }}',
+                type: 'PATCH',
+                data: {
+                    subject: newSubject,
+                    _token: '{{ csrf_token() }}'
+                },
+                success: function(response) {
+                    $('#subject-display').text(newSubject);
+                    $('#subject-display').show();
+                    $('#subject-input').hide();
+                    $('#edit-subject-btn').show();
+                    $('#save-subject-btn').hide();
+                    $('#cancel-subject-btn').hide();
+                    alert('{!! addslashes(__('Subject updated successfully')) !!}');
+                },
+                error: function(xhr) {
+                    alert('{!! addslashes(__('Error updating subject:')) !!} ' + xhr.responseJSON.error);
+                }
+            });
+        });
+    });
 </script>
 @stop

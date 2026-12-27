@@ -114,14 +114,15 @@
                             <?php
                             $company = App\Model\helpdesk\Settings\Company::where('id', '=', '1')->first();
                             $system = App\Model\helpdesk\Settings\System::where('id', '=', '1')->first();
-                            ?>
-                            @if($system->url)
+?>
+                            @if(0 == 1)
                             <a href="{!! $system->url !!}" rel="home">
-                            @else
+			    @else
+			    
                             <a href="{{url('/')}}" rel="home">
                                 @endif
                                 @if($company->use_logo == 1)
-                                <img src="{{asset('uploads/company')}}{{'/'}}{{$company->logo}}" alt="User Image" width="200px" height="200px"/>
+                                <img src="{{asset('uploads/company')}}{{'/'}}{{$company->logo}}" alt="{{$company->company_name}}" width="200px" height="200px"/>
                                 @else
                                 @if($system->name)
                                 {!! $system->name !!}
@@ -319,7 +320,7 @@
                         <div class="form-border" style="z-index: 0;width: 85%;">
                             <div class="form-inline ">
                                 <div class="form-group input-group " style="width: 98% ">
-                                    <input type="text" name="s" class="search-field form-control" title="Enter search term" placeholder="{{trans('lang.have_a_question?_type_your_search_term_here')}}" required="" style="width: 80%">
+                                    <input type="text" name="s" class="search-field form-control" title="{{ __('Enter search term') }}" placeholder="{{trans('lang.have_a_question?_type_your_search_term_here')}}" required="" style="width: 80%">
                                     <span class="input-group-btn">
                                         <button type="submit" class="btn btn-custom btn-md " style="margin-left: 20% ;background-color: #009aba; hov: #00c0ef; color: #fff ">{{trans('lang.search')}}</button>
                                     </span>

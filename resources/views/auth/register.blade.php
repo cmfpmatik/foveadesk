@@ -86,13 +86,6 @@
             
             <div class="form-border">
      
-                <div align="center">
-                    
-                    <h4 style="background-color: #0084b4;">
-                        <a href="http://www.faveohelpdesk.com" class="logo"><img src="{{ asset('lb-faveo/media/images/logo.png')}}" width="100px;" ></a>
-                    </h4>    
-                </div>
-               
                 <div>
                     <div class="text-center">
                         <h3 class="box-title" >{{Lang::get('lang.registration')}}</h3>

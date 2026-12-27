@@ -67,7 +67,7 @@
         @endif
         @endforeach
         <div>
-            <h3>Issue</h3>
+            <h3>{{ __('Issue') }}</h3>
         </div>
         <div>
             {!! $thread->body !!}

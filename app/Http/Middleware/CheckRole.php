@@ -21,10 +21,20 @@ class CheckRole
      */
     public function handle($request, Closure $next)
     {
+        if (!$request->user()) {
+            if ($request->ajax()) {
+                $result = ['fails' => __('Unauthorized! Please login again')];
+
+                return response()->json(compact('result'));
+            }
+
+            return redirect()->guest('auth/login');
+        }
+
         if ($request->user()->role == 'admin') {
             return $next($request);
         }
 
-        return redirect('guest')->with('fails', 'You are not Authorised');
+        return redirect('guest')->with('fails', __('You are not Authorised'));
     }
 }

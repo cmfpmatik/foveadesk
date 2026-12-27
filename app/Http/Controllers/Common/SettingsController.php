@@ -289,7 +289,7 @@ class SettingsController extends Controller
         try {
             $settings->fill($request->except('logo', 'password'))->save();
 
-            return redirect()->back()->with('success', 'Settings updated Successfully');
+            return redirect()->back()->with('success', __('Settings updated Successfully'));
         } catch (Exception $e) {
             return redirect()->back()->with('fails', $e->errorInfo[2]);
         }
@@ -383,7 +383,7 @@ class SettingsController extends Controller
 
         try {
             if (!extension_loaded('zip')) {
-                throw new Exception('Please enable zip extension in your php');
+                throw new Exception(__('Please enable zip extension in your php'));
             }
             $plug = new Plugin();
             $file = $request->file('plugin');
@@ -576,7 +576,7 @@ class SettingsController extends Controller
             $plugin->delete();
         }
 
-        return redirect()->back()->with('success', 'Deleted Successfully');
+        return redirect()->back()->with('success', __('Deleted Successfully'));
     }
 
     public function StatusPlugin($slug)
@@ -586,7 +586,7 @@ class SettingsController extends Controller
         if (!$plug) {
             $plugs->create(['name' => $slug, 'path' => $slug, 'status' => 1]);
 
-            return redirect()->back()->with('success', 'Status has changed');
+            return redirect()->back()->with('success', __('Status has changed'));
         }
         $status = $plug->status;
         if ($status == 0) {
@@ -597,7 +597,7 @@ class SettingsController extends Controller
         }
         $plug->save();
 
-        return redirect()->back()->with('success', 'Status has changed');
+        return redirect()->back()->with('success', __('Status has changed'));
     }
 
     /*

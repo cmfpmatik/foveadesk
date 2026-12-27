@@ -352,6 +352,19 @@
             <!--/.col-md-2-->
             
             <!--/.col-md-2-->
+                <div class="col-md-2 col-sm-6">
+                    <div class="settingiconblue">
+                        <div class="settingdivblue">
+                            <a href="{{route('assistant-ia')}}">
+                                <span class="fa-stack fa-2x">
+                                    <i class="fas fa-robot fa-stack-1x"></i>
+                                </span>
+                            </a>
+                        </div>
+                        <div class="text-center text-sm">Assistance IA</div>
+                    </div>
+                </div>
+
             <div class="col-md-2 col-sm-6">
                 <div class="settingiconblue">
                     <div class="settingdivblue">
@@ -375,7 +388,7 @@
                             </span>
                         </a>
                     </div>
-                    <div class="text-center text-sm">Statuses</div>
+                    <div class="text-center text-sm">{{ __('Statuses') }}</div>
                 </div>
             </div>
                             

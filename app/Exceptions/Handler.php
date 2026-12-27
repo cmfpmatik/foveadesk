@@ -2,7 +2,6 @@
 
 namespace App\Exceptions;
 
-use Bugsnag\BugsnagLaravel\Facades\Bugsnag;
 use Exception;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -40,8 +39,6 @@ class Handler extends ExceptionHandler
      */
     public function report(\Throwable $e)
     {
-        $this->reportToBugsNag($e);
-
         return parent::report($e);
     }
 
@@ -213,13 +210,6 @@ class Handler extends ExceptionHandler
         }
 
         return parent::render($request, $e);
-    }
-
-    protected function reportToBugsNag(\Throwable $e)
-    {
-        if (Config::get('app.bugsnag_reporting') && env('APP_ENV') == 'production' && $this->shouldReportBugsnag($e)) {
-            Bugsnag::notifyException($e);
-        }
     }
 
     public function shouldReportBugsnag($e)

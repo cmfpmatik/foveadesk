@@ -3,17 +3,17 @@
 @section('breadcrumb')
     <div class="site-hero clearfix">
         <ol class="breadcrumb breadcrumb-custom">
-            <li class="text">You are here: </li>
+            <li class="text">{{ __('You are here:') }} </li>
 
-            <li><a href="#">Home</a></li>
-            <li>Submit Ticket</a></li>
+            <li><a href="#">{{ __('Home') }}</a></li>
+            <li>{{ __('Submit Ticket') }}</a></li>
         </ol>
     </div>
 @stop
 <!-- /breadcrumbs -->
 @section('check')
 	<div class="banner-wrapper text-center clearfix">
-		<h3 class="banner-title text-info h4">Have a Ticket?</h3>
+		<h3 class="banner-title text-info h4">{{ __('Have a Ticket?') }}</h3>
         <div class="banner-content">
         {!! Form::open(['url' => 'checkmyticket' , 'method' => 'POST'] )!!}
 
@@ -36,7 +36,7 @@
     @if(Session::has('message'))
     <div class="alert alert-success alert-dismissable">
         <i class="fa  fa-check-circle"></i>
-        <b>Success!</b>
+        <b>{{ __('Success!') }}</b>
         <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
         {!! Session::get('message') !!}
     </div>
@@ -66,7 +66,7 @@
         @if($errors != null)
         <div class="alert alert-danger alert-dismissable">
             <i class="fa  fa-check-circle"></i>
-            <b>Alert!</b>
+            <b>{{ __('Alert!') }}</b>
             <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
             {!! $errors->first('Name', '<p>:message</p>') !!}
             {!! $errors->first('Email', '<p>:message</p>') !!}
@@ -80,8 +80,8 @@
 			{!! Form::label('help_topic', 'Choose a Help Topic') !!}
 			{!! $errors->first('help_topic', '<spam class="help-block">:message</spam>') !!}
             <select name="help_topic" class="form-control" id="selectid">
-                <option>--Select--</option>
-                <option value="1">Default Help Topic</option>
+                <option>{{ __('--Select--') }}</option>
+                <option value="1">{{ __('Default Help Topic') }}</option>
             </select>
 		</div>
 

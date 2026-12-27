@@ -61,13 +61,19 @@ class Ticket_Thread extends Model
         return $value;
     }
 
-    public function purify()
+    /** Message pour l'affichage dans une page : les images y sont appelées par leur adresse. */
+    public function affichage()
+    {
+        return $this->purify(true);
+    }
+
+    public function purify($adresses = false)
     {
         $value = $this->attributes['body'];
         $str = str_replace("'", '"', $value);
         $html = preg_replace('#<script(.*?)>(.*?)</script>#is', '', $str);
         $string = trim(preg_replace('/\s+/', ' ', $html));
-        $content = $this->inlineAttachment($string);
+        $content = $this->inlineAttachment($string, $adresses === true);
 
         return $content;
     }
@@ -114,14 +120,14 @@ class Ticket_Thread extends Model
         return 'no';
     }
 
-    public function inlineAttachment($body)
+    public function inlineAttachment($body, $adresses = false)
     {
         $attachments = $this->attach;
         if ($attachments->count() > 0) {
             foreach ($attachments as $key => $attach) {
                 if ($attach->poster == 'INLINE' || $attach->poster == 'inline') {
                     $search = $attach->name;
-                    $replace = "data:$attach->type;base64,".$attach->file;
+                    $replace = ($adresses ? \App\Services\ImageTicket::adresse($attach) : null) ?: "data:$attach->type;base64,".$attach->file;
                     $b = str_replace($search, $replace, $body);
                     $body = $b;
                 }

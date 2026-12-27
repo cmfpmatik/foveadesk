@@ -45,16 +45,16 @@ Route::middleware('web')->group(function () {
     Route::get('password/email/{one?}/{two?}/{three?}/{four?}/{five?}', [Auth\PasswordController::class, 'getEmail'])->name('password.email');
     Breadcrumbs::register('password.email', function ($breadcrumbs) {
         $breadcrumbs->parent('/');
-        $breadcrumbs->push('Login', url('auth/login'));
-        $breadcrumbs->push('Forgot Password', url('password/email'));
+        $breadcrumbs->push(__('Login'), url('auth/login'));
+        $breadcrumbs->push(__('Forgot Password'), url('password/email'));
     });
 
     // register page
     Route::get('auth/register/{one?}/{two?}/{three?}/{four?}/{five?}', [Auth\AuthController::class, 'getRegister'])->name('auth.register');
     Breadcrumbs::register('auth.register', function ($breadcrumbs) {
         $breadcrumbs->parent('/');
-        $breadcrumbs->push('Login', url('auth/login'));
-        $breadcrumbs->push('Create Account', url('auth/register'));
+        $breadcrumbs->push(__('Login'), url('auth/login'));
+        $breadcrumbs->push(__('Create Account'), url('auth/register'));
     });
 
     // Auth login
@@ -82,12 +82,13 @@ Route::middleware('web')->group(function () {
       |
      */
     Route::middleware('install', 'roles', 'auth', 'update')->group(function () {
-        //Notification marking
-        Route::post('mark-read/{id}', [Common\NotificationController::class, 'markRead']);
-        Route::post('mark-all-read/{id}', [Common\NotificationController::class, 'markAllRead']);
+        // Assistance IA : réglages réservés aux administrateurs
+        Route::get('assistant-ia', [\App\Http\Controllers\Admin\helpdesk\AssistantIaController::class, 'reglages'])->name('assistant-ia');
+        Route::post('assistant-ia', [\App\Http\Controllers\Admin\helpdesk\AssistantIaController::class, 'enregistrer'])->name('assistant-ia.enregistrer');
+        Route::post('assistant-ia/tester', [\App\Http\Controllers\Admin\helpdesk\AssistantIaController::class, 'tester'])->name('assistant-ia.tester');
 
-        Route::get('notifications-list', [Common\NotificationController::class, 'show'])->name('notification.list');
-        Route::post('notification-delete/{id}', [Common\NotificationController::class, 'delete'])->name('notification.delete');
+        //Notification marking
+
         Route::get('notifications-list/delete', [Common\NotificationController::class, 'deleteAll'])->name('notification.delete.all');
 
         Route::get('settings-notification', [Admin\helpdesk\SettingsController::class, 'notificationSettings'])->name('notification.settings');
@@ -296,7 +297,21 @@ Route::middleware('web')->group(function () {
       |
       |
      */
+    // Gestionnaire de fichiers de l'éditeur : agents et administrateurs seulement
+    Route::prefix('filemanager')->middleware('auth', 'role.agent')->group(function () {
+        \UniSharp\LaravelFilemanager\Lfm::routes();
+    });
+
     Route::middleware('install', 'update', 'auth', 'role.agent')->group(function () {
+        // Notifications : chaque agent ou administrateur gère les siennes
+        Route::post('mark-read/{id}', [Common\NotificationController::class, 'markRead']);
+        Route::post('mark-all-read/{id}', [Common\NotificationController::class, 'markAllRead']);
+        Route::get('notifications-list', [Common\NotificationController::class, 'show'])->name('notification.list');
+        Route::post('notifications-delete-mine', [Common\NotificationController::class, 'deleteMine'])->name('notification.delete.mine');
+        Route::post('notification-delete/{id}', [Common\NotificationController::class, 'delete'])->name('notification.delete');
+
+        Route::post('ia/ameliorer', [\App\Http\Controllers\Admin\helpdesk\AssistantIaController::class, 'ameliorer'])->middleware('throttle:20,1')->name('ia.ameliorer');
+
         Route::post('chart-range/{date1}/{date2}', [Agent\helpdesk\DashboardController::class, 'ChartData'])->name('post.chart');
         Route::get('agen1', [Agent\helpdesk\DashboardController::class, 'ChartData']);
         Route::post('chart-range', [Agent\helpdesk\DashboardController::class, 'ChartData'])->name('post.chart');
@@ -347,6 +362,7 @@ Route::middleware('web')->group(function () {
 
         Route::post('/newticket/post', [Agent\helpdesk\TicketController::class, 'post_newticket'])->name('post.newticket'); /*  Post Create New Ticket */
         Route::get('/thread/{id}', [Agent\helpdesk\TicketController::class, 'thread'])->name('ticket.thread'); /*  Get Thread by ID */
+        Route::patch('/thread/subject/{id}', [Agent\helpdesk\TicketController::class, 'updateSubject'])->name('ticket.update.subject'); /*  Update Ticket Subject */
         Route::get('ticket/tooltip', [Agent\helpdesk\TicketController::class, 'getTooltip'])->name('ticket.tooltip');
 
         Route::post('/thread/reply/{id}', [Agent\helpdesk\TicketController::class, 'reply'])->name('ticket.reply'); /*  Patch Thread Reply */
@@ -392,6 +408,8 @@ Route::middleware('web')->group(function () {
 //        Route::get('/get-under-process-tickets/{id}', [Agent\helpdesk\Ticket2Controller::class, 'getInProcessTickets'])->name('get.dept.inprocess');
 
         // route for graphical reporting
+        Route::get('report/departements', [Agent\helpdesk\ReportController::class, 'departements'])->name('report.departements'); /* Statistiques par département */
+        Route::get('report/agents', [Agent\helpdesk\ReportController::class, 'agents'])->name('report.agents'); /* Statistiques par agent */
         Route::get('report', [Agent\helpdesk\ReportController::class, 'index'])->name('report.index'); /* To show dashboard pages */
 
         // default route to get the data for the first time
@@ -475,7 +493,7 @@ Route::middleware('web')->group(function () {
 
         Route::get('/ticket/get-followup', [Agent\helpdesk\TicketController::class, 'getFollowup'])->name('get.followup.ticket');  // Get tickets in datatable /
         Route::get('/ticket/close/get-approval/{id}', [Agent\helpdesk\TicketController::class, 'getCloseapproval'])->name('get.close.approval.ticket');  // Get tickets in datatable /
-        Route::get('filter', [Agent\helpdesk\Filter\FilterControllerOld::class, 'getFilter'])->name('filter');
+        Route::get('filter', [Agent\helpdesk\Filter\FilterControllerOld::class, 'getFilter'])->name('filter')->middleware('roles');
 
         /*
          *=======================================================================
@@ -546,6 +564,7 @@ Route::middleware('web')->group(function () {
         Route::post('/ticket/resolve/{id}', [Agent\helpdesk\TicketController::class, 'resolve'])->name('ticket.resolve'); /*  Get ticket Resolve */
         Route::post('/ticket/open/{id}', [Agent\helpdesk\TicketController::class, 'open'])->name('ticket.open'); /*  Get Ticket Open */
         Route::get('image/{id?}', [Agent\helpdesk\MailController::class, 'get_data'])->name('image'); /* get image */
+        Route::get('image-message/{id}/{signature}', [Common\ImageTicketController::class, 'show'])->where('id', '[0-9]+')->name('image-message');
         Route::post('rating/{id}', [Agent\helpdesk\TicketController::class, 'rating'])->name('ticket.rating'); /* Get overall Ratings */
         Route::post('rating2/{id}', [Agent\helpdesk\TicketController::class, 'ratingReply'])->name('ticket.rating2'); /* Get reply Ratings */
     });
@@ -759,7 +778,7 @@ Route::middleware('web')->group(function () {
     Route::post('queue/{id}', [Job\QueueController::class, 'update'])->name('queue.update');
     Route::get('queue/{id}/activate', [Job\QueueController::class, 'activate'])->name('queue.activate');
     Route::get('get-ticket-number', [Admin\helpdesk\SettingsController::class, 'getTicketNumber'])->name('get.ticket.number');
-    Route::get('genereate-pdf/{threadid}', [Agent\helpdesk\TicketController::class, 'pdfThread'])->name('thread.pdf');
+    Route::get('genereate-pdf/{threadid}', [Agent\helpdesk\TicketController::class, 'pdfThread'])->middleware('role.agent')->name('thread.pdf'); // réservé aux agents : contient aussi les notes privées
 
     /*
      * Url Settings

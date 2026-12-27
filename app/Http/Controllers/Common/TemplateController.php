@@ -84,7 +84,7 @@ class TemplateController extends Controller
                             return $this->type->where('id', $model->type)->first()->name;
                         })
                         ->addColumn('action', function ($model) {
-                            return '<a href='.url('templates/'.$model->id.'/edit')." class='btn btn-sm btn-primary'>Edit</a>";
+                            return '<a href='.url('templates/'.$model->id.'/edit')." class='btn btn-sm btn-primary'>".__('Edit')."</a>";
                         })
                         ->searchColumns('name')
                         ->orderColumns('name')
@@ -269,7 +269,7 @@ class TemplateController extends Controller
                     return view('themes.default1.common.template.shoppingcart', compact('template'));
                 }
             } else {
-                return redirect('/')->with('fails', 'no such record');
+                return redirect('/')->with('fails', __('no such record'));
             }
         } catch (\Exception $e) {
             dd($e);

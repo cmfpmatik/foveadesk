@@ -12,7 +12,7 @@
 {!! Form::open(array('route' => 'category.store' , 'method' => 'post') )!!}
 <div class="box box-primary">
 	<div class="box-header">
-	 	<h4 class="box-title">Add Category</h4> {!! Form::submit('save',['class'=>'form-group btn btn-primary pull-right'])!!}
+	 	<h4 class="box-title">{{ __('Add Category') }}</h4> {!! Form::submit('save',['class'=>'form-group btn btn-primary pull-right'])!!}
 	</div>
 	<div class="box-body">
 	@if(Session::has('success'))

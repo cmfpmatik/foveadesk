@@ -84,7 +84,7 @@ class="nav-link active"
             <div class="form-group col-md-6 {{ $errors->has('status') ? 'has-error' : '' }}">
                 {!! Form::label('status',Lang::get('lang.default_status')) !!}
                 <select class="form-control" id="status" name="status">
-                    <option value="1" >Open</option>
+                    <option value="1" >{{ __('Open') }}</option>
                 </select>
             </div>
             <!-- Default Priority:	Required : manual : Dropdowm  -->
@@ -98,7 +98,7 @@ class="nav-link active"
             <div class="form-group col-md-6 {{ $errors->has('collision_avoid') ? 'has-error' : '' }}">
                 {!! Form::label('collision_avoid',Lang::get('lang.agent_collision_avoidance_duration')) !!} 
                 <div class="input-group">
-                    <input type="number" class="form-control" name="collision_avoid" min="0"  step="1" value="{{$tickets->collision_avoid}}" placeholder="in minutes">
+                    <input type="number" class="form-control" name="collision_avoid" min="0"  step="1" value="{{$tickets->collision_avoid}}" placeholder="{{ __('in minutes') }}">
                     <div class="input-group-append">
                         <span class="btn btn-default"><i class="fas fa-clock"></i> {!!Lang::get('lang.in_minutes')!!}</span>
                     </div>
@@ -171,7 +171,7 @@ class="nav-link active"
                 },
                 error: function (response) {
                     console.log(response);
-                    $("#result").html("<i>Invalid format</i>");
+                    $("#result").html("<i>{!! addslashes(__('Invalid format')) !!}</i>");
                 }
             });
         }

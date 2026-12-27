@@ -36,7 +36,7 @@ class="nav-link active"
 @if(Session::has('success'))
 <div class="alert alert-success alert-dismissable">
   <i class="fa  fa-check-circle"></i>
-  <b>Success!</b>
+  <b>{{ __('Success!') }}</b>
   <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
   {!! Session::get('success') !!}
 </div>
@@ -45,7 +45,7 @@ class="nav-link active"
 @if(Session::has('fails'))
 <div class="alert alert-danger alert-dismissable">
   <i class="fa fa-ban"></i>
-  <b>Fail!</b>
+  <b>{{ __('Fail!') }}</b>
   <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
   {!! Session::get('fails') !!}
 </div>
@@ -99,9 +99,9 @@ class="nav-link active"
 		<!-- sla Status : if status==1 active -->
 		<td>
 			@if($sla->status=='1')
-				<span style="color:green">Active</span>
+				<span style="color:green">{{ __('Active') }}</span>
 			@else
-				<span style="color:red">Disable</span>
+				<span style="color:red">{{ __('Disable') }}</span>
 			@endif
 		</td>
 		<!-- To show the sla's Time Period -->

@@ -56,7 +56,7 @@ class="nav-link active"
     @if(Session::has('errors'))
     <div class="alert alert-danger alert-dismissable">
         <i class="fas fa-ban"></i>
-        <b>Alert!</b>
+        <b>{{ __('Alert!') }}</b>
         <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
         <br/>
         @if($errors->first('name'))
@@ -315,7 +315,7 @@ class="nav-link active"
                     '<select class="form-control" name="rule[' + n + '][a]" required>' +
                     '<option>-- {!! Lang::get("lang.select_one") !!} --</option>' +
                     '<option value="email">{!! Lang::get("lang.email") !!}</option>' +
-                    '<option value="email_name">{!! Lang::get("lang.email_name") !!}</option>' +
+                    '<option value="email_name">{{ Lang::get("lang.email_name") }}</option>' +
                     '<option value="subject">{!! Lang::get("lang.subject") !!}</option>' +
                     '<option value="message">{!! Lang::get("lang.message") !!}/{!! Lang::get("lang.body") !!}</option>' +
                     '</select>' +
@@ -324,7 +324,7 @@ class="nav-link active"
                     '<select class="form-control" name="rule[' + n + '][b]" required>' +
                     '<option value="">-- {!! Lang::get("lang.select_one") !!} --</option>' +
                     '<option value="equal">{!! Lang::get("lang.equal_to") !!}</option>' +
-                    '<option value="not_equal">{!! Lang::get("lang.not_equal_to") !!}</option>' +
+                    '<option value="not_equal">{{ Lang::get("lang.not_equal_to") }}</option>' +
                     '<option value="contains">{!! Lang::get("lang.contains") !!}</option>' +
                     '<option value="dn_contain">{!! Lang::get("lang.does_not_contain") !!}</option>' +
                     '<option value="starts">{!! Lang::get("lang.starts_with") !!}</option>' +

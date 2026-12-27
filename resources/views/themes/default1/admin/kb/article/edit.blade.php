@@ -150,7 +150,7 @@
 
 		<div class="box-footer" style="background-color:#f5f5f5;">
 
-				<span class="btn btn-info btn-sm" data-toggle="modal" data-target="#j">Add Category</span>
+				<span class="btn btn-info btn-sm" data-toggle="modal" data-target="#j">{{ __('Add Category') }}</span>
 				<div class="modal" id="j">
                     <div class="modal-dialog">
                         <div class="modal-content">
@@ -166,7 +166,7 @@
                               	<div class="form-group">
                                     {!! Form::submit('Add')!!}
                                 </div>
-                            	<button type="button" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
+                            	<button type="button" class="btn btn-default pull-left" data-dismiss="modal">{{ __('Close') }}</button>
                             </div>
                         {!! Form::close() !!}
                       	</div>

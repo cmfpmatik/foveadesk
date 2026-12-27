@@ -10,6 +10,7 @@ use Laravel\Dusk\DuskServiceProvider;
 use Queue;
 use URL;
 
+
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -39,8 +40,12 @@ class AppServiceProvider extends ServiceProvider
             loging('Failed Job - '.$event->connectionName, json_encode([$event->job->payload(), 'error' => $event->exception->getMessage().' file=>'.$event->exception->getFile().' line=>'.$event->exception->getLine()]));
         });
         Route::singularResourceParameters(false);
+        $this->loadJsonTranslationsFrom(resource_path('traductions'));
         $this->composer();
         URL::forceScheme('https');
+        \App\Model\helpdesk\Ticket\Tickets::saved(function ($ticket) {
+            \App\Services\AssistantIa::surEnregistrement($ticket);
+        });
     }
 
     public function composer()

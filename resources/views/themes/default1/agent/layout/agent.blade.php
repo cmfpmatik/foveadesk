@@ -5,7 +5,7 @@
     
         <meta charset="UTF-8" ng-app="myApp">
     
-        <title>Faveo | HELP DESK</title>
+        <title>{{ strip_tags(optional(App\Model\helpdesk\Settings\System::where('id', '=', '1')->first())->name ?: 'SUPPORT CENTER') }}</title>
     
         <meta content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' name='viewport'>
     
@@ -193,7 +193,7 @@
                             
                             <i class="nav-icon  fas fa-bell"></i>
                             
-                            <span class="badge badge-warning navbar-badge" id="count">{!! $notifications->count() !!}</span>
+                            <?php $cloche_non_lues = (clone $notifications)->where('is_read', 0)->count(); ?>@if($cloche_non_lues)<span class="badge badge-warning navbar-badge" id="count">{{ $cloche_non_lues }}</span>@endif
                         </a>
                                
                         <div class="dropdown-menu dropdown-menu-xl dropdown-menu-right">
@@ -202,16 +202,16 @@
 
                                 <button id="dismiss11" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
                                 
-                                <h4><i class="icon fas fa-check"></i>Alert!</h4>
+                                <h4><i class="icon fas fa-check"></i>{{ __('Alert!') }}</h4>
 
                                 <div id="message-success1"></div>
                             </div>
 
                             <ul class="products-list product-list-in-card pl-2 pr-2" style="height: 350px;overflow-y: scroll;">
 
-                                 <li class="dropdown-header">You have {!! $notifications->count() !!} notifications. 
+                                 <li class="dropdown-header">{{ __('Notifications :') }} {{ $cloche_non_lues }} {{ $cloche_non_lues > 1 ? 'non lues' : 'non lue' }} 
 
-                                    <a class="float-right" id="read-all" href="#">Mark all as read.</a>
+                                    @if($cloche_non_lues)<a class="float-right" id="read-all" href="#">{{ __('Mark all as read.') }}</a>@endif
                                 </li>
 
                                 @if($notifications->count())
@@ -231,7 +231,7 @@
                                         <span class="product-description">
                                             
                                             <a href="{!! route('user.show', $notification->notification->model_id) !!}" id="{{$notification -> notification_id}}" 
-                                                class='noti_User'>{!! $notification->notification->type->message !!}
+                                                class='noti_User'>{{ __($notification->notification->type->message) }}
                                             </a>
                                         </span>
                                     </div>
@@ -251,7 +251,7 @@
                                         <span class="product-description">
                                             
                                             <a href="{!! route('user.show', $notification->notification->model_id) !!}" id="{{$notification -> notification_id}}" 
-                                                class='noti_User'>{!! $notification->notification->type->message !!}
+                                                class='noti_User'>{{ __($notification->notification->type->message) }}
                                             </a>
                                         </span>
                                     </div>
@@ -273,7 +273,7 @@
                                             
                                             <a href="{!! route('ticket.thread', $notification->notification->model_id) !!}" id='{{ $notification -> notification_id}}' 
                                                 class='noti_User'>
-                                                {!! $notification->notification->type->message !!} with id "{!!$notification->notification->model->ticket_number!!}"
+                                                {{ __($notification->notification->type->message) }} {{ __('with id') }} "{!!$notification->notification->model->ticket_number!!}"
                                             </a>
                                         </span>
                                     </div>
@@ -294,7 +294,7 @@
                                             
                                             <a href="{!! route('ticket.thread', $notification->notification->model_id) !!}" id='{{ $notification -> notification_id}}' 
                                                 class='noti_User'>
-                                                {!! $notification->notification->type->message !!} with id "{!!$notification->notification->model->ticket_number!!}"
+                                                {{ __($notification->notification->type->message) }} {{ __('with id') }} "{!!$notification->notification->model->ticket_number!!}"
                                             </a>
                                         </span>
                                     </div>
@@ -370,8 +370,19 @@
             <!-- Left side column. contains the logo and sidebar -->
             <aside class="main-sidebar elevation-4 sidebar-dark-black">
 
-                <a href="http://www.faveohelpdesk.com" class="brand-link " style="text-align: center;">
-                    <img src="{{ asset('lb-faveo/media/images/logo.png')}}" class="brand-image" alt="Company Log0">
+                <?php
+                    $company = App\Model\helpdesk\Settings\Company::where('id', '=', '1')->first();
+                    $system = App\Model\helpdesk\Settings\System::where('id', '=', '1')->first();
+                ?>
+
+                <a href="{{ $system && $system->url ? $system->url : url('/') }}" class="brand-link" style="text-align: center; display: block; background: #fff; padding: 10px 8px;">
+                    @if($company && $company->use_logo == 1 && $company->logo)
+                        <img src="{{ asset('uploads/company/' . $company->logo) }}" class="brand-image" alt="{{ $company->company_name ?? 'Company Logo' }}" style="max-width: 100%; height: auto; display: inline-block;">
+                    @elseif($system && $system->name)
+                        <span class="brand-text">{!! $system->name !!}</span>
+                    @else
+                        <span class="brand-text"><b>SUPPORT</b> CENTER</span>
+                    @endif
                 </a>
 
                 <div class="sidebar">
@@ -401,6 +412,40 @@
                             
                             @if($replaceside==0)
                             @yield('sidebar')
+                            {{-- Knowledge Base block: shown above Tickets; hidden on KB routes to avoid duplication --}}
+                            @php $isKb = Request::is('category*') || Request::is('article*') || Request::is('page*') || Request::is('comment*') || Request::is('kb*'); @endphp
+                            @if(!$isKb)
+                                <li class="nav-header">{{strtoupper(trans('lang.knowledge_base'))}}</li>
+
+                                <li class="nav-item">
+                                    <a href="{{url('category')}}" @yield('all-category') class="nav-link">
+                                        <i class="nav-icon fas fa-list-ul"></i>
+                                        <p>{{Lang::get('lang.category')}}</p>
+                                    </a>
+                                </li>
+
+                                <li class="nav-item">
+                                    <a href="{{url('article')}}" @yield('all-article') class="nav-link">
+                                        <i class="nav-icon fas fa-edit"></i>
+                                        <p>{{Lang::get('lang.article')}}</p>
+                                    </a>
+                                </li>
+
+                                <li class="nav-item">
+                                    <a href="{{url('page')}}" @yield('all-pages') class="nav-link">
+                                        <i class="nav-icon far fa-file-code"></i>
+                                        <p>{{Lang::get('lang.pages')}}</p>
+                                    </a>
+                                </li>
+
+                                <li class="nav-item">
+                                    <a href="{{url('comment')}}" @yield('comment') class="nav-link">
+                                        <i class="nav-icon fas fa-comment"></i>
+                                        <p>{{Lang::get('lang.comments')}}</p>
+                                    </a>
+                                </li>
+                            @endif
+
                             <li class="nav-header">{!! Lang::get('lang.Tickets') !!}</li>
 
                             <li class="nav-item">
@@ -473,7 +518,7 @@
                                 
                                 <a href="#" @if($dept2 === $name) @yield('ticket-bar') @endif class="nav-link">
                                     <i class="nav-icon fas fa-folder-open"></i>
-                                    <p>{!!trans('lang.'.strtolower($name))!!}<i class="right fas fa-angle-left"></i></p>
+                                    <p>{{ Lang::has('lang.'.strtolower($name)) ? trans('lang.'.strtolower($name)) : $name }}<i class="right fas fa-angle-left"></i></p>
                                 </a>
                                 
                                 @foreach($statuses as $status)
@@ -602,7 +647,6 @@
                       </div><!-- /.col -->
                       <div class="col-sm-6">
 
-                        {!! Breadcrumbs::render() !!}
                       </div><!-- /.col -->
                     </div><!-- /.row -->
                   </div><!-- /.container-fluid -->
@@ -697,29 +741,15 @@
                     });
             });
             });
-                    $('#read-all').click(function () {
-
-            var id2 = <?php echo $auth_user_id ?>;
-                    var dataString = 'id=' + id2;
-                    $.ajax
-                    ({
+                    $('#read-all').click(function (e) {
+                e.preventDefault();
+                $.ajax({
                     type: "POST",
-                            url: "{{url('mark-all-read')}}" + "/" + id2,
-                            data: dataString,
-                            cache: false,
-                            beforeSend: function () {
-                            $('#myDropdown').on('hide.bs.dropdown', function () {
-                            return false;
-                            });
-                                    $("#refreshNote").hide();
-                                    $("#notification-loader").show();
-                            },
-                            success: function (response) {
-                            $("#refreshNote").load("<?php echo $_SERVER['REQUEST_URI']; ?>  #refreshNote");
-                                    $("#notification-loader").hide();
-                                    $('#myDropdown').removeClass('open');
-                            }
-                    });
+                    url: "{{ url('mark-all-read/'.Auth::user()->id) }}",
+                    data: {_token: "{{ csrf_token() }}"},
+                    success: function () { location.reload(); },
+                    error: function () { alert("L'action a échoué. Rechargez la page puis réessayez."); }
+                });
             });</script>
         <script>
                     $(function() {

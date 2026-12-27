@@ -77,7 +77,7 @@ return [
       | to any of the locales which will be supported by the application.
       |
      */
-    'locale' => 'en',
+    'locale' => 'fr',
     /*
       |--------------------------------------------------------------------------
       | Application Fallback Locale
@@ -184,7 +184,7 @@ return [
         Barryvdh\Debugbar\ServiceProvider::class,
         \Chumper\Datatable\DatatableServiceProvider::class,
         \Yajra\DataTables\DataTablesServiceProvider::class,
-        \Bugsnag\BugsnagLaravel\BugsnagServiceProvider::class,
+        // \Bugsnag\BugsnagLaravel\BugsnagServiceProvider::class,
         Maatwebsite\Excel\ExcelServiceProvider::class,
         App\Providers\QueryListenProvider::class,
 
@@ -201,7 +201,7 @@ return [
      */
     'aliases' => Facade::defaultAliases()->merge([
         'Breadcrumbs' => 'DaveJamesMiller\Breadcrumbs\Facade',
-        'Bugsnag'     => 'Bugsnag\BugsnagLaravel\BugsnagFacade',
+        // 'Bugsnag'     => 'Bugsnag\BugsnagLaravel\BugsnagFacade',
         'Datatable'   => 'Chumper\Datatable\Facades\DatatableFacade',
         'Datatables'  => Yajra\Datatables\Facades\Datatables::class,
         'Debugbar'    => Barryvdh\Debugbar\Facades\Debugbar::class,

@@ -64,7 +64,7 @@ class="active"
      
                         <div class="col-md-6">
                             <div class="btn-group" id="toggle_event_editing">
-                                <button type="button"  class="btn {{$approval_status->status == '0' ? 'btn-info' : 'btn-default'}} locked_active">OFF</button>
+                                <button type="button"  class="btn {{$approval_status->status == '0' ? 'btn-info' : 'btn-default'}} locked_active">{{ __('OFF') }}</button>
                                 <button type="button"  class="btn {{$approval_status->status == '1' ? 'btn-info' : 'btn-default'}} unlocked_inactive">ON</button>
                             </div>
                             <!-- <div class="alert alert-info" id="switch_status"></div> -->

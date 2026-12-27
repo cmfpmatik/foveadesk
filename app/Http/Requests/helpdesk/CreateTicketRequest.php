@@ -115,8 +115,8 @@ class CreateTicketRequest extends Request
             'subject'  => 'required|min:5',
             'body'     => 'required|min:10',
             'priority' => 'required',
-            'code'     => 'required',
-            'mobile'   => 'required',
+            'code'     => '',
+            'mobile'   => '',
         ];
     }
 }

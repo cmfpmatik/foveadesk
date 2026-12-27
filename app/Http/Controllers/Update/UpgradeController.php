@@ -20,63 +20,18 @@ class UpgradeController extends Controller
         $this->dir = $dir;
     }
 
+    /**
+     * FoveaDesk ne se met pas à jour depuis les serveurs de Faveo : leur version écraserait le fork.
+     * Les mises à jour passent par le dépôt Git.
+     */
     public function getLatestVersion()
     {
-        try {
-            $name = \Config::get('app.name');
-            //dd($name);
-            //serial key should be encrypted data
-            $serial_key = '64JAHF9WVJA4GCUZ';
-            //order number should be encrypted data
-            $order_number = '44596328';
-            $url = env('APP_URL');
-            $data = [
-                'serial_key'   => $serial_key,
-                'order_number' => $order_number,
-                'name'         => $name,
-                'version'      => Utility::getFileVersion(),
-                'request_type' => 'check_update',
-                'url'          => $url,
-            ];
-            $data = Utility::encryptByFaveoPublicKey(json_encode($data));
-            //dd($data);
-            $post_data = [
-                'data' => $data,
-            ];
-            $url = 'http://faveohelpdesk.com/billing/public/verification';
-            if (Str::contains($url, ' ')) {
-                $url = str_replace(' ', '%20', $url);
-            }
-            $curl = $this->postCurl($url, $post_data);
-            if (is_array($curl)) {
-                if (array_key_exists('status', $curl)) {
-                    if ($curl['status'] == 'success') {
-                        if (array_key_exists('version', $curl)) {
-                            return $curl['version'];
-                        }
-                    }
-                }
-            }
-        } catch (\Exception $ex) {
-            return redirect()->back()->with('fails', $ex->getMessage());
-        }
+        return '';
     }
 
     public function downloadLatestCode()
     {
-        $name = \Config::get('app.name');
-        $durl = 'http://www.faveohelpdesk.com/billing/public/download-url';
-        if (Str::contains($durl, ' ')) {
-            $durl = str_replace(' ', '%20', $durl);
-        }
-        $data = [
-            'name' => $name,
-        ];
-        $download = $this->postDownloadCurl($durl, $data);
-
-        $download_url = $download['zipball_url'];
-
-        return $download_url;
+        throw new \Exception('Mise à jour automatique désactivée : passer par le dépôt Git.');
     }
 
     public function saveLatestCodeAtTemp($download_url)
@@ -97,11 +52,11 @@ class UpgradeController extends Controller
 
         $dlHandler = fopen($this->dir.'/UPDATES/'.'/faveo-helpdesk-master.zip', 'w');
         if (!fwrite($dlHandler, $newUpdate)) {
-            echo '<p>Could not save new update. Operation aborted.</p>';
+            echo '<p>'.__('Could not save new update. Operation aborted.').'</p>';
             exit;
         }
         fclose($dlHandler);
-        echo '<p>Update Downloaded And Saved</p>';
+        echo '<p>'.__('Update Downloaded And Saved').'</p>';
     }
 
     public function doUpdate()
@@ -232,7 +187,7 @@ class UpgradeController extends Controller
                 return view('themes.default1.update.file', compact('url'));
             }
 
-            return redirect('dashboard')->with('fails', 'Could not find latest realeases from repository.');
+            return redirect('dashboard')->with('fails', __('Could not find latest realeases from repository.'));
         } catch (Exception $ex) {
             return redirect()->back()->with('fails', $ex->getMessage());
         }
@@ -251,7 +206,7 @@ class UpgradeController extends Controller
                 }
             }
 
-            return redirect('dashboard')->with('fails', 'Could not find latest realeases from repository.');
+            return redirect('dashboard')->with('fails', __('Could not find latest realeases from repository.'));
 
 //            else {
 //                return redirect()->back();
@@ -290,14 +245,14 @@ class UpgradeController extends Controller
                             if ($download_url != null) {
                                 $this->saveLatestCodeAtTemp($download_url);
                             } else {
-                                echo '<p>Error in you network connection.</p>';
+                                echo '<p>'.__('Error in you network connection.').'</p>';
                             }
                         } else {
                             echo '<p>Latest code found. <a href='.url('file-upgrade?dodownload=true').'>&raquo; Download Now?</a></p>';
                             exit;
                         }
                     } else {
-                        echo '<p>Update already downloaded.</p>';
+                        echo '<p>'.__('Update already downloaded.').'</p>';
                     }
                     if ($request->get('doUpdate') == true) {
                         $updated = $this->doUpdate();
@@ -312,7 +267,7 @@ class UpgradeController extends Controller
                         echo '<p>&raquo; No update is available.</p>';
                     }
                 } else {
-                    echo '<p>Could not find latest realeases.</p>';
+                    echo '<p>'.__('Could not find latest realeases.').'</p>';
                 }
             } else {
                 echo '<p>Could not find latest realeases from repository.</p>';
@@ -327,7 +282,7 @@ class UpgradeController extends Controller
         try {
             $curl = Utility::_isCurl();
             if (!$curl) {
-                throw new Exception('Please enable your curl function to check latest update');
+                throw new Exception(__('Please enable your curl function to check latest update'));
             }
             $ch = curl_init();
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
@@ -349,7 +304,7 @@ class UpgradeController extends Controller
         try {
             $curl = Utility::_isCurl();
             if (!$curl) {
-                throw new Exception('Please enable your curl function to check latest update');
+                throw new Exception(__('Please enable your curl function to check latest update'));
             }
             $ch = curl_init();
             curl_setopt($ch, CURLOPT_POST, 1);
@@ -373,7 +328,7 @@ class UpgradeController extends Controller
         try {
             $curl = Utility::_isCurl();
             if (!$curl) {
-                throw new Exception('Please enable your curl function to check latest update');
+                throw new Exception(__('Please enable your curl function to check latest update'));
             }
             $ch = curl_init();
             curl_setopt($ch, CURLOPT_POST, 1);
@@ -415,7 +370,7 @@ class UpgradeController extends Controller
             if (Utility::getFileVersion() > Utility::getDatabaseVersion()) {
                 Artisan::call('migrate', ['--force' => true]);
 
-                return redirect('dashboard')->with('success', 'Database updated');
+                return redirect('dashboard')->with('success', __('Database updated'));
             } else {
                 return redirect()->back();
             }

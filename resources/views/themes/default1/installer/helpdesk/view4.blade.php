@@ -18,7 +18,7 @@ active
 This test will check prerequisites required to install Faveo<br/>
 <?php
 /**
- * Faveo HELPDESK Probe
+ * FoveaDesk Probe
  *
  * Copyright (c) 2014 Ladybird Web Solution.
  *
@@ -37,7 +37,7 @@ define('DB_PASS', $password); // User's password
 define('DB_NAME', $databasename); // Name of the database you are connecting to
 define('DB_PORT', $port); // Name of the database you are connecting to
 define('PROBE_VERSION', '4.2');
-define('PROBE_FOR', '<b>Faveo</b> HELPDESK 1.0 and Newer');
+define('PROBE_FOR', '<b>FoveaDesk</b> 1.0 and Newer');
 define('STATUS_OK', 'Ok');
 define('STATUS_WARNING', 'Warning');
 define('STATUS_ERROR', 'Error');
@@ -136,7 +136,7 @@ try {
     <?php if ($mysqli_ok) { ?>
 
         <div class="woocommerce-message woocommerce-tracker" >
-            <p id="pass">Database connection successful. This system can run Faveo</p>
+            <p id="pass">Database connection successful. This system can run FoveaDesk</p>
         </div>
 
         <script src="{{asset("lb-faveo/js/ajax-jquery.min.js")}}"></script>
@@ -294,7 +294,7 @@ try {
 
     <?php } else { ?>
         <div class="woocommerce-message woocommerce-tracker" >
-            <p id="fail">Database connection unsuccessful. This system does not meet Faveo system requirements</p>
+            <p id="fail">Database connection unsuccessful. This system does not meet FoveaDesk system requirements</p>
         </div>
         <p>This either means that the username and password information is incorrect or we can&rsquo;t contact the database server. This could mean your host&rsquo;s database server is down.</p>
         <ul>
@@ -319,7 +319,7 @@ try {
         <p class="setup-actions step">
             <span class="ok">Ok</span> &mdash; All Ok <br/>
             <span class="warning">Warning</span> &mdash; Not a deal breaker, but it's recommended to have this installed for some features to work<br/>
-            <span class="error">Error</span> &mdash; Faveo HELPDESK require this feature and can't work without it<br/>
+            <span class="error">Error</span> &mdash; FoveaDesk require this feature and can't work without it<br/>
         </p>
         {{-- </ul> --}}
     </div>

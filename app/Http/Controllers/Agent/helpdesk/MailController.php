@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Agent\helpdesk;
 
 // models
 use App\Http\Controllers\Admin\MailFetch as Fetch;
+use App\Http\Controllers\Admin\MailFetchMessage;
 use App\Http\Controllers\Controller;
 use App\Model\helpdesk\Email\Emails;
 use App\Model\helpdesk\Manage\Help_topic;
@@ -16,6 +17,7 @@ use App\Model\helpdesk\Ticket\Ticket_Thread;
 use App\Model\helpdesk\Ticket\Tickets;
 // classes
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -25,6 +27,11 @@ use Illuminate\Support\Str;
  */
 class MailController extends Controller
 {
+    /** Mail en cours d'enregistrement (voir processUnseen) */
+    protected $recording = null;
+
+    protected $watching = false;
+
     /**
      * constructor
      * Create a new controller instance.
@@ -159,37 +166,213 @@ class MailController extends Controller
 
     public function fetch($email)
     {
-        //  dd($email);
-        if ($email) {
-            $username = $email->email_address;
-            $password = $email->password;
-            $service = $email->fetching_protocol;
-            $host = $email->fetching_host;
-            $port = $email->fetching_port;
+        if (!$email) {
+            return;
+        }
+        // une seule releve a la fois : un mail reste "non lu" tant que son ticket n'est pas enregistre
+        $lock = 'faveo_fetch_'.$email->id;
+        if (DB::selectOne('select get_lock(?, 0) as l', [$lock])->l != 1) {
+            \Log::warning('Releve deja en cours, passage ignore');
+
+            return;
+        }
+
+        try {
+            $server = new Fetch($email->fetching_host, $email->fetching_port, $email->fetching_protocol);
             $encryption = $email->fetching_encryption;
-            $cert = $email->mailbox_protocol;
-            $server = new Fetch($host, $port, $service);
             if ($encryption != null || $encryption != '') {
                 $server->setFlag($encryption);
             }
-            $server->setFlag($cert);
-            $server->setAuthentication($username, $password);
-            $date = date('d M Y', strtotime('-1 days'));
-            $messages = $server->search("SINCE \"$date\" UNSEEN");
-            $this->message($messages, $email);
-        }
-    }
-
-    public function message($messages, $email)
-    {
-        if (count($messages) > 0) {
-            foreach ($messages as $message) {
-                $this->getMessageContent($message, $email);
+            $server->setFlag($email->mailbox_protocol);
+            $server->setAuthentication($email->email_address, $email->password);
+            $this->processUnseen($server, $email);
+        } finally {
+            try {
+                DB::selectOne('select release_lock(?) as l', [$lock]);
+            } catch (\Throwable $e) {
+                // connexion perdue : MySQL a deja libere le verrou
             }
         }
     }
 
-    public function getMessageContent($message, $email)
+    /**
+     * Traite chaque mail non lu separement : l'echec de l'un n'empeche pas les autres.
+     */
+    protected function processUnseen($server, $email)
+    {
+        $stream = $server->getImapStream();
+        $uids = imap_search($stream, 'UNSEEN', SE_UID) ?: [];
+        if (!$uids) {
+            return;
+        }
+        $this->watchRecording();
+        $validity = imap_status($stream, $server->getServerString(), SA_UIDVALIDITY)->uidvalidity ?? 0;
+        $state = $this->readState();
+
+        foreach ($uids as $uid) {
+            $key = $email->id.':'.$validity.':'.$uid;
+            $entry = $state[$key] ?? ['n' => 0, 't' => 0];
+            if (!empty($entry['ok'])) {
+                // ticket deja enregistre, seul le marquage avait echoue
+                if ($this->markSeen($stream, $uid)) {
+                    unset($state[$key]);
+                    $this->writeState($state);
+                }
+                continue;
+            }
+            // 3 essais rapproches, puis un par heure, 10 au plus : le mail reste alors "non lu"
+            if ($entry['n'] >= 10 || ($entry['n'] >= 3 && time() - $entry['t'] < 3600)) {
+                continue;
+            }
+            $state[$key] = $entry = ['n' => $entry['n'] + 1, 't' => time()];
+            $this->writeState($state);
+
+            $level = DB::transactionLevel();
+            $this->recording = ['level' => $level, 'thread' => null, 'done' => function () use (&$state, $key, $stream, $uid) {
+                $state[$key]['ok'] = 1;
+                $this->writeState($state);
+                if ($this->markSeen($stream, $uid)) {
+                    unset($state[$key]);
+                    $this->writeState($state);
+                }
+            }];
+
+            try {
+                $this->getMessageContent(new MailFetchMessage($uid, $server), $email, $server);
+                if (!$this->recording['thread']) {
+                    // mail refuse par une regle : rien a enregistrer, il ne doit pas revenir
+                    ($this->recording['done'])();
+                }
+            } catch (\Throwable $e) {
+                if (DB::transactionLevel() > $level) {
+                    DB::rollBack($level);
+                }
+                if ($this->recording['thread']) {
+                    \Log::error('Mail enregistre mais traitement incomplet (pieces jointes ou notifications a verifier)', ['uid' => $uid, 'message' => $this->recording['thread'], 'erreur' => $e->getMessage()]);
+                } else {
+                    \Log::error('Mail non enregistre, il reste non lu', ['uid' => $uid, 'essai' => $entry['n'].'/10', 'erreur' => $e->getMessage(), 'ou' => basename($e->getFile()).':'.$e->getLine()]);
+                    $this->alertFailure($stream, $uid, $email, $entry['n'], $e->getMessage());
+                }
+                if (!imap_ping($stream)) {
+                    break;
+                }
+            } finally {
+                $this->recording = null;
+            }
+        }
+    }
+
+    /**
+     * Regroupe la creation du ticket et de son message, et signale l'instant ou ils sont enregistres.
+     */
+    protected function watchRecording()
+    {
+        if ($this->watching) {
+            return;
+        }
+        $this->watching = true;
+        \Event::listen(\App\Events\ClientTicketFormPost::class, function () {
+            if ($this->recording && !$this->recording['thread'] && DB::transactionLevel() == $this->recording['level']) {
+                DB::beginTransaction();
+            }
+        });
+        Ticket_Thread::created(function ($thread) {
+            if ($this->recording && !$this->recording['thread'] && $thread->poster == 'client') {
+                while (DB::transactionLevel() > $this->recording['level']) {
+                    DB::commit();
+                }
+                $this->recording['thread'] = $thread->id;
+                ($this->recording['done'])();
+            }
+        });
+    }
+
+    /**
+     * Previent l'equipe qu'un mail n'a pas pu etre enregistre. Un echec d'envoi est seulement journalise.
+     */
+    protected function alertFailure($stream, $uid, $email, $attempt, $error)
+    {
+        try {
+            $overview = imap_fetch_overview($stream, (string) $uid, FT_UID)[0] ?? null;
+            $decode = function ($text) {
+                $out = '';
+                foreach (imap_mime_header_decode((string) $text) ?: [] as $part) {
+                    $out .= MailFetchMessage::toUtf8($part->text, $part->charset === 'default' ? '' : $part->charset);
+                }
+
+                return trim(preg_replace('/\s+/u', ' ', $out));
+            };
+            $from = $decode($overview->from ?? '') ?: 'inconnu';
+            $subject = $decode($overview->subject ?? '') ?: '(sans sujet)';
+            // une alerte revenue dans la boite ne doit pas en declencher une autre
+            if (stripos($from, $email->email_address) !== false || str_contains($subject, '[Faveo] Mail non enregistré')) {
+                return;
+            }
+            if ($attempt >= 10) {
+                $next = 'Dernier essai : FoveaDesk ne réessaiera plus. Le mail reste non lu dans la boîte, il faut créer le ticket à la main.';
+            } else {
+                $next = 'Le mail reste non lu dans la boîte. FoveaDesk réessaiera '.($attempt < 3 ? 'à la prochaine relève.' : 'dans une heure environ.');
+            }
+            $lines = [
+                'Un mail reçu sur '.$email->email_address.' n\'a pas pu être enregistré dans un ticket.',
+                '',
+                'Expéditeur : '.$from,
+                'Sujet : '.$subject,
+                'Reçu le : '.(isset($overview->udate) ? \Carbon\Carbon::createFromTimestamp($overview->udate, 'Europe/Paris')->format('d/m/Y à H:i') : 'inconnu'),
+                'Essai : '.$attempt.' sur 10',
+                'Erreur : '.mb_substr(mb_scrub($error, 'UTF-8'), 0, 500),
+                '',
+                $next,
+            ];
+            if (!config('foveadesk.mail_alertes')) {
+                return;
+            }
+            $mailer = app(\App\Http\Controllers\Common\PhpMailController::class);
+            $mailer->sendEmail($email->id, ['email' => config('foveadesk.mail_alertes'), 'name' => config('foveadesk.mail_alertes')], [
+                'subject' => '[FoveaDesk] Mail non enregistré (essai '.$attempt.'/10) : '.mb_substr($subject, 0, 100),
+                'body'    => implode('<br>', array_map(fn ($line) => e($line), $lines)),
+            ]);
+        } catch (\Throwable $e) {
+            \Log::error('Alerte de releve non envoyee: '.$e->getMessage());
+        }
+    }
+
+    protected function markSeen($stream, $uid)
+    {
+        try {
+            imap_setflag_full($stream, (string) $uid, '\\Seen', ST_UID);
+            $overview = imap_fetch_overview($stream, (string) $uid, FT_UID);
+
+            return !empty($overview[0]->seen);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    protected function readState()
+    {
+        $state = is_file($this->stateFile()) ? json_decode((string) file_get_contents($this->stateFile()), true) : [];
+
+        return array_filter($state ?: [], fn ($entry) => ($entry['t'] ?? 0) > time() - 90 * 86400);
+    }
+
+    protected function writeState(array $state)
+    {
+        try {
+            $file = $this->stateFile();
+            file_put_contents($file.'.tmp', json_encode($state));
+            rename($file.'.tmp', $file);
+        } catch (\Throwable $e) {
+            \Log::error('Suivi de la releve non enregistre: '.$e->getMessage());
+        }
+    }
+
+    protected function stateFile()
+    {
+        return storage_path('app/releve-mails.json');
+    }
+
+    public function getMessageContent($message, $email, $server)
     {
         $body = $message->getMessageBody(true);
         if (!$body) {
@@ -204,7 +387,34 @@ class MailController extends Controller
         $collaborators = $this->collaburators($message, $email);
         $attachments = (!$message->getAttachments()) ? [] : $message->getAttachments();
         //dd(['body' => $body, 'subject' => $subject, 'address' => $address, 'cc' => $collaborator, 'attachments' => $attachments]);
-        $this->workflow($address, $subject, $body, $collaborators, $attachments, $email);
+        // workflow() enregistre deja le fil et les pieces jointes
+        $result = $this->workflow($address, $subject, $body, $collaborators, $attachments, $email);
+        if (!is_array($result)) {
+            throw new \RuntimeException('Aucun ticket cree');
+        }
+        if (!empty($result[1])) {
+            $this->moveToProcessed($message, $server);
+        }
+    }
+
+    /**
+     * Range un mail traite dans INBOX/Processed. Un echec est journalise sans bloquer la releve.
+     */
+    protected function moveToProcessed($message, $server)
+    {
+        try {
+            $stream = $server->getImapStream();
+            // ne pas purger les mails marques "supprimes" par un autre logiciel de messagerie
+            $others = imap_search($stream, 'DELETED', SE_UID);
+            if (!imap_mail_move($stream, (string) $message->getUid(), 'INBOX/Processed', CP_UID)) {
+                throw new \RuntimeException((string) imap_last_error());
+            }
+            if (!$others) {
+                imap_expunge($stream);
+            }
+        } catch (\Throwable $e) {
+            \Log::error('Failed to move email: '.$e->getMessage());
+        }
     }
 
     public function workflow($address, $subject, $body, $collaborator, $attachments, $email)
@@ -227,6 +437,8 @@ class MailController extends Controller
         if ($result[1] == true) {
             $this->updateThread($result[0], $body, $attachments);
         }
+
+        return $result;
     }
 
     public function updateThread($ticket_number, $body, $attachments)

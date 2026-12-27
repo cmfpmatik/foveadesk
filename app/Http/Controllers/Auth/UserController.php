@@ -175,14 +175,14 @@ class UserController extends Controller
             $user->role = 'user';
             if ($user->save() == true) {
                 /* redirect to Index page with Success Message */
-                return redirect('user')->with('success', 'User  Created Successfully');
+                return redirect('user')->with('success', __('User  Created Successfully'));
             } else {
                 /* redirect to Index page with Fails Message */
-                return redirect('user')->with('fails', 'User  can not Create');
+                return redirect('user')->with('fails', __('User  can not Create'));
             }
         } catch (Exception $e) {
             /* redirect to Index page with Fails Message */
-            return redirect('user')->with('fails', 'User  can not Create');
+            return redirect('user')->with('fails', __('User  can not Create'));
         }
     }
 
@@ -244,14 +244,14 @@ class UserController extends Controller
             /* Check whether function success or not */
             if ($users->fill($request->except('active', 'role', 'is_delete', 'ban'))->save() == true) {
                 /* redirect to Index page with Success Message */
-                return redirect('user')->with('success', 'User  Updated Successfully');
+                return redirect('user')->with('success', __('User  Updated Successfully'));
             } else {
                 /* redirect to Index page with Fails Message */
-                return redirect('user')->with('fails', 'User  can not Update');
+                return redirect('user')->with('fails', __('User  can not Update'));
             }
         } catch (Exception $e) {
             /* redirect to Index page with Fails Message */
-            return redirect('user')->with('fails', 'User  can not Update');
+            return redirect('user')->with('fails', __('User  can not Update'));
         }
     }
 
@@ -272,14 +272,14 @@ class UserController extends Controller
             /* Check whether function success or not */
             if ($users->delete() == true) {
                 /* redirect to Index page with Success Message */
-                return redirect('user')->with('success', 'User  Deleted Successfully');
+                return redirect('user')->with('success', __('User  Deleted Successfully'));
             } else {
                 /* redirect to Index page with Fails Message */
-                return redirect('user')->with('fails', 'User  can not Delete');
+                return redirect('user')->with('fails', __('User  can not Delete'));
             }
         } catch (Exception $e) {
             /* redirect to Index page with Fails Message */
-            return redirect('user')->with('fails', 'User  can not Delete');
+            return redirect('user')->with('fails', __('User  can not Delete'));
         }
     }
 
@@ -319,11 +319,11 @@ class UserController extends Controller
         $check2 = Organization::where('name', '=', Request::get('name'))->first();
 
         if (Request::get('name') == null) {
-            return 'Name is required';
+            return __('Name is required');
         } elseif ($check2 != null) {
-            return 'Name should be Unique';
+            return __('Name should be Unique');
         } elseif ($check != null) {
-            return 'Website should be Unique';
+            return __('Website should be Unique');
         } else {
             $org = new Organization();
             $org->name = Request::get('name');

@@ -52,7 +52,7 @@ class="nav-link active"
     <div class="card-header">
         <h3 class="card-title">{{ Lang::get('lang.language-settings') }}</h3>
         <div class="card-tools">
-            <a href="{{route('download')}}" title="click here to download template file" class="btn btn-default btn-tool">
+            <a href="{{route('download')}}" title="{{ __('click here to download template file') }}" class="btn btn-default btn-tool">
                 <i class="fas fa-download"></i> {{Lang::get('lang.download')}} 
             </a> 
             <a href="{{route('add-language')}}" class="btn btn-default btn-tool"><i class="fas fa-plus"></i> {{Lang::get('lang.add')}}</a>

@@ -9,7 +9,7 @@
 <div style="padding-top: 60px;">
 
     @if($settings->address)
-    <h2>Our Address</h2>
+    <h2>{{ __('Our Address') }}</h2>
     {!! $settings->address !!}
     @endif
 </div>
@@ -18,7 +18,7 @@
 <div id="content" class="site-content col-md-9">
     <article class="type-page hentry clearfix">
         <h1 class="post-title">
-            <a href="#">Contact us</a>
+            <a href="#">{{ __('Contact us') }}</a>
         </h1>
         <hr>
         <p></p>

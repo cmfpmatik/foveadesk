@@ -40,7 +40,7 @@ class="nav-link active"
     
     <div class="col-sm-12">
         <div id="alert-success" class="alert alert-success alert-dismissable" style="display:none;">
-            <i class="fas  fa-check-circle"> </i> <b> Success <span id="get-success"></span></b>
+            <i class="fas  fa-check-circle"> </i> <b> {{ __('Success') }} <span id="get-success"></span></b>
             <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
         </div>
 
@@ -68,7 +68,7 @@ class="nav-link active"
             <div class="card-body box-profile">
                 <h3 class="profile-username text-center has-tooltip" title="{{$orgs->name}}">{{Str::limit($orgs->name,15)}}</h3> 
 
-                <p class="text-muted text-center">Organization</p> 
+                <p class="text-muted text-center">{{ __('Organization') }}</p> 
 
                 <a href="{{route('organizations.edit', $orgs->id)}}" class="btn btn-primary btn-block has-tooltip">
 
@@ -131,7 +131,7 @@ class="nav-link active"
 
                     <h3 class="widget-user-username" title="{{$users->user_name}}">{!! Str::limit($users->user_name,15) !!}</h3> 
 
-                    <h5 class="widget-user-desc" style="font-size: 14px;">Organization Manager</h5>
+                    <h5 class="widget-user-desc" style="font-size: 14px;">{{ __('Organization Manager') }}</h5>
                 </div>
 
                 <div class="card-footer p-0">
@@ -208,14 +208,15 @@ class="nav-link active"
             $user_orga_relation_id[] = $user_orga_relation->user_id;
         }
 //        dd($user_orga_relation_id);
-//        $models = \App\Model\helpdesk\Ticket\Tickets::whereIn('user_id', $user_orga_relation_id)->get();
+//        $models = \App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->get();
 
-        $open = count(\App\Model\helpdesk\Ticket\Tickets::whereIn('user_id', $user_orga_relation_id)->where('status', '=', '1')->get());
-        $counted = count(\App\Model\helpdesk\Ticket\Tickets::whereIn('user_id', $user_orga_relation_id)->where('status', '=', '2')->get());
-        $deleted = count(\App\Model\helpdesk\Ticket\Tickets::whereIn('user_id', $user_orga_relation_id)->where('status', '=', '5')->get());
+        $open = count(\App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->where('status', '=', '1')->get());
+        $counted = count(\App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->where('status', '=', '2')->get());
+        $deleted = count(\App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->where('status', '=', '5')->get());
 //        dd($open);
         ?>
-
+        </div>
+<div class="col-md-12">
         <div class="card">
             
             <div class="card-body p-3">
@@ -236,7 +237,7 @@ class="nav-link active"
                     <div class="tab-content no-padding">
 
                         <div class="tab-pane active" id="tab_1">
-                            <?php $open = count(App\Model\helpdesk\Ticket\Tickets::whereIn('user_id', $user_orga_relation_id)->where('status', '=', '1')->get()); ?>
+                            <?php $open = count(\App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->where('status', '=', '1')->get()); ?>
                             
                             <div>
                                 {!! Form::open(['route'=>'select_all','method'=>'post']) !!}
@@ -247,7 +248,7 @@ class="nav-link active"
                                     <input type="submit" class="btn btn-default text-yellow btn-sm" name="submit" value="{!! Lang::get('lang.close') !!}">
                                     <div class="float-right">
                                         <?php
-                                        $counted = count(App\Model\helpdesk\Ticket\Tickets::whereIn('user_id', $user_orga_relation_id)->where('status', '=', '1')->get());
+                                        $counted = count(\App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->where('status', '=', '1')->get());
                                         if ($counted < 20) {
                                             echo $counted . "/" . $counted;
                                         } else {
@@ -257,7 +258,7 @@ class="nav-link active"
                                     </div>
                                 </div>
                                 <div class="table-responsive" id="refresh">
-                                    <p style="display:none;text-align:center; position:fixed; margin-left:40%;margin-top:-70px;" id="show" class="text-red"><b>Loading...</b></p>
+                                    <p style="display:none;text-align:center; position:fixed; margin-left:40%;margin-top:-70px;" id="show" class="text-red"><b>{{ __('Loading...') }}</b></p>
                                     <!-- table -->
                                     <table class="table table-hover table-bordered">
                                         <thead>
@@ -271,7 +272,7 @@ class="nav-link active"
                                         <th>{!! Lang::get('lang.last_activity') !!}</th>
                                         </thead>
                                         <tbody id="hello">
-                                            <?php $tickets = App\Model\helpdesk\Ticket\Tickets::whereIn('user_id', $user_orga_relation_id)->where('status', '=', '1')->orderBy('id', 'DESC')->paginate(20); ?>
+                                            <?php $tickets = \App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->where('status', '=', '1')->orderBy('id', 'DESC')->paginate(20); ?>
                                             @foreach ($tickets  as $ticket)
                                             <tr <?php if ($ticket->seen_by == null) { ?> style="color:green;" <?php }
                                             ?> >
@@ -341,7 +342,7 @@ class="nav-link active"
                         </div><!-- /.tab-pane -->
                         <div class="tab-pane" id="tab_2">
                             {{-- open tab --}}
-                            <?php $closed = count(App\Model\helpdesk\Ticket\Tickets::whereIn('user_id', $user_orga_relation_id)->where('status', 2)->get()); ?>
+                            <?php $closed = count(\App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->where('status', 2)->get()); ?>
                             
                             <div>
                                 {!! Form::open(['route'=>'select_all','method'=>'post']) !!}
@@ -352,7 +353,7 @@ class="nav-link active"
                                     <input type="submit" class="btn btn-default text-yellow btn-sm" name="submit" value="{!! Lang::get('lang.close') !!}">
                                     <div class="float-right">
                                         <?php
-                                        $counted = count(App\Model\helpdesk\Ticket\Tickets::whereIn('user_id', $user_orga_relation_id)->where('status', '=', '2')->get());
+                                        $counted = count(\App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->where('status', '=', '2')->get());
                                         if ($counted < 20) {
                                             echo $counted . "/" . $counted;
                                         } else {
@@ -362,7 +363,7 @@ class="nav-link active"
                                     </div>
                                 </div>
                                 <div class=" table-responsive" id="refresh">
-                                    <p style="display:none;text-align:center; position:fixed; margin-left:40%;margin-top:-70px;" id="show" class="text-red"><b>Loading...</b></p>
+                                    <p style="display:none;text-align:center; position:fixed; margin-left:40%;margin-top:-70px;" id="show" class="text-red"><b>{{ __('Loading...') }}</b></p>
                                     <!-- table -->
                                     <table class="table table-hover table-bordered">
                                         <thead>
@@ -376,7 +377,7 @@ class="nav-link active"
                                         <th>{!! Lang::get('lang.last_activity') !!}</th>
                                         </thead>
                                         <tbody id="hello">
-                                            <?php $tickets = App\Model\helpdesk\Ticket\Tickets::whereIn('user_id', $user_orga_relation_id)->where('status', '=', '2')->orderBy('id', 'DESC')->paginate(20); ?>
+                                            <?php $tickets = \App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->where('status', '=', '2')->orderBy('id', 'DESC')->paginate(20); ?>
                                             @foreach ($tickets  as $ticket)
                                             <tr <?php if ($ticket->seen_by == null) { ?> style="color:green;" <?php } ?> >
                                                 <td ><input type="checkbox" class="icheckbox_flat-blue" name="select_all[]" value="{{$ticket->id}}"/></td>
@@ -447,7 +448,7 @@ class="nav-link active"
                         </div>
                         <div class="tab-pane" id="tab_3">
                             {{-- open tab --}}
-                            <?php $deleted = count(App\Model\helpdesk\Ticket\Tickets::whereIn('user_id', $user_orga_relation_id)->where('status', '=', '5')->get()); ?>
+                            <?php $deleted = count(\App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->where('status', '=', '5')->get()); ?>
                             <div>
 
                                 {!! Form::open(['route'=>'select_all','method'=>'post']) !!}
@@ -458,7 +459,7 @@ class="nav-link active"
                                     <input type="submit" class="btn btn-default text-yellow btn-sm" name="submit" value="{!! Lang::get('lang.close') !!}">
                                     <div class="float-right">
                                         <?php
-                                        $counted = count(App\Model\helpdesk\Ticket\Tickets::whereIn('user_id', $user_orga_relation_id)->where('status', '=', '5')->get());
+                                        $counted = count(\App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->where('status', '=', '5')->get());
                                         if ($counted < 20) {
                                             echo $counted . "/" . $counted;
                                         } else {
@@ -468,7 +469,7 @@ class="nav-link active"
                                     </div>
                                 </div>
                                 <div class=" table-responsive" id="refresh">
-                                    <p style="display:none;text-align:center; position:fixed; margin-left:40%;margin-top:-70px;" id="show" class="text-red"><b>Loading...</b></p>
+                                    <p style="display:none;text-align:center; position:fixed; margin-left:40%;margin-top:-70px;" id="show" class="text-red"><b>{{ __('Loading...') }}</b></p>
                                     <!-- table -->
                                     <table class="table table-hover table-bordered">
                                         <thead>
@@ -482,7 +483,7 @@ class="nav-link active"
                                         <th>{!! Lang::get('lang.last_activity') !!}</th>
                                         </thead>
                                         <tbody id="hello">
-                                            <?php $tickets = App\Model\helpdesk\Ticket\Tickets::whereIn('user_id', $user_orga_relation_id)->where('status', '=', '5')->orderBy('id', 'DESC')->paginate(20); ?>
+                                            <?php $tickets = \App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->where('status', '=', '5')->orderBy('id', 'DESC')->paginate(20); ?>
                                             @foreach ($tickets  as $ticket)
                                             <tr <?php if ($ticket->seen_by == null) { ?> style="color:green;" <?php }
                                             ?> >
@@ -575,9 +576,9 @@ class="nav-link active"
                                 $created_date = $start_date->created_at;
                                 $created_date = explode(' ', $created_date);
                                 $created_date = $created_date[0];
-                                $start_date = date("m/d/Y", strtotime($created_date . ' -1 months'));
+                                $start_date = date("m/d/Y", strtotime($created_date . ' -3 months'));
                             } else {
-                                $start_date = date("m/d/Y", strtotime(date("m/d/Y") . ' -1 months'));
+                                $start_date = date("m/d/Y", strtotime(date("m/d/Y") . ' -3 months'));
                             }
                             ?>
                             <script type="text/javascript">
@@ -587,7 +588,9 @@ class="nav-link active"
                                     $('#datepicker4').datetimepicker({
                                         format: 'DD/MM/YYYY',
                                         minDate: moment(timestring1).startOf('day'),
-                                        maxDate: moment(timestring2).startOf('day')
+                                        maxDate: moment(timestring2).startOf('day'),
+                                        useCurrent: false,
+                                        defaultDate: moment("{!! date('Y-m-d', strtotime('-1 month')) !!}").startOf('day')
                                     });
                                     //                $('#datepicker').datepicker()
                                 });
@@ -603,7 +606,9 @@ class="nav-link active"
                                     $('#datetimepicker3').datetimepicker({
                                         format: 'DD/MM/YYYY',
                                         minDate: moment(timestring1).startOf('day'),
-                                        maxDate: moment(timestring2).startOf('day')
+                                        maxDate: moment(timestring2).startOf('day'),
+                                        useCurrent: false,
+                                        defaultDate: moment("{!! date('Y-m-d') !!}").startOf('day')
                                     });
                                 });
                             </script>
@@ -654,7 +659,7 @@ class="nav-link active"
                                             labels: labels,
                                             datasets: [
                                                 {
-                                                    label: "Open Tickets",
+                                                    label: "{!! addslashes(__('Open Tickets')) !!}",
                                                     fillColor: "rgba(93, 189, 255, 0.05)",
                                                     strokeColor: "rgba(2, 69, 195, 0.9)",
                                                     pointColor: "rgba(2, 69, 195, 0.9)",
@@ -664,7 +669,7 @@ class="nav-link active"
                                                     data: open
                                                 }
                                                 , {
-                                                    label: "Closed Tickets",
+                                                    label: "{!! addslashes(__('Closed Tickets')) !!}",
                                                     fillColor: "rgba(255, 206, 96, 0.08)",
                                                     strokeColor: "rgba(221, 129, 0, 0.94)",
                                                     pointColor: "rgba(221, 129, 0, 0.94)",
@@ -675,7 +680,7 @@ class="nav-link active"
 
                                                 }
                                                 , {
-                                                    label: "Reopened Tickets",
+                                                    label: "{!! addslashes(__('Reopened Tickets')) !!}",
                                                     fillColor: "rgba(104, 255, 220, 0.06)",
                                                     strokeColor: "rgba(0, 149, 115, 0.94)",
                                                     pointColor: "rgba(0, 149, 115, 0.94)",
@@ -764,7 +769,7 @@ class="nav-link active"
                                                     labels: labels,
                                                     datasets: [
                                                         {
-                                                            label: "Open Tickets",
+                                                            label: "{!! addslashes(__('Open Tickets')) !!}",
                                                             fillColor: "rgba(93, 189, 255, 0.05)",
                                                             strokeColor: "rgba(2, 69, 195, 0.9)",
                                                             pointColor: "rgba(2, 69, 195, 0.9)",
@@ -774,7 +779,7 @@ class="nav-link active"
                                                             data: open
                                                         }
                                                         , {
-                                                            label: "Closed Tickets",
+                                                            label: "{!! addslashes(__('Closed Tickets')) !!}",
                                                             fillColor: "rgba(255, 206, 96, 0.08)",
                                                             strokeColor: "rgba(221, 129, 0, 0.94)",
                                                             pointColor: "rgba(221, 129, 0, 0.94)",
@@ -785,7 +790,7 @@ class="nav-link active"
 
                                                         }
                                                         , {
-                                                            label: "Reopened Tickets",
+                                                            label: "{!! addslashes(__('Reopened Tickets')) !!}",
                                                             fillColor: "rgba(104, 255, 220, 0.06)",
                                                             strokeColor: "rgba(0, 149, 115, 0.94)",
                                                             pointColor: "rgba(0, 149, 115, 0.94)",
@@ -964,7 +969,7 @@ class="nav-link active"
                                                 $("#assign_body").show();
 
                                                 if (response == 1) {
-                                                    message = "Organization head added Successfully."
+                                                    message = "{!! addslashes(__('Organization head added Successfully.')) !!}"
                                                     $("#dismiss").trigger("click");
                                                     $("#refresh1").load("../organizations/{!! $orgs->id !!}  #refresh1");
                                                     // $("#refresh2").load("../thread/1  #refresh2");

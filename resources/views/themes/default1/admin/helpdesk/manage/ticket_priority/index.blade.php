@@ -35,7 +35,7 @@ class="nav-link active"
 @if(Session::has('success'))
 <div class="alert alert-success alert-dismissable">
     <i class="fas fa-check-circle"></i>
-    <b>Success!</b>
+    <b>{{ __('Success!') }}</b>
     <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
     {!! Session::get('success') !!}
 </div>
@@ -44,7 +44,7 @@ class="nav-link active"
 @if(Session::has('fails'))
 <div class="alert alert-danger alert-dismissable">
     <i class="fas fa-ban"></i>
-    <b>Fail!</b>
+    <b>{{ __('Fail!') }}</b>
     <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
     {!! Session::get('fails') !!}
 </div>
@@ -89,7 +89,7 @@ class="nav-link active"
 
 <script>
     function confirmDelete(priority_id) {
-        var r = confirm('Are you sure?');
+        var r = confirm('{!! addslashes(__('Are you sure?')) !!}');
         if (r == true) {
             // alert('{!! url("ticket_priority") !!}/' + priority_id + '/destroy');
             window.location = '{!! url("ticket/priority") !!}/' + priority_id + '/destroy';

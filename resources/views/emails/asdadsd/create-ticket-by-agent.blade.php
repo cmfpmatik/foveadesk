@@ -1,1 +1,1 @@
-<div>{!!$content!!}<br><br>{!!$agent_sign!!}<br><br>You can check the status of or update this ticket online at: {!!$system_link!!}</div>
+<div>{!!$content!!}<br><br>{!!$agent_sign!!}<br><br>You can check the status of or update this ticket online at: <a href="{!!$system_link!!}" target="_blank" rel="noopener noreferrer">{!!$system_link!!}</a></div>

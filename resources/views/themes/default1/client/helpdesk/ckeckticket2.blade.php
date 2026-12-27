@@ -336,7 +336,7 @@ foreach ($conversations as $conversation) {
                     @if(Session::has('success1'))
                         <div class="alert alert-success alert-dismissable" id='formabc'>
                             <i class="fa  fa-check-circle"></i>
-                            <b>Success!</b>
+                            <b>{{ __('Success!') }}</b>
                             <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
                             {{Session::get('success1')}}
                         </div>
@@ -345,7 +345,7 @@ foreach ($conversations as $conversation) {
                     @if(Session::has('fails1'))
                         <div class="alert alert-danger alert-dismissable" id='formabc'>
                             <i class="fa fa-ban"></i>
-                            <b>Alert!</b> Failed.
+                            <b>{{ __('Alert!') }}</b> {{ __('Failed.') }}
                             <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
                             {{Session::get('fails1')}}
                         </div>
@@ -493,7 +493,7 @@ $('#foo2').submit();
                     $("#refresh").show();
                     $("#loader").hide();
 
-                    var message = "Success! Your Ticket have been Resolved";
+                    var message = "{!! addslashes(__('Success!')) !!} {!! addslashes(__('Your Ticket have been Resolved')) !!}";
                     $("#alert11").show();
                     $('#message-success1').html(message);
                     setInterval(function(){$("#alert11").hide();
@@ -523,7 +523,7 @@ $('#foo2').submit();
                     $("#refresh").show();
                     $("#loader").hide();
 
-                    var message = "Success! Your Ticket have been Opened";
+                    var message = "{!! addslashes(__('Success!')) !!} {!! addslashes(__('Your Ticket have been Opened')) !!}";
                     $("#alert11").show();
                     $('#message-success1').html(message);
                     setInterval(function(){$("#alert11").hide(); },4000);

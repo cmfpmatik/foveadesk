@@ -11374,7 +11374,7 @@
          * feature enabled (`lengthChange`) then the end user will be able to override
          * this to a custom setting using a pop-up menu.
          *  @type int
-         *  @default 10
+         *  @default 100
          *
          *  @dtopt Options
          *  @name DataTable.defaults.pageLength
@@ -11386,7 +11386,7 @@
          *      } );
          *    } )
          */
-        "iDisplayLength": 10,
+        "iDisplayLength": 100,
 
 
         /**
@@ -13826,7 +13826,7 @@
          *  @type int
          *  @default 10
          */
-        "_iDisplayLength": 10,
+        "_iDisplayLength": 100,
 
         /**
          * Paging start point - aiDisplay index

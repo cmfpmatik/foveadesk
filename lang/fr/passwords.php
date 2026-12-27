@@ -18,4 +18,7 @@ return [
     'token'    => 'Ce jeton de réinitialisation de mot de passe est invalide.',
     'sent'     => 'Nous vous avons envoyé votre lien de réinitialisation par email!',
     'reset'    => 'Votre mot de passe a été réinitialisé',
+
+    // complements du 27/12/2026
+    'throttled' => 'Veuillez patienter avant de réessayer.',
 ];

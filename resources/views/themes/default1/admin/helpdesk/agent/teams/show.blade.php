@@ -35,7 +35,7 @@ class="nav-link active"
 @if(Session::has('success'))
 <div class="alert alert-success alert-dismissable">
     <i class="fas fa-check-circle"></i>
-    <b>Success!</b>
+    <b>{{ __('Success!') }}</b>
     <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
     {!! Session::get('success') !!}
 </div>
@@ -44,7 +44,7 @@ class="nav-link active"
 @if(Session::has('fails'))
 <div class="alert alert-danger alert-dismissable">
     <i class="fa fa-ban"></i>
-    <b>Fail!</b>
+    <b>{{ __('Fail!') }}</b>
     <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
     {!! Session::get('fails') !!}
 </div>

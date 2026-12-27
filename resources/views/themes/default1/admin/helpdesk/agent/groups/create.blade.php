@@ -75,10 +75,25 @@ class="nav-link active"
         </div>
 
         <div class="card card-light">
+            <div class="card-header">
+                <h3 class="card-title">Départements visibles</h3>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Cochez les départements dont les membres du groupe peuvent voir et traiter les tickets. Seuls les départements cochés comptent, même si le département principal d'un agent est différent. Sans aucune case cochée, chaque agent voit son département principal. Un agent voit toujours les tickets qui lui sont affectés, à lui ou à une équipe active dont il est membre ; les administrateurs voient tout.</p>
+                @foreach(App\Model\helpdesk\Agent\Department::orderBy('name')->get() as $departement)
+                <div class="form-check">
+                    <input type="checkbox" class="form-check-input" name="departements[]" id="departement{{ $departement->id }}" value="{{ $departement->id }}" @if(in_array($departement->id, (array) old('departements', $visibles ?? []))) checked @endif>
+                    <label class="form-check-label" for="departement{{ $departement->id }}">{{ $departement->name }}</label>
+                </div>
+                @endforeach
+            </div>
+        </div>
+
+        <div class="card card-light">
             
             <div class="card-header">
                 
-                <h3 class="card-title">Permissions</h3>
+                <h3 class="card-title">{{ __('Permissions') }}</h3>
             </div>
 
             <div class="card-body">

@@ -1,7 +1,7 @@
 @extends('themes.default1.client.layout.client')
 
 @section('title')
-My Tickets -
+{{ __('My Tickets') }} -
 @stop
 
 @section('myticket')
@@ -75,7 +75,7 @@ class="nav-item active"
                     </div>
                 </div>
                 <div class=" table-responsive mailbox-messages"  id="refresh1">
-                    <p style="display:none;text-align:center;" id="show1" class="text-red"><b>Loading...</b></p>
+                    <p style="display:none;text-align:center;" id="show1" class="text-red"><b>{{ __('Loading...') }}</b></p>
                     <!-- table -->
                     <table class="table table-hover table-striped">
                         <thead>
@@ -165,7 +165,7 @@ class="nav-item active"
                     </div>
                 </div>
                 <div class=" table-responsive mailbox-messages" id="refresh2">
-                    <p style="display:none;text-align:center;" id="show2" class="text-red"><b>Loading...</b></p>
+                    <p style="display:none;text-align:center;" id="show2" class="text-red"><b>{{ __('Loading...') }}</b></p>
                     <!-- table -->
                     <table class="table table-hover table-striped">
                         <thead>

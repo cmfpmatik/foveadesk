@@ -57,7 +57,7 @@ class Ticket_attachments extends Model
         $value = number_format($size / pow(1024, $power), 2, '.', ',').' '.$units[$power];
         if ($this->poster == 'ATTACHMENT' || $this->poster == 'attachment') {
             if (mime($this->type) == 'image') {
-                $var = '<a href="'.\URL::route('image', ['image_id' => $this->id]).'" target="_blank"><img style="max-width:200px;height:133px;" src="data:image/jpg;base64,'.$this->file.'"/></a>';
+                $var = '<a href="'.\URL::route('image', ['image_id' => $this->id]).'" target="_blank"><img style="max-width:200px;height:133px;" src="'.(\App\Services\ImageTicket::adresse($this) ?: 'data:image/jpg;base64,'.$this->file).'"/></a>';
 
                 return '<li style="background-color:#f4f4f4;"><span class="mailbox-attachment-icon has-img">'.$var.'</span><div class="mailbox-attachment-info"><b style="word-wrap: break-word;">'.$this->name.'</b><br/><p>'.$value.'</p></div></li>';
             } else {

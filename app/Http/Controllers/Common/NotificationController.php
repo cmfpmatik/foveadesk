@@ -51,7 +51,9 @@ class NotificationController extends Controller
         try {
             if (empty($forwhome)) {
                 $ticket = Tickets::where('id', '=', $model_id)->first();
-                $forwhome = $this->user->where('role', '=', 'agent')->where('primary_dpt', '=', $ticket->dept_id)->get();
+                $forwhome = $this->user->where('role', '=', 'agent')->get()->filter(function ($agent) use ($ticket) {
+                    return \App\Services\VisibiliteTickets::voit($agent, $ticket->id);
+                });
                 $forwhome2 = $this->user->where('role', '=', 'admin')->get();
                 $forwhome = $forwhome->merge($forwhome2);
             }
@@ -110,9 +112,10 @@ class NotificationController extends Controller
      */
     public function show()
     {
-        $notifications = $this->getNotifications();
+        $non_lues = $this->getNotifications()->where('is_read', 0)->count();
+        $notifications = $this->getNotifications()->orderBy('created_at', 'desc')->orderBy('id', 'desc')->paginate(20);
 
-        return view('notifications-all', compact('notifications'));
+        return view('notifications-all', compact('notifications', 'non_lues'));
     }
 
     /**
@@ -167,5 +170,13 @@ class NotificationController extends Controller
         ])->where('user_id', '=', \Auth::user()->id);
 
         return $notifications;
+    }
+
+    /** Supprime toutes les notifications de la personne connectée, sans toucher à celles des autres. */
+    public function deleteMine()
+    {
+        UserNotification::where('user_id', \Auth::user()->id)->delete();
+
+        return 1;
     }
 }

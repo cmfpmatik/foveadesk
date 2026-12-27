@@ -59,7 +59,7 @@ class="nav-link active"
                 <th width="100px">{{Lang::get('lang.action')}}</th>
             </tr>
             @if($Canneds->isEmpty())
-                <td  colspan="4" class="dataTables_empty">No data available in table</td>
+                <td  colspan="4" class="dataTables_empty">{{ __('No data available in table') }}</td>
             @endif
 
             @foreach($Canneds as $Canned)

@@ -115,6 +115,6 @@ class SecurityController extends Controller
         $securitys = $securitys->where('id', $id)->first();
         $securitys->delete();
 
-        return redirect()->back()->with('success', 'Deleted Successfully');
+        return redirect()->back()->with('success', __('Deleted Successfully'));
     }
 }

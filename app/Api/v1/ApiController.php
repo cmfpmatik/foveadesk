@@ -79,6 +79,7 @@ class ApiController extends Controller
 
         $this->middleware('jwt.authOveride');
         $this->middleware('api', ['except' => 'GenerateApiKey']);
+        $this->middleware('acces.tickets');
 
         try {
             $user = \JWTAuth::parseToken()->authenticate();
@@ -331,6 +332,9 @@ class ApiController extends Controller
                         $join->on('tickets.id', '=', 'ticket_thread.ticket_id')
                         ->whereNotNull('title');
                     })
+                    ->where(function ($q) {
+                        \App\Services\VisibiliteTickets::restreindre($q);
+                    })
                     ->select('first_name', 'last_name', 'email', 'profile_pic', 'ticket_number', 'tickets.id', 'title', 'tickets.created_at', 'department.name as department_name', 'ticket_priority.priority as priotity_name', 'sla_plan.name as sla_plan_name', 'help_topic.topic as help_topic_name', 'ticket_status.name as ticket_status_name')
                     ->orderBy('ticket_thread.updated_at', 'desc')
                     ->groupby('tickets.id')
@@ -377,14 +381,7 @@ class ApiController extends Controller
                         $join->on('tickets.id', '=', 'ticket_thread.ticket_id');
                     })
                     ->leftJoin('ticket_attachment', 'ticket_attachment.thread_id', '=', 'ticket_thread.id');
-            if ($user->role == 'agent') {
-                $id = $user->id;
-                $dept[] = $user->primary_dpt;
-                $unassigned = $unassigned->where(function ($query) use ($dept, $id) {
-                    $query->whereIn('tickets.dept_id', $dept)
-                            ->orWhere('assigned_to', '=', $id);
-                });
-            }
+            $unassigned = \App\Services\VisibiliteTickets::restreindre($unassigned, $user);
             $unassigned = $unassigned->select('ticket_priority.priority_color as priority_color', \DB::raw('substring_index(group_concat(ticket_thread.title order by ticket_thread.id asc) , ",", 1) as title'), 'tickets.duedate as overdue_date', \DB::raw('count(ticket_attachment.id) as attachment'), \DB::raw('max(ticket_thread.updated_at) as updated_at'), 'user_name', 'first_name', 'last_name', 'email', 'profile_pic', 'ticket_number', 'tickets.id', 'tickets.created_at', 'department.name as department_name', 'ticket_priority.priority as priotity_name', 'sla_plan.name as sla_plan_name', 'help_topic.topic as help_topic_name', 'ticket_status.name as ticket_status_name')
                     ->orderBy('updated_at', 'desc')
                     ->groupby('tickets.id')
@@ -430,14 +427,7 @@ class ApiController extends Controller
                         $join->on('tickets.id', '=', 'ticket_thread.ticket_id');
                     })
                     ->leftJoin('ticket_attachment', 'ticket_attachment.thread_id', '=', 'ticket_thread.id');
-            if ($user->role == 'agent') {
-                $id = $user->id;
-                $dept[] = $user->primary_dpt;
-                $result = $result->where(function ($query) use ($dept, $id) {
-                    $query->whereIn('tickets.dept_id', $dept)
-                            ->orWhere('assigned_to', '=', $id);
-                });
-            }
+            $result = \App\Services\VisibiliteTickets::restreindre($result, $user);
             $result = $result->select('tickets.duedate as overdue_date', 'ticket_priority.priority_color as priority_color', \DB::raw('substring_index(group_concat(ticket_thread.title order by ticket_thread.id asc) , ",", 1) as title'), \DB::raw('count(ticket_attachment.id) as attachment'), \DB::raw('max(ticket_thread.updated_at) as updated_at'), 'user_name', 'first_name', 'last_name', 'email', 'profile_pic', 'ticket_number', 'tickets.id', 'tickets.created_at', 'department.name as department_name', 'ticket_priority.priority as priotity_name', 'sla_plan.name as sla_plan_name', 'help_topic.topic as help_topic_name', 'ticket_status.name as ticket_status_name')
                     ->orderBy('updated_at', 'desc')
                     ->groupby('tickets.id')
@@ -663,7 +653,9 @@ class ApiController extends Controller
                 return response()->json(compact('error'));
             }
             $search = $this->request->input('search');
-            $result = $this->thread->select('ticket_id')->where('title', 'like', '%'.$search.'%')->orWhere('body', 'like', '%'.$search.'%')->get();
+            $result = $this->thread->select('ticket_id')->whereIn('ticket_id', \App\Services\VisibiliteTickets::tickets()->select('tickets.id'))->where(function ($q) use ($search) {
+                $q->where('title', 'like', '%'.$search.'%')->orWhere('body', 'like', '%'.$search.'%');
+            })->get();
 
             return response()->json(compact('result'));
         } catch (Exception $e) {
@@ -700,6 +692,10 @@ class ApiController extends Controller
                     ->rightjoin('ticket_thread', 'ticket_thread.user_id', '=', 'users.id')
                     ->select('ticket_thread.id', 'ticket_id', 'user_id', 'poster', 'source', 'title', 'body', 'is_internal', 'format', 'ip_address', 'ticket_thread.created_at', 'ticket_thread.updated_at', 'users.first_name', 'users.last_name', 'users.user_name', 'users.email', 'users.profile_pic')
                     ->where('ticket_id', $id)
+                    // les notes internes ne sont jamais montrées à un client
+                    ->when(!in_array(\Auth::user()->role ?? '', ['admin', 'agent']), function ($q) {
+                        $q->where('is_internal', 0);
+                    })
                     ->orderBy('ticket_thread.id', 'desc')
                     ->get()
                     ->toJson();
@@ -996,14 +992,7 @@ class ApiController extends Controller
                     })
                     ->leftJoin('ticket_attachment', 'ticket_attachment.thread_id', '=', 'ticket_thread.id')
                     ->where('ticket_status.name', 'Open');
-            if ($user->role == 'agent') {
-                $id = $user->id;
-                $dept[] = $user->primary_dpt;
-                $inbox = $inbox->where(function ($query) use ($dept, $id) {
-                    $query->whereIn('tickets.dept_id', $dept)
-                            ->orWhere('assigned_to', '=', $id);
-                });
-            }
+            $inbox = \App\Services\VisibiliteTickets::restreindre($inbox, $user);
             $inbox = $inbox->select(\DB::raw('max(ticket_thread.updated_at) as updated_at'), 'user_name', 'first_name', 'last_name', 'email', 'profile_pic', 'ticket_number', 'tickets.id', \DB::raw('substring_index(group_concat(ticket_thread.title order by ticket_thread.id asc) , ",", 1) as title'), 'tickets.created_at', 'department.name as department_name', 'ticket_priority.priority as priotity_name', 'ticket_priority.priority_color as priority_color', 'sla_plan.name as sla_plan_name', 'help_topic.topic as help_topic_name', 'ticket_status.name as ticket_status_name', 'department.id as department_id', 'users.primary_dpt as user_dpt', \DB::raw('count(ticket_attachment.id) as attachment'), 'tickets.duedate as overdue_date')
                     ->orderBy('updated_at', 'desc')
                     ->groupby('tickets.id')
@@ -1080,14 +1069,7 @@ class ApiController extends Controller
                         $join->on('tickets.id', '=', 'ticket_thread.ticket_id');
                     })
                     ->leftJoin('ticket_attachment', 'ticket_attachment.thread_id', '=', 'ticket_thread.id');
-            if ($user->role == 'agent') {
-                $id = $user->id;
-                $dept[] = $user->primary_dpt;
-                $trash = $trash->where(function ($query) use ($dept, $id) {
-                    $query->whereIn('tickets.dept_id', $dept)
-                            ->orWhere('assigned_to', '=', $id);
-                });
-            }
+            $trash = \App\Services\VisibiliteTickets::restreindre($trash, $user);
             $trash = $trash->select('ticket_priority.priority_color as priority_color', \DB::raw('substring_index(group_concat(ticket_thread.title order by ticket_thread.id asc) , ",", 1) as title'), 'tickets.duedate as overdue_date', \DB::raw('count(ticket_attachment.id) as attachment'), \DB::raw('max(ticket_thread.updated_at) as updated_at'), 'user_name', 'first_name', 'last_name', 'email', 'profile_pic', 'ticket_number', 'tickets.id', 'tickets.created_at', 'department.name as department_name', 'ticket_priority.priority as priotity_name', 'sla_plan.name as sla_plan_name', 'help_topic.topic as help_topic_name', 'ticket_status.name as ticket_status_name')
                     ->orderBy('updated_at', 'desc')
                     ->groupby('tickets.id')
@@ -1143,6 +1125,9 @@ class ApiController extends Controller
                     })
                     ->leftJoin('ticket_attachment', 'ticket_attachment.thread_id', '=', 'ticket_thread.id')
                     ->where('users.id', $id)
+                    ->where(function ($q) {
+                        \App\Services\VisibiliteTickets::restreindre($q);
+                    })
                     ->select(
                         'ticket_priority.priority_color as priority_color',
                         \DB::raw('substring_index(group_concat(ticket_thread.title order by ticket_thread.id asc) , ",", 1) as title'),
@@ -1231,6 +1216,9 @@ class ApiController extends Controller
                     ->join('ticket_thread', function ($join) {
                         $join->on('tickets.id', '=', 'ticket_thread.ticket_id')
                         ->whereNotNull('title');
+                    })
+                    ->where(function ($q) {
+                        \App\Services\VisibiliteTickets::restreindre($q);
                     })
                     ->select('ticket_number', 'tickets.id', 'title', 'ticket_status.name as ticket_status_name')
                     ->orderBy('ticket_thread.updated_at', 'desc')
@@ -1521,11 +1509,7 @@ class ApiController extends Controller
         try {
             $user = \JWTAuth::parseToken()->authenticate();
             $tickets = \DB::table('tickets');
-            if ($user->role == 'agent') {
-                $id = $user->id;
-                $dept[] = $user->primary_dpt;
-                $tickets = $tickets->whereIn('tickets.dept_id', $dept)->orWhere('assigned_to', '=', $user->id);
-            }
+            $tickets = \App\Services\VisibiliteTickets::restreindre($tickets, $user);
             $department = $this->department->select('name', 'id')->get()->toArray();
             $sla = $this->slaPlan->select('name', 'id', 'grace_period as sla_duration')->get()->toArray();
             $staff = $this->user->where('role', 'agent')->select('email', 'id')->get()->toArray();
@@ -1546,9 +1530,7 @@ class ApiController extends Controller
                         ->whereNull('assigned_to')->where('status', '=', 1);
             })
                     ->where(function ($query) use ($user) {
-                        if ($user->role != 'admin') {
-                            $query->where('tickets.dept_id', '=', $user->primary_dpt);
-                        }
+                        \App\Services\VisibiliteTickets::restreindre($query, $user);
                     })
                     ->select(\DB::raw('COUNT(tickets.id) as unassined'))
                     ->value('unassined');
@@ -1557,9 +1539,7 @@ class ApiController extends Controller
                         ->where('tickets.assigned_to', '=', $user->id)->where('status', '=', 1);
             })
                     ->where(function ($query) use ($user) {
-                        if ($user->role != 'admin') {
-                            $query->where('tickets.dept_id', '=', $user->primary_dpt)->orWhere('assigned_to', '=', $user->id);
-                        }
+                        \App\Services\VisibiliteTickets::restreindre($query, $user);
                     })
                     ->select(\DB::raw('COUNT(tickets.id) as my_ticket'))
                     ->value('my_ticket');

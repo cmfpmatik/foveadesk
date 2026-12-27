@@ -33,7 +33,7 @@
     <div class="alert alert-warning alert-dismissable">
         <i class="fa fa-info"></i>
         <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
-        Create a Category 
+        {{ __('Create a Category') }} 
     </div>
     @endif
     	
@@ -41,7 +41,7 @@
 			<div class="col-md-9">
 			<div class="box box-primary">
 			<div class="box-header">
-	 			<h4 class="box-title">Add Article</h4>
+	 			<h4 class="box-title">{{ __('Add Article') }}</h4>
 			</div>
 			<div class="box-body">
 			<div class="row">
@@ -168,7 +168,7 @@
                               	<div class="form-group">
                                     {!! Form::submit('Add')!!}
                                 </div>
-                            	<button type="button" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
+                            	<button type="button" class="btn btn-default pull-left" data-dismiss="modal">{{ __('Close') }}</button>
                             </div>
                         {!! Form::close() !!}
                       	</div>

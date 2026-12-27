@@ -13,7 +13,7 @@ class ExcelController extends Controller
     public function export($filename, $data)
     {
         if (count($data) == 0) {
-            throw new Exception('No data');
+            throw new Exception(__('No data'));
         }
 
         //dd(Excel::download(new UserExport($data), $filename.'.'.'xls'));

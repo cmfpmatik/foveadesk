@@ -16,7 +16,7 @@ class="active"
 @stop
 <!-- header -->
 @section('PageHeader')
-<h1>Labels</h1>
+<h1>{{ __('Labels') }}</h1>
 @stop
 <!-- /header -->
 <!-- breadcrumbs -->

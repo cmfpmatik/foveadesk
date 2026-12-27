@@ -9,11 +9,11 @@
  <div class="site-hero clearfix">
                    
                                     <ol class="breadcrumb breadcrumb-custom">
-                                            <li class="text">You are here: </li>
+                                            <li class="text">{{ __('You are here:') }} </li>
                                             
-                                            <li><a href="#">Home</a></li>
-                                            <li><a href="#">Mytickets</a></li>
-                                            <li class="active">Details</li>
+                                            <li><a href="#">{{ __('Home') }}</a></li>
+                                            <li><a href="#">{{ __('Mytickets') }}</a></li>
+                                            <li class="active">{{ __('Details') }}</li>
                                     </ol>
                    </div>
 	@stop
@@ -21,7 +21,7 @@
 @section('content')
 <div id="content" class="site-content col-md-12">
 <!-- Main content -->
-<h2>Ticket Details</h2>
+<h2>{{ __('Ticket Details') }}</h2>
 <div class="box box-primary">
     <div class="box-header">
         <h3 class="box-title" id="refresh2"><i class="fa fa-user"> </i> {!! $thread->title !!} </h3>
@@ -29,15 +29,15 @@
             <!-- <button type="button" class="btn btn-default"><i class="fa fa-edit" style="color:green;"> </i> Edit</button> -->
 
             
-            <a href="{{url('ticket/print/'.$ticket->id)}}" target="_blank" class="btn btn-default"><i class="fa fa-print" style="color:blue;"> </i> Print</a>
+            <a href="{{url('ticket/print/'.$ticket->id)}}" target="_blank" class="btn btn-default"><i class="fa fa-print" style="color:blue;"> </i> {{ __('Print') }}</a>
             <div class="btn-group">
                 <button type="button" class="btn btn-default dropdown-toggle" data-toggle="dropdown" id="d1"><i class="fa fa-exchange" style="color:teal;" id="hidespin"> </i><i class="fa fa-spinner fa-spin" style="color:teal; display:none;" id="spin"></i>
-                    Change Status <span class="caret"></span>
+                    {{ __('Change Status') }} <span class="caret"></span>
                 </button>
                 <ul class="dropdown-menu">
-                    <li id="close"><a href="#"><i class="fa fa-check" style="color:green;"> </i>Close</a></li>
+                    <li id="close"><a href="#"><i class="fa fa-check" style="color:green;"> </i>{{ __('Close') }}</a></li>
 
-                    <li id="resolved"><a href="#"><i class="fa fa-check-circle-o " style="color:green;"> </i> Resolved</a></li>
+                    <li id="resolved"><a href="#"><i class="fa fa-check-circle-o " style="color:green;"> </i> {{ __('Resolved') }}</a></li>
                 </ul>
             </div>
 
@@ -49,17 +49,17 @@
     <div class="box-body">
     <div id="alert11" class="alert alert-success alert-dismissable" style="display:none;">
         <button id="dismiss11" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
-        <h4><i class="icon fa fa-check"></i>Alert!</h4>
+        <h4><i class="icon fa fa-check"></i>{{ __('Alert!') }}</h4>
         <div id="message-success1"></div>
     </div>
     <div id="alert12" class="alert alert-warning alert-dismissable" style="display:none;">
         <button id="dismiss12" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
-        <h4><i class="icon fa fa-warning"></i>Alert!</h4>
+        <h4><i class="icon fa fa-warning"></i>{{ __('Alert!') }}</h4>
         <div id="message-warning1"></div>
     </div>
     <div id="alert13" class="alert alert-danger alert-dismissable" style="display:none;">
         <button id="dismiss13" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
-        <h4><i class="icon fa fa-ban"></i>Alert!</h4>
+        <h4><i class="icon fa fa-ban"></i>{{ __('Alert!') }}</h4>
         <div id="message-danger1"></div>
     </div>
         <div class="row">
@@ -78,10 +78,10 @@ $SlaPlan = App\Model\Manage\Sla_plan::where('id', '=', $sla)->first();
                                 <b>SLA Plan: {{$SlaPlan->grace_period}} </b>
                             </div>
                             <div class="col-md-3">
-                                <b>Created Date: </b> {{ UTC::usertimezone($ticket->created_at) }}
+                                <b>{{ __('Created Date:') }} </b> {{ UTC::usertimezone($ticket->created_at) }}
                             </div>
                             <div class="col-md-3">
-                                <b>Due Date: </b>
+                                <b>{{ __('Due Date:') }} </b>
                                 <?php
 $time = $ticket->created_at;
 $time = date_create($time);
@@ -94,7 +94,7 @@ echo UTC::usertimezone(date_format($time, 'd/m/Y H:i:s'));
                                 @foreach($response as $last)
                                 <?php $ResponseDate = $last->created_at;?>
                                 @endforeach
-                                <b>Last Response: </b> {{ UTC::usertimezone($ResponseDate) }}
+                                <b>{{ __('Last Response:') }} </b> {{ UTC::usertimezone($ResponseDate) }}
                             </div>
                         </div>
                     </div>
@@ -109,9 +109,9 @@ echo UTC::usertimezone(date_format($time, 'd/m/Y H:i:s'));
                 <div id="hide2">
                 <div class="col-md-6">
                     <table class="table table-hover"id="refresh">
-                      <tr><td><b>Ticket Number: </b></td><div><td>{{$ticket->ticket_number}}</td></div></tr>
-                        <tr><td><b>Priority:</b></td>     <?php $priority = App\Model\Ticket\Ticket_Priority::where('priority_id', '=', $ticket->priority_id)->first();?><td title="{{$priority->priority_desc}}">{{$priority->priority_desc}}</td></tr>
-                        <tr><td><b>Department:</b></td>   <?php $help_topic = App\Model\Manage\Help_topic::where('id', '=', $ticket->help_topic_id)->first();?><td title="{{$help_topic->topic}}">{{$help_topic->topic}}</td></tr>
+                      <tr><td><b>{{ __('Ticket Number:') }} </b></td><div><td>{{$ticket->ticket_number}}</td></div></tr>
+                        <tr><td><b>{{ __('Priority:') }}</b></td>     <?php $priority = App\Model\Ticket\Ticket_Priority::where('priority_id', '=', $ticket->priority_id)->first();?><td title="{{$priority->priority_desc}}">{{$priority->priority_desc}}</td></tr>
+                        <tr><td><b>{{ __('Department:') }}</b></td>   <?php $help_topic = App\Model\Manage\Help_topic::where('id', '=', $ticket->help_topic_id)->first();?><td title="{{$help_topic->topic}}">{{$help_topic->topic}}</td></tr>
                         <tr><td><b>Email:</b></td><td>{{$user->email}}</td></tr>
                     </table>
                 </div>
@@ -139,11 +139,11 @@ echo UTC::usertimezone(date_format($time, 'd/m/Y H:i:s'));
 
 ?>
                     <table class="table table-hover">
-                        @if($user_phone != null)<tr><td><b>Phone:</b></td>          <td>{{$user_phone->mobile}}</td></tr>@endif
-                          <tr><td><b>Status:</b></td>       <div><?php $status = App\Model\Ticket\Ticket_Status::where('id', '=', $ticket->status)->first();?><td title="{{$status->properties}}">{{$status->name}}</td></div></tr>
-                        <tr><td><b>Help Topic:</b></td>     <?php $help_topic = App\Model\Manage\Help_topic::where('id', '=', $ticket->help_topic_id)->first();?><td title="{{$help_topic->topic}}">{{$help_topic->topic}}</td></tr>
-                        <tr><td><b>Last Message:</b></td>   <td>{{$username}}</td></tr>
-<tr><td><b>Source:</b></td>         <td>{{$ticket_source}}</td></tr>
+                        @if($user_phone != null)<tr><td><b>{{ __('Phone:') }}</b></td>          <td>{{$user_phone->mobile}}</td></tr>@endif
+                          <tr><td><b>{{ __('Status:') }}</b></td>       <div><?php $status = App\Model\Ticket\Ticket_Status::where('id', '=', $ticket->status)->first();?><td title="{{$status->properties}}">{{$status->name}}</td></div></tr>
+                        <tr><td><b>{{ __('Help Topic:') }}</b></td>     <?php $help_topic = App\Model\Manage\Help_topic::where('id', '=', $ticket->help_topic_id)->first();?><td title="{{$help_topic->topic}}">{{$help_topic->topic}}</td></tr>
+                        <tr><td><b>{{ __('Last Message:') }}</b></td>   <td>{{$username}}</td></tr>
+<tr><td><b>{{ __('Source:') }}</b></td>         <td>{{$ticket_source}}</td></tr>
                     </table>
                 </div>
                 </div>
@@ -156,23 +156,23 @@ echo UTC::usertimezone(date_format($time, 'd/m/Y H:i:s'));
     <div class='col-xs-12'>
         <div class="nav-tabs-custom">
             <ul class="nav nav-tabs">
-                <li class="active"><a href="#General" data-toggle="tab" style="color:green;" id="aa"><i class="fa fa-reply-all"> </i> Reply</a></li>
+                <li class="active"><a href="#General" data-toggle="tab" style="color:green;" id="aa"><i class="fa fa-reply-all"> </i> {{ __('Reply') }}</a></li>
                 <!-- <li><a href="#Reply" data-toggle="tab" style="color:orange;"><i class="fa fa-mail-forward" > </i> Forward</a></li> -->
             </ul>
             <div class="tab-content">
                 <div id="alert21" class="alert alert-success alert-dismissable" style="display:none;">
                     <button id="dismiss21" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
-                    <h4><i class="icon fa fa-check"></i>Alert!</h4>
+                    <h4><i class="icon fa fa-check"></i>{{ __('Alert!') }}</h4>
                     <div id="message-success2"></div>
                 </div>
                 <div id="alert22" class="alert alert-warning alert-dismissable" style="display:none;">
                     <button id="dismiss22" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
-                    <h4><i class="icon fa fa-warning"></i>Alert!</h4>
+                    <h4><i class="icon fa fa-warning"></i>{{ __('Alert!') }}</h4>
                     <div id="message-warning2"></div>
                 </div>
                 <div id="alert23" class="alert alert-danger alert-dismissable" style="display:none;">
                     <button id="dismiss23" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>
-                    <h4><i class="icon fa fa-ban"></i>Alert!</h4>
+                    <h4><i class="icon fa fa-ban"></i>{{ __('Alert!') }}</h4>
                     <div id="message-danger2"></div>
                 </div>
                 <div class="tab-pane active" id="General">
@@ -238,7 +238,7 @@ echo UTC::usertimezone(date_format($time, 'd/m/Y H:i:s'));
                                 <div class="form-group {{ $errors->has('title') ? 'has-error' : '' }}">
                                     <div class="col-md-2"></div>
                                     <div class="col-md-10">
-                                        <button type="submit" class="btn btn-primary"><i class="fa fa-check-square-o" style="color:white;"> </i> Update</button>
+                                        <button type="submit" class="btn btn-primary"><i class="fa fa-check-square-o" style="color:white;"> </i> {{ __('Update') }}</button>
                                     </div>
                                 </div>
                             </div>
@@ -255,7 +255,7 @@ echo UTC::usertimezone(date_format($time, 'd/m/Y H:i:s'));
                                 <!-- internal note -->
                                     <div class="form-group {{ $errors->has('title') ? 'has-error' : '' }}">
                                         <div class="col-md-2">
-                                            <label>Internal Note</label>
+                                            <label>{{ __('Internal Note') }}</label>
                                         </div>
                                         <div class="col-md-10">
                                             <textarea class="form-control" name="InternalContent" id="InternalContent" style="width:98%; height:150px;"></textarea>
@@ -269,7 +269,7 @@ echo UTC::usertimezone(date_format($time, 'd/m/Y H:i:s'));
                                     <div class="form-group {{ $errors->has('title') ? 'has-error' : '' }}">
                                         <div class="col-md-2"></div>
                                         <div class="col-md-10">
-                                            <button type="submit"  class="btn btn-primary"><i class="fa fa-check-square-o" style="color:white;"> </i> Update</button>
+                                            <button type="submit"  class="btn btn-primary"><i class="fa fa-check-square-o" style="color:white;"> </i> {{ __('Update') }}</button>
                                         </div>
                                     </div>
                                 </div>
@@ -579,16 +579,16 @@ $data = $ConvDate[0];
                 {!! Form::model($ticket->id, ['id'=>'form','method' => 'PATCH'] )!!}
                 <div class="modal-header">
                     <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-                    <h4 class="modal-title">Edit <b>[#{!! $ticket->ticket_number !!}]</b>[{!! $user->user_name !!}]</h4>
+                    <h4 class="modal-title">{{ __('Edit') }} <b>[#{!! $ticket->ticket_number !!}]</b>[{!! $user->user_name !!}]</h4>
                 </div>
                 <div class="modal-body" id="hide">
                     <div class="form-group">
-                        <label>Title</label>
+                        <label>{{ __('Title') }}</label>
                         <input type="text" name="subject" class="form-control" value="{{$thread->title}}" required>
                         {!! $errors->first('subject', '<spam class="help-block text-red">:message</spam>') !!}
                     </div>
                     <div class="form-group">
-                        <label>Body</label>
+                        <label>{{ __('Body') }}</label>
                         <textarea name="body" class="form-control" style="width:100%;height:200px;" required>{!! $thread->body !!}</textarea>
                         {!! $errors->first('body', '<spam class="help-block text-red">:message</spam>') !!}
                     </div>
@@ -603,7 +603,7 @@ $data = $ConvDate[0];
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-default pull-left" data-dismiss="modal" id="dismis">Close</button>
+                    <button type="button" class="btn btn-default pull-left" data-dismiss="modal" id="dismis">{{ __('Close') }}</button>
                     <input type="submit" class="btn btn-primary pull-right" value="Update">
                 </div>
                 {!! Form::close() !!}
@@ -616,15 +616,15 @@ $data = $ConvDate[0];
             <div class="modal-content">
                 <div class="modal-header">
                     <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-                    <h4 class="modal-title">Ban Email</h4>
+                    <h4 class="modal-title">{{ __('Ban Email') }}</h4>
                 </div>
                 <div class="modal-body">
                     Are you sure to ban {!! $user->email !!}
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-default pull-left" data-dismiss="modal" id="dismis2">Close</button>
-                    <button id="ban" type="button" class="btn btn-warning pull-right" >Ban Email</button>
+                    <button type="button" class="btn btn-default pull-left" data-dismiss="modal" id="dismis2">{{ __('Close') }}</button>
+                    <button id="ban" type="button" class="btn btn-warning pull-right" >{{ __('Ban Email') }}</button>
                 </div>
             </div><!-- /.modal-content -->
         </div><!-- /.modal-dialog -->
@@ -661,7 +661,7 @@ $data = $ConvDate[0];
                             <b>User Details</b><br/>
                             {!! $user->user_name !!}<br/>{!! $user->email !!}<br/>
                             @if($user->phone != null)
-                            <b>Contact Informations</b><br/>
+                            <b>{{ __('Contact Informations') }}</b><br/>
                             {!! $user->phone !!}
                             @endif
                         </div>
@@ -669,7 +669,7 @@ $data = $ConvDate[0];
                 </div>
 
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-default pull-left" data-dismiss="modal" id="dismis2">Close</button>
+                    <button type="button" class="btn btn-default pull-left" data-dismiss="modal" id="dismis2">{{ __('Close') }}</button>
                     <button id="ban" type="button" class="btn btn-warning pull-right" >Submit</button>
                 </div>
                 {!! Form::close() !!}
@@ -696,7 +696,7 @@ $data = $ConvDate[0];
                     </select>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-default pull-left" data-dismiss="modal" id="dismis4">Close</button>
+                    <button type="button" class="btn btn-default pull-left" data-dismiss="modal" id="dismis4">{{ __('Close') }}</button>
                     <button type="submit" class="btn btn-success pull-right" id="submt2">Assign</button>
                 </div>
                 {!! Form::close()!!}
@@ -715,7 +715,7 @@ $data = $ConvDate[0];
                     <p>Are you sure you want to surrender this Ticket?</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-default pull-left" data-dismiss="modal" id="dismis6">Close</button>
+                    <button type="button" class="btn btn-default pull-left" data-dismiss="modal" id="dismis6">{{ __('Close') }}</button>
                     <button type="button" class="btn btn-warning pull-right" id="Surrender">Surrender</button>
                 </div>
             </div><!-- /.modal-content -->
@@ -738,7 +738,7 @@ $data = $ConvDate[0];
                     <input type="text" class="form-control">
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-default pull-left" data-dismiss="modal" id="dismis6">Close</button>
+                    <button type="button" class="btn btn-default pull-left" data-dismiss="modal" id="dismis6">{{ __('Close') }}</button>
                     <button type="button" class="btn btn-warning pull-right" id="Surrender">Surrender</button>
                 </div>
             </div><!-- /.modal-content -->
@@ -774,7 +774,7 @@ function AddCcc(){
                     $("#hide2").show();
                     $("#hidespin").show();
                     $("#d1").trigger("click");
-                    var message = "Success! Your Ticket have been Closed";
+                    var message = "{!! addslashes(__('Success!')) !!} {!! addslashes(__('Your Ticket have been Closed')) !!}";
                     $("#alert11").show();
                     $('#message-success1').html(message);
                     setInterval(function(){$("#alert11").hide(); },4000);   
@@ -797,7 +797,7 @@ function AddCcc(){
                     $("#d1").trigger("click");
                     $("#hide2").show();
                     $("#show2").hide();
-                    var message = "Success! Your Ticket have been Resolved";
+                    var message = "{!! addslashes(__('Success!')) !!} {!! addslashes(__('Your Ticket have been Resolved')) !!}";
                     $("#alert11").show();
                     $('#message-success1').html(message);
                     setInterval(function(){$("#alert11").hide(); },4000);   
@@ -820,7 +820,7 @@ function AddCcc(){
                     $("#d1").trigger("click");
                     $("#hide2").show();
                     $("#show2").hide();
-                    var message = "Success! Your Ticket have been Opened";
+                    var message = "{!! addslashes(__('Success!')) !!} {!! addslashes(__('Your Ticket have been Opened')) !!}";
                     $("#alert11").show();
                     $('#message-success1').html(message);
                     setInterval(function(){$("#alert11").hide(); },4000);   
@@ -844,7 +844,7 @@ function AddCcc(){
                     $("#d2").trigger("click");
                     $("#hide2").show();
                     $("#show2").hide();
-                    var message = "Success! Your Ticket have been moved to Trash";
+                    var message = "{!! addslashes(__('Success!')) !!} {!! addslashes(__('Your Ticket have been moved to Trash')) !!}";
                     $("#alert11").show();
                     $('#message-success1').html(message);
                     setInterval(function(){$("#alert11").hide(); },4000);   
@@ -861,7 +861,7 @@ function AddCcc(){
                 success: function(response) {
                     $("#dismis2").trigger("click");
                     $("#refresh").load("../thread/{{$ticket->id}}   #refresh");
-                    var message = "Success! This Email have been banned";
+                    var message = "{!! addslashes(__('Success!')) !!} {!! addslashes(__('This Email have been banned')) !!}";
                     $("#alert11").show();
                     $('#message-success1').html(message);
                     setInterval(function(){$("#alert11").hide(); },4000);   
@@ -902,11 +902,11 @@ function AddCcc(){
                     $("#refresh2").load("../thread/{{$ticket->id}}   #refresh2");
                     if (response == 1)
                     {
-                        alert('Updated successfully');
+                        alert('{!! addslashes(__('Updated successfully')) !!}');
                     }
                     else if (response == 0)
                     {
-                        alert('Please check all your fields');
+                        alert('{!! addslashes(__('Please check all your fields')) !!}');
                     }
 
                 }
@@ -952,7 +952,7 @@ function AddCcc(){
                     {
                         $("#refresh1").load("../thread/{{$ticket->id}}   #refresh1");
                         // $("#t4").load("../thread/{{$ticket->id}}   #t4");
-                        var message = "Success! You have successfully replied to your ticket";
+                        var message = "{!! addslashes(__('Success!')) !!} {!! addslashes(__('You have successfully replied to your ticket')) !!}";
                         $("#alert21").show();
                         $('#message-success2').html(message);
                         setInterval(function(){$("#alert21").hide();  },4000);   
@@ -962,7 +962,7 @@ function AddCcc(){
                     else
                     {
                         // alert('fail');
-                        var message = "Fail! For some reason your message was not posted. Please try again later";
+                        var message = "{!! addslashes(__('Fail!')) !!} {!! addslashes(__('For some reason your message was not posted. Please try again later')) !!}";
                         $("#alert23").show();
                         $('#message-danger2').html(message);
                         setInterval(function(){$("#alert23").hide(); },4000);   
@@ -995,7 +995,7 @@ function AddCcc(){
                     {
                         $("#refresh1").load("../thread/{{$ticket->id}}  #refresh1");
                         // $("#t1").load("../thread/{{$ticket->id}}  #t1");
-                        var message = "Success! You have successfully replied to your ticket";
+                        var message = "{!! addslashes(__('Success!')) !!} {!! addslashes(__('You have successfully replied to your ticket')) !!}";
                         $("#alert21").show();
                         $('#message-success2').html(message);
                         setInterval(function(){$("#alert21").hide(); },4000);   
@@ -1004,7 +1004,7 @@ function AddCcc(){
                     {
                         // alert('fail');
                         // $( "#dismis4" ).trigger( "click" );
-                        var message = "Fail! For some reason your reply was not posted. Please try again later";
+                        var message = "{!! addslashes(__('Fail!')) !!} {!! addslashes(__('For some reason your reply was not posted. Please try again later')) !!}";
                         $("#alert23").show();
                         $('#message-danger2').html(message);
                         setInterval(function(){$("#alert23").hide(); },4000);   
@@ -1026,7 +1026,7 @@ function AddCcc(){
                     if (response == 1)
                     {
                         // alert('ticket has been un assigned');
-                        var message = "Success! You have Unassigned your ticket";
+                        var message = "{!! addslashes(__('Success!')) !!} {!! addslashes(__('You have Unassigned your ticket')) !!}";
                         $("#alert21").show();
                         $('#message-success2').html(message);
                         setInterval(function(){$("#dismiss21").trigger("click"); },2000);   
@@ -1034,7 +1034,7 @@ function AddCcc(){
                     }
                     else
                     {
-                        var message = "Fail! For some reason your request failed";
+                        var message = "{!! addslashes(__('Fail!')) !!} {!! addslashes(__('For some reason your request failed')) !!}";
                         $("#alert23").show();
                         $('#message-danger2').html(message);
                         setInterval(function(){$("#dismiss23").trigger("click"); },2000);      

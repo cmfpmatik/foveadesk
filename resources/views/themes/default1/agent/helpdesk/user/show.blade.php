@@ -154,15 +154,15 @@ class="nav-link active"
                                 <div class="modal-content">
                                     <div class="modal-header">
                                        
-                                        <h4 class="modal-title">Remove user from Organization</h4>
+                                        <h4 class="modal-title">{{ __('Remove user from Organization') }}</h4>
 
                                          <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
                                     </div>
                                     <div class="modal-body">
-                                        <span>Are you sure you want to Remove ?</span>
+                                        <span>{{ __('Are you sure you want to Remove ?') }}</span>
                                     </div>
                                     <div class="modal-footer justify-content-between">
-                                        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                                        <button type="button" class="btn btn-default" data-dismiss="modal">{{ __('Close') }}</button>
                                         {!! link_to_route('removeuser.org','Remove User',[$org_id],['id'=>'delete','class'=>'btn btn-danger']) !!}
                                     </div>
                                 </div> 
@@ -244,16 +244,16 @@ class="nav-link active"
         // dd( $user->role);
 
         if ($users->role != 'user') {
-            $open = count(App\Model\helpdesk\Ticket\Tickets::where('assigned_to', '=', $users->id)->where('status', '=', '1')->get());
-            $tickets = App\Model\helpdesk\Ticket\Tickets::where('assigned_to', '=', $users->id)->where('status', '=', '3')->orderBy('id', 'DESC')->paginate(20);
-            $counted = count(App\Model\helpdesk\Ticket\Tickets::where('assigned_to', '=', $users->id)->where('status', '=', '3')->get());
-            $deleted = count(App\Model\helpdesk\Ticket\Tickets::where('assigned_to', '=', $users->id)->where('status', '=', '5')->get());
+            $open = count(\App\Services\VisibiliteTickets::tickets()->where('assigned_to', '=', $users->id)->where('status', '=', '1')->get());
+            $tickets = \App\Services\VisibiliteTickets::tickets()->where('assigned_to', '=', $users->id)->where('status', '=', '3')->orderBy('id', 'DESC')->paginate(20);
+            $counted = count(\App\Services\VisibiliteTickets::tickets()->where('assigned_to', '=', $users->id)->where('status', '=', '3')->get());
+            $deleted = count(\App\Services\VisibiliteTickets::tickets()->where('assigned_to', '=', $users->id)->where('status', '=', '5')->get());
         }
         if ($users->role == 'user') {
-            $open = count(App\Model\helpdesk\Ticket\Tickets::where('user_id', '=', $users->id)->where('status', '=', '1')->get());
-            $tickets = App\Model\helpdesk\Ticket\Tickets::where('user_id', '=', $users->id)->where('status', '=', '3')->orderBy('id', 'DESC')->paginate(20);
-            $counted = count(App\Model\helpdesk\Ticket\Tickets::where('user_id', '=', $users->id)->where('status', '=', '3')->get());
-            $deleted = count(App\Model\helpdesk\Ticket\Tickets::where('user_id', '=', $users->id)->where('status', '=', '5')->get());
+            $open = count(\App\Services\VisibiliteTickets::tickets()->where('user_id', '=', $users->id)->where('status', '=', '1')->get());
+            $tickets = \App\Services\VisibiliteTickets::tickets()->where('user_id', '=', $users->id)->where('status', '=', '3')->orderBy('id', 'DESC')->paginate(20);
+            $counted = count(\App\Services\VisibiliteTickets::tickets()->where('user_id', '=', $users->id)->where('status', '=', '3')->get());
+            $deleted = count(\App\Services\VisibiliteTickets::tickets()->where('user_id', '=', $users->id)->where('status', '=', '5')->get());
             // dd($deleted);
         }
         ?>
@@ -487,7 +487,9 @@ class="nav-link active"
                                     $('#datepicker4').datetimepicker({
                                         format: 'DD/MM/YYYY',
                                         minDate: moment(timestring1).startOf('day'),
-                                        maxDate: moment(timestring2).startOf('day')
+                                        maxDate: moment(timestring2).startOf('day'),
+                                        useCurrent: false,
+                                        defaultDate: moment("{!! date('Y-m-d', strtotime('-1 month')) !!}").startOf('day')
                                     });
                                     //                $('#datepicker').datepicker()
                                 });
@@ -503,7 +505,9 @@ class="nav-link active"
                                     $('#datetimepicker3').datetimepicker({
                                         format: 'DD/MM/YYYY',
                                         minDate: moment(timestring1).startOf('day'),
-                                        maxDate: moment(timestring2).startOf('day')
+                                        maxDate: moment(timestring2).startOf('day'),
+                                        useCurrent: false,
+                                        defaultDate: moment("{!! date('Y-m-d') !!}").startOf('day')
                                     });
                                 });
                             </script>
@@ -565,8 +569,8 @@ class="nav-link active"
                             <div class="form-group">
                                 <label>{!! Lang::get('lang.name') !!}</label>
                                 <input type="text" name="name" class="form-control">
-                                <spam id="error-name" style="display:none;position:fixed" class="call-out text-red">This is a required field</spam>
-                                <spam id="error-name1" style="display:none;position:fixed" class="call-out text-red">! Allready Taken</spam>
+                                <spam id="error-name" style="display:none;position:fixed" class="call-out text-red">{{ __('This is a required field') }}</spam>
+                                <spam id="error-name1" style="display:none;position:fixed" class="call-out text-red">{{ __('! Allready Taken') }}</spam>
                                 <br/>
                             </div>
                         </div>
@@ -581,7 +585,7 @@ class="nav-link active"
                             <div class="form-group">
                                 <label>{!! Lang::get('lang.website') !!}</label>
                                 <input type="url" name="website" placeholder="https://www.example.com" class="form-control">
-                                <spam id="error-website" style="display:none" class="help-block text-red">! Allready Taken</spam>
+                                <spam id="error-website" style="display:none" class="help-block text-red">{{ __('! Allready Taken') }}</spam>
                                 <br/>
                             </div>
                         </div>
@@ -644,7 +648,7 @@ class="nav-link active"
                         $("#show2").hide();
                         $("#hide").show();
                         if (response == 0) {
-                            message = "Organization added successfully."
+                            message = "{!! addslashes(__('Organization added successfully.')) !!}"
                             $("#dismis").trigger("click");
                             $("#refresh-org").load("../user/{{ $users->id }}  #refresh-org");
                             // $("#refresh2").load("../thread/{{$users->id}}   #refresh2");
@@ -796,7 +800,7 @@ class="nav-link active"
                         $("#hide").show();
 
                         if (response == 1) {
-                            message = "Organization added successfully."
+                            message = "{!! addslashes(__('Organization added successfully.')) !!}"
                             $("#dismiss").trigger("click");
                             $("#refresh-org").load("../user/{{ $users->id }}  #refresh-org");
                             // $("#refresh2").load("../thread/{{$users->id}}   #refresh2");
@@ -812,7 +816,7 @@ class="nav-link active"
 
 
                         if (response == 0) {
-                            message = " Organization not found"
+                            message = " {!! addslashes(__('Organization not found')) !!}"
                             // $("#dismiss").trigger("click");
                             $("#refresh-org").load("../user/{{ $users->id }}  #refresh-org");
                             // $("#refresh2").load("../thread/{{$users->id}}   #refresh2");
@@ -825,7 +829,7 @@ class="nav-link active"
                         }
 
                         if (response == 2) {
-                            message = "Select Organization"
+                            message = "{!! addslashes(__('Select Organization')) !!}"
                             // $("#dismiss").trigger("click");
                             $("#refresh-org").load("../user/{{ $users->id }}  #refresh-org");
                             // $("#refresh2").load("../thread/{{$users->id}}   #refresh2");
@@ -866,7 +870,7 @@ class="nav-link active"
 
                         if (response == 1) {
                             $("#editassign").modal('hide');
-                            message = "Organization added successfully."
+                            message = "{!! addslashes(__('Organization added successfully.')) !!}"
                             $("#dismiss").trigger("click");
                             $("#refresh-org").load("../user/{{ $users->id }}  #refresh-org");
                             // $("#refresh2").load("../thread/{{$users->id}}   #refresh2");
@@ -880,7 +884,7 @@ class="nav-link active"
                         }
 
                         if (response == 0) {
-                            message = " Organization not found"
+                            message = " {!! addslashes(__('Organization not found')) !!}"
                             // $("#dismiss").trigger("click");
                             $("#refresh-org").load("../user/{{ $users->id }}  #refresh-org");
                             // $("#refresh2").load("../thread/{{$users->id}}   #refresh2");
@@ -894,7 +898,7 @@ class="nav-link active"
                         }
 
                         if (response == 2) {
-                            message = "Select Organization"
+                            message = "{!! addslashes(__('Select Organization')) !!}"
                             // $("#dismiss").trigger("click");
                             $("#refresh-org").load("../user/{{ $users->id }}  #refresh-org");
                             // $("#refresh2").load("../thread/{{$users->id}}   #refresh2");
@@ -1026,7 +1030,7 @@ class="nav-link active"
                     labels: labels,
                     datasets: [
                         {
-                            label: "Open Tickets",
+                            label: "{!! addslashes(__('Open Tickets')) !!}",
                             fillColor: "rgba(93, 189, 255, 0.05)",
                             strokeColor: "rgba(2, 69, 195, 0.9)",
                             pointColor: "rgba(2, 69, 195, 0.9)",
@@ -1036,7 +1040,7 @@ class="nav-link active"
                             data: open
                         }
                         , {
-                            label: "Closed Tickets",
+                            label: "{!! addslashes(__('Closed Tickets')) !!}",
                             fillColor: "rgba(255, 206, 96, 0.08)",
                             strokeColor: "rgba(221, 129, 0, 0.94)",
                             pointColor: "rgba(221, 129, 0, 0.94)",
@@ -1047,7 +1051,7 @@ class="nav-link active"
 
                         }
                         , {
-                            label: "Reopened Tickets",
+                            label: "{!! addslashes(__('Reopened Tickets')) !!}",
                             fillColor: "rgba(104, 255, 220, 0.06)",
                             strokeColor: "rgba(0, 149, 115, 0.94)",
                             pointColor: "rgba(0, 149, 115, 0.94)",
@@ -1135,7 +1139,7 @@ class="nav-link active"
                             labels: labels,
                             datasets: [
                                 {
-                                    label: "Open Tickets",
+                                    label: "{!! addslashes(__('Open Tickets')) !!}",
                                     fillColor: "rgba(93, 189, 255, 0.05)",
                                     strokeColor: "rgba(2, 69, 195, 0.9)",
                                     pointColor: "rgba(2, 69, 195, 0.9)",
@@ -1145,7 +1149,7 @@ class="nav-link active"
                                     data: open
                                 }
                                 , {
-                                    label: "Closed Tickets",
+                                    label: "{!! addslashes(__('Closed Tickets')) !!}",
                                     fillColor: "rgba(255, 206, 96, 0.08)",
                                     strokeColor: "rgba(221, 129, 0, 0.94)",
                                     pointColor: "rgba(221, 129, 0, 0.94)",
@@ -1156,7 +1160,7 @@ class="nav-link active"
 
                                 }
                                 , {
-                                    label: "Reopened Tickets",
+                                    label: "{!! addslashes(__('Reopened Tickets')) !!}",
                                     fillColor: "rgba(104, 255, 220, 0.06)",
                                     strokeColor: "rgba(0, 149, 115, 0.94)",
                                     pointColor: "rgba(0, 149, 115, 0.94)",
@@ -1303,11 +1307,11 @@ class="nav-link active"
                             @if($user->role == 'agent')
                             {!! Form::label('delete_all_content',Lang::get('lang.delete_all_content')) !!} <span class="text-red"> *</span>
                             <?php
-                            $open = App\Model\helpdesk\Ticket\Tickets::where('assigned_to', '=', $users->id)->where('status', '=', '1')->get();
+                            $open = \App\Services\VisibiliteTickets::tickets()->where('assigned_to', '=', $users->id)->where('status', '=', '1')->get();
                             ?>
                             <?php $user = App\User::where('id', $users->id)->first(); ?>
                             <?php
-                            $open = count(App\Model\helpdesk\Ticket\Tickets::where('assigned_to', '=', $users->id)->where('status', '=', '1')->get());
+                            $open = count(\App\Services\VisibiliteTickets::tickets()->where('assigned_to', '=', $users->id)->where('status', '=', '1')->get());
                             ?>
 
                             @if(!$open)
@@ -1327,9 +1331,9 @@ class="nav-link active"
                             <!--  -->
                             <?php $user = App\User::where('id', $users->id)->first(); ?>
                             <?php
-                            $open = count(App\Model\helpdesk\Ticket\Tickets::where('assigned_to', '=', $users->id)->where('status', '=', '1')->get());
-                            $counted = count(App\Model\helpdesk\Ticket\Tickets::where('user_id', '=', $users->id)->where('status', '=', '3')->get());
-                            $deleted = count(App\Model\helpdesk\Ticket\Tickets::where('user_id', '=', $users->id)->where('status', '=', '5')->get());
+                            $open = count(\App\Services\VisibiliteTickets::tickets()->where('assigned_to', '=', $users->id)->where('status', '=', '1')->get());
+                            $counted = count(\App\Services\VisibiliteTickets::tickets()->where('user_id', '=', $users->id)->where('status', '=', '3')->get());
+                            $deleted = count(\App\Services\VisibiliteTickets::tickets()->where('user_id', '=', $users->id)->where('status', '=', '5')->get());
                             ?>
                             @if($open>0 && $user->role == 'agent')  
                             <div id="delete_assign_body">
@@ -1426,8 +1430,7 @@ class="nav-link active"
                     <div class="modal-body">
 
 
-                        Are u sure?
-                        Role Change Agent To User
+                        {{ __('Are u sure? Role Change Agent To User') }}
 
                     </div>
 
@@ -1539,7 +1542,7 @@ class="nav-link active"
 
                     <div class="modal-body">
 
-                     Are you Sure?
+                     {{ __('Are you Sure?') }}
 
                     </div>
 
@@ -1567,7 +1570,7 @@ $(document).ready(function(){
             var x = document.forms["myForm"]["change_password"].value;
             if (x == null || x == "") {
                 // alert("please enter your password");
-                document.getElementById("demo").innerHTML = "Enter Password";
+                document.getElementById("demo").innerHTML = "{!! addslashes(__('Enter Password')) !!}";
                 return false;
             }
         }

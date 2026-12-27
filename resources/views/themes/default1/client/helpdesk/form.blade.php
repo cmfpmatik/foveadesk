@@ -147,17 +147,13 @@ class = "nav-item active"
 
                         <div class="col-md-2 form-group {{ Session::has('country_code_error') ? 'has-error' : '' }}">
                             {!! Form::label('Code',Lang::get('lang.country-code')) !!}
-                             @if($email_mandatory->status == 0 || $email_mandatory->status == '0')
-                                    <span class="text-red"> *</span>
-                                    @endif
+                             {{-- étoile supprimée car plus obligatoire --}}
 
                             {!! Form::text('Code',null,['class' => 'form-control', 'placeholder' => $phonecode, 'title' => Lang::get('lang.enter-country-phone-code')]) !!}
                         </div>
                         <div class="col-md-5 form-group {{ $errors->has('mobile') ? 'has-error' : '' }}">
                             {!! Form::label('mobile',Lang::get('lang.mobile_number')) !!}
-                             @if($email_mandatory->status == 0 || $email_mandatory->status == '0')
-                                    <span class="text-red"> *</span>
-                                    @endif
+                             {{-- étoile supprimée car plus obligatoire --}}
                             {!! Form::text('mobile',null,['class' => 'form-control']) !!}
                         </div>
                         <div class="col-md-5 form-group {{ $errors->has('Phone') ? 'has-error' : '' }}">

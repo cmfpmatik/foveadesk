@@ -26,7 +26,7 @@ class CheckBoard
         if ($this->checkBoard() == '1') {
             return $next($request);
         } else {
-            return redirect()->route('board.offline')->with('offline', 'the system seems to be offline please try later');
+            return redirect()->route('board.offline')->with('offline', __('the system seems to be offline please try later'));
         }
     }
 

@@ -113,6 +113,9 @@ class AuthController extends Controller
                 if (!$user) {
                     $user = User::firstOrCreate($data);
                 }
+                if ($user->ban == 1) {
+                    return redirect('auth/login')->with('error', Lang::get('lang.this_account_is_banned'));
+                }
                 Auth::login($user);
             }
 
@@ -196,7 +199,7 @@ class AuthController extends Controller
                 $var = $this->PhpMailController->sendmail($from = $this->PhpMailController->mailfrom('1', '0'), $to = ['name' => $name, 'email' => $request->input('email')], $message = ['subject' => null, 'scenario' => 'registration'], $template_variables = ['user' => $name, 'email_address' => $request->input('email'), 'password_reset_link' => url('account/activate/'.$code)]);
             }
             if ($settings->status == 1 || $settings->status == '1') {
-                if (count($sms) > 0) {
+                if ($sms) {
                     if ($sms->status == 1 || $sms->status == '1') {
                         $message12 = Lang::get('lang.activate_your_account_click_on_Link_that_send_to_your_mail_and_moble');
                     } else {
@@ -242,9 +245,9 @@ class AuthController extends Controller
             $user->save();
             $this->openTicketAfterVerification($user->id);
 
-            return redirect('/auth/login')->with('status', 'Acount activated. Login to start');
+            return redirect('/auth/login')->with('status', __('Acount activated. Login to start'));
         } else {
-            return redirect('/auth/login')->with('fails', 'Invalid Token');
+            return redirect('/auth/login')->with('fails', __('Invalid Token'));
         }
     }
 
@@ -334,6 +337,13 @@ class AuthController extends Controller
                                     'referer'     => $referer, ]);
             }
 
+            if ($check_active->ban == 1) { // un compte banni ne peut pas se connecter
+                return redirect()->back()
+                                ->withInput($request->only('email', 'remember'))
+                                ->with(['error' => Lang::get('lang.this_account_is_banned'),
+                                    'referer'   => $referer, ]);
+            }
+
             //if user exists
             $settings = CommonSettings::select('status')->where('option_name', '=', 'send_otp')->first();
 
@@ -406,7 +416,7 @@ class AuthController extends Controller
                     }
                     // If auth ok, redirect to restricted area
                     \Session::put('loginAttempts', $loginAttempts + 1);
-                    if (Auth::Attempt([$field => $usernameinput, 'password' => $password], $request->has('remember'))) {
+                    if (Auth::Attempt([$field => $usernameinput, 'password' => $password, 'ban' => 0], $request->has('remember'))) {
                         if (Auth::user()->role == 'user') {
                             if ($request->input('referer')) {
                                 return \Redirect::route($request->input('referer'));

@@ -177,7 +177,7 @@ class="nav-link active"
                 data: {data1: path},
                 success: function(data) {
                     if (data == "true") {
-                        var msg = "Logo deleted succesfully."
+                        var msg = "{!! addslashes(__('Logo deleted succesfully.')) !!}"
                         $("#logo-display").css("display", "none");
                         $('#myModal').modal('hide');
                     } else {

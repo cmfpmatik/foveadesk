@@ -42,6 +42,16 @@ class RegisterController extends Controller
     }
 
     /**
+     * Le formulaire d'inscription de Faveo est servi par auth/register.
+     *
+     * @return \Illuminate\Http\RedirectResponse
+     */
+    public function showRegistrationForm()
+    {
+        return redirect('auth/register');
+    }
+
+    /**
      * Get a validator for an incoming registration request.
      *
      * @param array $data

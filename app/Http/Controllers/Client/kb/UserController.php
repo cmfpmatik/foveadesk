@@ -175,12 +175,10 @@ class UserController extends Controller
      *
      * @return response
      */
-    public function contact(Category $category, Settings $settings)
+    public function contact()
     {
-        $settings = $settings->whereId('1')->first();
-        $categorys = $category->get();
-
-        return view('themes.default1.client.kb.article-list.contact', compact('settings', 'categorys'));
+        // Une demande de contact est un ticket : l'ancien formulaire n'a ni table ni réglages d'envoi.
+        return redirect()->route('form');
     }
 
     /**
@@ -188,32 +186,9 @@ class UserController extends Controller
      *
      * @return response
      */
-    public function postContact(ContactRequest $request, Contact $contact)
+    public function postContact()
     {
-        $this->port();
-        $this->host();
-        $this->encryption();
-        $this->email();
-        $this->password();
-        //return Config::get('mail');
-        $contact->fill($request->input())->save();
-        $name = $request->input('name');
-        //echo $name;
-        $email = $request->input('email');
-        //echo $email;
-        $subject = $request->input('subject');
-        //echo $subject;
-        $details = $request->input('message');
-        //echo $message;
-        //echo $contact->email;
-        $mail = Mail::send('themes.default1.client.kb.article-list.contact-details', ['name' => $name, 'email' => $email, 'subject' => $subject, 'details' => $details], function ($message) use ($contact) {
-            $message->to($contact->email, $contact->name)->subject('Contact');
-        });
-        if ($mail) {
-            return redirect('contact')->with('success', Lang::get('lang.your_details_send_to_system'));
-        } else {
-            return redirect('contact')->with('fails', Lang::get('lang.your_details_can_not_send_to_system'));
-        }
+        return redirect()->route('form');
     }
 
     public function contactDetails()

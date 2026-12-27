@@ -249,7 +249,7 @@ class="nav-item menu-open"
                             </div>
                             
                             <div class="modal-footer justify-content-between" style="margin: -15px;">
-                                <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                                <button type="button" class="btn btn-default" data-dismiss="modal">{{ __('Close') }}</button>
                                 <div class="form-group">
                                     {!! Form::submit('Add',['class'=>'btn btn-primary'])!!}
                                 </div>

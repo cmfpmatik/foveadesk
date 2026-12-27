@@ -82,7 +82,7 @@ class = "nav-item active"
                 </footer>
             </article>
             @empty
-            <p>No articles available</p>
+            <p>{{ __('No articles available') }}</p>
         @endforelse
         <?php
         }

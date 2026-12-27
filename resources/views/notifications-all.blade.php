@@ -1,239 +1,87 @@
 @extends('themes.default1.agent.layout.agent')
-@section('Users')
-class="active"
-@stop
-@section('HeadInclude')
-<style>
-    h1 {
-        color: #f2f2f2;
-        font-family: Arial;
-        font-size: 14px;
-        margin: 0 0 20px;
-        padding: 0;
-        text-align: center;
-    }
-    input[type="checkbox"]:not(old) {
-        width   : 28px;
-        margin  : 0;
-        padding : 0;
-        opacity : 0;
-    }
-    input[type="checkbox"]:not(old) + label {
-        color: #f2f2f2;
-        font-family: Arial,sans-serif;
-        font-size: 14px;
-    }
-    input[type="checkbox"]:not(old) + label span {
-        background: rgba(0, 0, 0, 0) url("lb-faveo/media/images/check_radio_sheet.png") no-repeat scroll left top;
-        cursor: pointer;
-        display: inline-block;
-        height: 19px;
-        margin-left  : -28px;
-        vertical-align: middle;
-        width: 19px;
-    }
-    input[type="checkbox"]:checked + label span {
-        background: rgba(0, 0, 0, 0) url("lb-faveo/media/images/check_radio_sheet.png") no-repeat scroll -19px top;
-    }
-</style>
-@stop
-@section('user-bar')
-active
-@stop
-
-@section('user')
-class="active"
-@stop
 @section('PageHeader')
-<h3>{!! Lang::get('lang.notifications') !!}</h3>
+<h1>{!! Lang::get('lang.notifications') !!}</h1>
 @stop
-
-<!-- /breadcrumbs -->
-<!-- content -->
 @section('content')
-    @if(Session::has('success'))
-    <div class="alert alert-success alert-dismissable">
-        <i class="fa fa-ban"></i>
-        <b>Alert!</b> Success.
-        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
-        {{Session::get('success')}}
+@if(Session::has('fails'))
+<div class="alert alert-danger">{{ Session::get('fails') }}</div>
+@endif
+<div class="card card-light">
+    <div class="card-header">
+        <h3 class="card-title">Toutes les notifications ({{ $notifications->total() }}, dont {{ $non_lues }} non {{ $non_lues > 1 ? 'lues' : 'lue' }})</h3>
+        @if($notifications->total())
+        <div class="card-tools">
+            @if($non_lues)
+            <button type="button" class="btn btn-sm btn-default" id="tout-lire"><i class="fas fa-check"></i> Tout marquer comme lu</button>
+            @endif
+            <button type="button" class="btn btn-sm btn-danger" id="tout-supprimer"><i class="fas fa-trash"></i> Tout supprimer</button>
+        </div>
+        @endif
     </div>
-    @endif
-    <!-- fail message -->
-    @if(Session::has('fails'))
-    <div class="alert alert-danger alert-dismissable">
-        <i class="fa fa-ban"></i>
-        <b>Alert!</b> Failed.
-        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
-        {{Session::get('fails')}}
-    </div>
-    @endif
-    <div id="alert21" class="alert alert-success alert-dismissable" style="display:none;">
-        <button id="dismiss11" type="button" class="close" data-dismiss="alert" aria-hidden="true">�</button>
-        <h4><i class="icon fa fa-check"></i>Alert!</h4>
-        <div id="message-success2"></div>
-    </div>
-            <div class="box">
-                <div class="box-header">
-                    <h3 class="box-title">{!! Lang::get('lang.view_all_notifications')!!}</h3>
-                    <div class="pull-right">
-                        <a href="{{url('notifications-list/delete')}}" class="btn btn-danger">Delete all</a>
-                    </div>
+    <div class="card-body p-0">
+        <ul class="list-group list-group-flush" id="liste-notifications">
+            @forelse($notifications as $ligne)
+            <?php
+            $type = optional($ligne->notification)->type;
+            $inscription = optional($type)->type == 'registration';
+            $ticket = $inscription ? null : optional($ligne->notification)->model;
+            $adresse = $inscription ? route('user.show', $ligne->notification->model_id) : ($ticket ? route('ticket.thread', $ticket->id) : null);
+            $texte = $type ? __($type->message) : 'Notification';
+            ?>
+            <li class="list-group-item d-flex align-items-center" id="notification-{{ $ligne->notification_id }}">
+                <i class="{{ $inscription ? 'fas fa-user' : 'fas fa-envelope' }} text-muted mr-3"></i>
+                <div class="flex-fill">
+                    @if($adresse)
+                    <a href="{{ $adresse }}" class="lien-notification {{ $ligne->is_read ? 'text-muted' : 'font-weight-bold' }}" data-id="{{ $ligne->notification_id }}">{{ $texte }}@if($ticket) : {{ $ticket->ticket_number }}@endif</a>
+                    @else
+                    <span class="text-muted">{{ $texte }} (ticket supprimé)</span>
+                    @endif
+                    <br><small class="text-muted">{{ UTC::usertimezone($ligne->created_at) }}</small>
                 </div>
-                <!-- /.box-header -->
-                <div class="row">
-                    <!-- Left col -->
-                    <section class="col-lg-12">
-                        <!-- Custom tabs (Charts with tabs)-->
-
-
-
-
-                        <!-- TO DO List -->
-                        <div class="box box-default">
-                            <!--
-<div class="box-header">
-<i class="ion ion-clipboard"></i>
-<h3 class="box-title">Task</h3>
-<div class="box-tools pull-right">
-<ul class="pagination pagination-sm inline">
-<li><a href="#">&laquo;</a>
-</li>
-<li><a href="#">1</a>
-</li>
-<li><a href="#">2</a>
-</li>
-<li><a href="#">3</a>
-</li>
-<li><a href="#">&raquo;</a>
-</li>
-</ul>
+                @if(!$ligne->is_read)<span class="badge badge-info mr-3">Non lue</span>@endif
+                <button type="button" class="btn btn-sm btn-default supprimer-notification" data-id="{{ $ligne->notification_id }}" title="Supprimer"><i class="fas fa-trash"></i></button>
+            </li>
+            @empty
+            <li class="list-group-item">{!! Lang::get('lang.no_notification_available') !!}</li>
+            @endforelse
+        </ul>
+    </div>
+    @if($notifications->hasPages())
+    <div class="card-footer">{!! $notifications->links('pagination::bootstrap-4') !!}</div>
+    @endif
 </div>
-</div>
-                            -->
-                            
-                            <!-- /.box-header -->
-                            <div class="box-body">
-                                <ul class="todo-list">
-                                    @if($notifications)
-                           
-                                    @foreach($notifications->orderBy('created_at', 'desc')->simplePaginate() as $notification)
-                                    @if($notification->notification && $notification->notification->type && $notification->notification->type->type == 'registration')
-                                    @if($notification->is_read == 1)
-                                    <li class="task">
-                                        <!-- drag handle -->
-
-                                        <!-- checkbox -->
-                                        <input type="checkbox" value="" name="cc" class="noti_User clickfun" id="{{$notification -> notification_id}}">
-                                        <label for='cl'  data-toggle="tooltip"  data-placement="top" title="Mark Read"><span></span>&nbsp<img src="{{$notification->users-> profile_pic}}" class="img-circle" style="width:25px;height: 25px" alt="User Image" />
-                                            <!-- todo text -->
-                                            <h6 class="textcontent marginzero"><a href="{!! route('user.show', $notification -> notification_id) !!}" id="{{$notification -> notification_id}}" class='noti_User'>{!! $notification->notification->type->message !!}</a></h6>
-                                            <small class="label label-danger"><i class="fa fa-clock-o"></i> {{ $notification -> created_at }}</small></label> <!-- Emphasis label -->
-
-                                        <!-- General tools such as edit or delete-->
-                                        <div class="tools">
-                                            <a href="{!! route('user.show', $notification -> notification_id) !!}"  data-toggle="tooltip"  data-placement="top" title="View" id="{{$notification -> notification_id}}" class='noti_User'><i class="fa fa-eye"></i></a>
-                                            <a href="#" id='{{ $notification -> notification_id }}' data-toggle="tooltip"  data-placement="top" title="Delete" class='notification-delete clickfun'><i class="fa fa-trash-o"></i></a>
-                                        </div>
-                                    </li>
-                                    @else
-                                    <li>
-                                        <!-- drag handle -->
-
-                                        <!-- checkbox -->
-                                        <input type="checkbox" value="" name="cc" class="noti_User clickfun" id="{{$notification -> notification_id}}">
-                                        <label for='cl'  data-toggle="tooltip"  data-placement="top" title="Mark Read"><span></span>&nbsp<img src="{{$notification->users-> profile_pic}}" class="img-circle"  style="width:25px;height: 25px"  alt="User Image" />
-                                            <!-- todo text -->
-                                            <h6 class="textcontent marginzero"><a href="{!! route('user.show', $notification -> notification_id) !!}" id="{{$notification -> notification_id}}" class='noti_User'>{!! $notification->notification->type->message !!}</a></h6>
-                                            <small class="label label-danger"><i class="fa fa-clock-o"></i> {{ $notification123-> created_at }}</small></label> <!-- Emphasis label -->
-
-                                        <!-- General tools such as edit or delete-->
-                                        <div class="tools">
-                                            <a href="{!! route('user.show', $notification -> notification_id) !!}"  data-toggle="tooltip"  data-placement="top" title="View" id="{{$notification -> notification_id}}" class='noti_User'><i class="fa fa-eye"></i></a>
-                                            <a href="#" id='{{ $notification -> notification_id }}' data-toggle="tooltip"  data-placement="top" title="Delete" class='notification-delete clickfun'><i class="fa fa-trash-o"></i></a>
-                                        </div>
-                                    </li>
-                                    @endif
-                                    @else
-                                           @if($notification && $notification->notification && $notification->notification->type && $notification->is_read == 1)
-                                    <li class="task">
-                                        <input type="checkbox" value="" name="cc"  data-toggle="tooltip"  data-placement="top" title="Mark Read" class="noti_User clickfun" id="{{$notification -> notification_id}}">
-                                        <label for='cl'><span></span>&nbsp<img src="{{$notification->users-> profile_pic}}" class="img-circle"  style="width:25px;height: 25px" alt="User Image" />
-                                            <h6 class="textcontent marginzero"><a href="{!! route('ticket.thread', $notification->notification->model_id) !!}" id='{{ $notification -> notification_id }}' class='noti_User'>{!! $notification->notification->type->message !!} with id "{!!$notification->notification->model->ticket_number!!}"</a></h6>
-                                            <small class="label label-info"><i class="fa fa-clock-o"></i> {{ $notification -> created_at }}</small>
-                                        </label><div class="tools">
-                                            <a href="{!! route('ticket.thread', $notification->notification->model_id) !!}" id='{{ $notification -> notification_id }}'  data-toggle="tooltip"  data-placement="top" title="View" class='noti_User'><i class="fa fa-eye"></i></a>
-                                            <a href="#" id='{{ $notification -> notification_id }}' data-toggle="tooltip"  data-placement="top" title="Delete" class='notification-delete clickfun'><i class="fa fa-trash-o"></i></a>
-                                        </div>
-                                    </li>
-                                    @elseif($notification->notification && $notification->notification->model)
-                                                                        <li>
-                                        <input type="checkbox" value="" name="cc"  data-toggle="tooltip"  data-placement="top" title="Mark Read" class="noti_User clickfun" id="{{$notification -> notification_id}}">
-                                        <label for='cl'><span></span>&nbsp<img src="{{$notification->users-> profile_pic}}" class="img-circle"  style="width:25px;height: 25px"  alt="User Image" />
-                                            <h6 class="textcontent marginzero"><a href="{!! route('ticket.thread', $notification->notification->model_id) !!}" id='{{ $notification -> notification_id }}' class='noti_User'>{!! $notification->notification->type->message !!} with id "{!!$notification->notification->model->ticket_number!!}"</a></h6>
-                                            <small class="label label-info"><i class="fa fa-clock-o"></i> {{ $notification -> created_at }}</small>
-                                        </label><div class="tools">
-                                            <a href="{!! route('ticket.thread', $notification->notification->model_id) !!}" id='{{ $notification -> notification_id }}'  data-toggle="tooltip"  data-placement="top" title="View" class='noti_User'><i class="fa fa-eye"></i></a>
-                                            <a href="#" id='{{ $notification -> notification_id }}' data-toggle="tooltip"  data-placement="top" title="Delete" class='notification-delete clickfun'><i class="fa fa-trash-o"></i></a>
-                                        </div>
-                                    </li>
-                                    @endif
-                                    @endif
-                                    @endforeach
-
-                                    @else
-                                    <li>
-
-                                        <h6 class="textcontent marginzero">{!! Lang::get('lang.no_notification_available') !!}</h6>
-                                        <small class="label label-warning" ><i class="fa fa-bell-slash-o"></i></small>
-
-                                    </li>
-                                    @endif
-{!!$notifications->Simplepaginate(10)!!}
-                                </ul>
-                            </div>
-
-                        </div>
-                        <!-- /.box -->
-
-
-                    </section>
-                </div>
-
-                <!-- /.box-body -->
-            </div>
-            <!-- /.box -->
-        
 <script>
-    $(document).ready(function() {
-        $(".clickfun").click(function() {
-            $(this).closest("li").toggleClass("task");
+    $(document).ready(function () {
+        function envoyer(adresse, suite) {
+            $.ajax({type: "POST", url: adresse, data: {_token: "{{ csrf_token() }}"}, success: suite, error: function () { alert("L'action a échoué. Rechargez la page puis réessayez."); }});
+        }
+        $('.supprimer-notification').click(function () {
+            var id = $(this).data('id');
+            envoyer("{{ url('notification-delete') }}/" + id, function () {
+                $('#notification-' + id).remove();
+            });
         });
-    });
-</script>
-<script>
-    $(document).ready(function() {
-
-        $('.notification-delete').click(function() {
-            var id = this.id;
-            var dataString = 'id=' + id;
-            $.ajax
-                    ({
-                        type: "POST",
-                        url: "{{url('notification-delete')}}" + "/" + id,
-                        data: dataString,
-                        cache: false,
-                        success: function(response)
-                        {
-                            if (response == 1)
-                            {
-
-                                var message = "Success! You have deleted this notification successfully!";
-                                $("#alert21").show();
-                                $('#message-success2').html(message);
-                            }
-                        }
-                    });
+        $('.lien-notification').click(function (e) {
+            if (e.ctrlKey || e.metaKey || e.shiftKey) {
+                return;
+            }
+            e.preventDefault();
+            var cible = this.href;
+            $.ajax({type: "POST", url: "{{ url('mark-read') }}/" + $(this).data('id'), data: {_token: "{{ csrf_token() }}"}, complete: function () {
+                window.location = cible;
+            }});
+        });
+        $('#tout-supprimer').click(function () {
+            if (confirm("Supprimer toutes vos notifications ? Cette action est définitive. Les tickets ne sont pas touchés.")) {
+                envoyer("{{ route('notification.delete.mine') }}", function () {
+                    window.location = "{{ route('notification.list') }}";
+                });
+            }
+        });
+        $('#tout-lire').click(function () {
+            envoyer("{{ url('mark-all-read/'.Auth::user()->id) }}", function () {
+                location.reload();
+            });
         });
     });
 </script>

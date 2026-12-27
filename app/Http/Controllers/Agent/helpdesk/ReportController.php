@@ -52,6 +52,85 @@ class ReportController extends Controller
     }
 
     /**
+     * Statistiques par agent : tout pour un administrateur, ses propres chiffres pour un agent.
+     */
+    public function agents(Request $request)
+    {
+        return $this->statistiques($request, 'agent');
+    }
+
+    /**
+     * Statistiques par département : tous pour un administrateur, ceux qu'il peut voir pour un agent.
+     */
+    public function departements(Request $request)
+    {
+        return $this->statistiques($request, 'departement');
+    }
+
+    private function statistiques(Request $request, $par)
+    {
+        $jour = now('Europe/Paris')->startOfDay();
+        $date = function ($valeur, $defaut) {
+            $d = is_string($valeur) ? \DateTime::createFromFormat('!Y-m-d', $valeur) : false;
+
+            return $d && $d->format('Y-m-d') === $valeur ? $valeur : $defaut;
+        };
+        $j = $jour->format('Y-m-d');
+        $debut = $date($request->input('debut'), $jour->copy()->subMonthNoOverflow()->format('Y-m-d'));
+        $fin = $date($request->input('fin'), $j);
+        if ($debut > $fin) {
+            [$debut, $fin] = [$fin, $debut];
+        }
+        // bornes raisonnables : le tableau par mois resterait sinon sans fin
+        $debut = min(max($debut, '2020-01-01'), $j);
+        $fin = min(max($fin, $debut), $j);
+        $departements = \App\Model\helpdesk\Agent\Department::orderBy('name')->pluck('name', 'id');
+        $departement = $par == 'agent' && is_scalar($request->input('departement')) && isset($departements[$request->input('departement')]) ? (int) $request->input('departement') : null;
+        $moi = $request->user();
+        $seul = $moi->role == 'admin' ? null : ($par == 'agent' ? $moi->id : \App\Services\VisibiliteTickets::departements($moi));
+        $stats = \App\Services\StatistiquesAgents::calculer($debut, $fin, $departement, $seul, $par);
+        if ($request->input('export') == 'csv') {
+            return $this->statistiquesCsv($stats, $debut, $fin, $par);
+        }
+        $mois = [];
+        for ($m = substr($debut, 0, 7).'-01'; $m <= $fin; $m = date('Y-m-d', strtotime($m.' +1 month'))) {
+            $mois[] = substr($m, 0, 7);
+        }
+        $prec = $jour->copy()->subMonthNoOverflow();
+        $periodes = [
+            'Un mois'        => [$prec->format('Y-m-d'), $j],
+            'Ce mois-ci'     => [$jour->format('Y-m-01'), $j],
+            'Mois précédent' => [$prec->format('Y-m-01'), $prec->format('Y-m-t')],
+            '3 mois'         => [$jour->copy()->subMonthsNoOverflow(3)->format('Y-m-d'), $j],
+            'Cette année'    => [$jour->format('Y-01-01'), $j],
+            '12 mois'        => [$jour->copy()->subYearNoOverflow()->format('Y-m-d'), $j],
+        ];
+
+        return view('themes.default1.agent.helpdesk.report.agents', $stats + compact('debut', 'fin', 'departement', 'departements', 'mois', 'periodes', 'seul', 'par'));
+    }
+
+    private function statistiquesCsv($stats, $debut, $fin, $par)
+    {
+        $h = function ($v) {
+            return $v === null ? '' : number_format($v, 2, ',', '');
+        };
+        $f = fopen('php://temp', 'r+');
+        fwrite($f, "\xEF\xBB\xBF");
+        fputcsv($f, [$par == 'agent' ? 'Agent' : 'Département', 'Traités', 'Délai moyen (h)', 'Délai médian (h)', 'Première réponse (h)', 'Avant l\'échéance (%)', 'Rouverts', 'Reçus', 'Réponses envoyées', 'En cours', 'En retard', 'En cours sans agent'], ';');
+        foreach ($stats['agents'] as $l) {
+            // une apostrophe évite qu'un nom commençant par = + - @ soit lu comme une formule
+            $nom = preg_match('/^[=+\-@]/', $l['nom']) ? "'".$l['nom'] : $l['nom'];
+            fputcsv($f, [$nom, $l['traites'], $h($l['moyenne']), $h($l['mediane']), $h($l['premiere']), $l['respect'], $l['rouverts'], $l['recus'], $l['reponses'], $l['en_cours'], $l['en_retard'], $l['sans_agent']], ';');
+        }
+        rewind($f);
+
+        return response(stream_get_contents($f), 200, [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="statistiques-'.$par.'s-'.$debut.'-'.$fin.'.csv"',
+        ]);
+    }
+
+    /**
      * function to get help_topic graph.
      *
      * @param type $date111
@@ -83,8 +162,12 @@ class ReportController extends Controller
                 $date1 = strtotime(date($format, strtotime('-69 days'.$date3)));
             } elseif ($request->input('duration') == 'month') {
                 $date1 = strtotime(date($format, strtotime('-179 days'.$date3)));
+            } elseif ($request->input('duration') == 'year') {
+                $date1 = strtotime(date($format, strtotime('-365 days'.$date3)));
+            } elseif ($request->input('duration') == '3years') {
+                $date1 = strtotime(date($format, strtotime('-1095 days'.$date3)));
             } else {
-                $date1 = strtotime(date($format, strtotime('-30 days'.$date3)));
+                $date1 = strtotime(date($format, strtotime('-1 month'.$date3)));
             }
 //            $help_topic = Help_topic::where('status', '=', '1')->min('id');
         }
@@ -100,7 +183,7 @@ class ReportController extends Controller
         for ($i = $date1; $i <= $date2; $i = $i + 86400) {
             $j++;
             $thisDate = date('Y-m-d', $i);
-            $thisDate1 = date('jS F', $i);
+            $thisDate1 = \Carbon\Carbon::createFromTimestamp($i)->translatedFormat('j F');
             $open_array = [];
             $closed_array = [];
             $reopened_array = [];
@@ -171,6 +254,56 @@ class ReportController extends Controller
                     $closed1 += $closed_month;
                     $reopened_month = \DB::table('tickets')->select('reopened_at')->where('help_topic_id', '=', $help_topic)->where('reopened_at', 'LIKE', '%'.$thisDate.'%')->count();
                     $reopened1 += $reopened_month;
+                    if ($j % 30 == 0) {
+                        $open_array = ['open' => $created1];
+                        $created1 = 0;
+                        $closed_array = ['closed' => $closed1];
+                        $closed1 = 0;
+                        $reopened_array = ['reopened' => $reopened1];
+                        $reopened1 = 0;
+                        $value = ['date' => $thisDate1];
+
+                        $value = array_merge($value, $open_array);
+                        $value = array_merge($value, $closed_array);
+                        $value = array_merge($value, $reopened_array);
+                        $value = array_merge($value, ['inprogress' => $in_progress]);
+
+                        $array = array_map('htmlentities', $value);
+                        $json = html_entity_decode(json_encode($array));
+                        $return .= $json.',';
+                    }
+                } elseif ($duration == 'year') {
+                    $created_year = \DB::table('tickets')->select('created_at')->where('help_topic_id', '=', $help_topic)->where('created_at', 'LIKE', '%'.$thisDate.'%')->count();
+                    $created1 += $created_year;
+                    $closed_year = \DB::table('tickets')->select('closed_at')->where('help_topic_id', '=', $help_topic)->where('closed_at', 'LIKE', '%'.$thisDate.'%')->count();
+                    $closed1 += $closed_year;
+                    $reopened_year = \DB::table('tickets')->select('reopened_at')->where('help_topic_id', '=', $help_topic)->where('reopened_at', 'LIKE', '%'.$thisDate.'%')->count();
+                    $reopened1 += $reopened_year;
+                    if ($j % 30 == 0) {
+                        $open_array = ['open' => $created1];
+                        $created1 = 0;
+                        $closed_array = ['closed' => $closed1];
+                        $closed1 = 0;
+                        $reopened_array = ['reopened' => $reopened1];
+                        $reopened1 = 0;
+                        $value = ['date' => $thisDate1];
+
+                        $value = array_merge($value, $open_array);
+                        $value = array_merge($value, $closed_array);
+                        $value = array_merge($value, $reopened_array);
+                        $value = array_merge($value, ['inprogress' => $in_progress]);
+
+                        $array = array_map('htmlentities', $value);
+                        $json = html_entity_decode(json_encode($array));
+                        $return .= $json.',';
+                    }
+                } elseif ($duration == '3years') {
+                    $created_3years = \DB::table('tickets')->select('created_at')->where('help_topic_id', '=', $help_topic)->where('created_at', 'LIKE', '%'.$thisDate.'%')->count();
+                    $created1 += $created_3years;
+                    $closed_3years = \DB::table('tickets')->select('closed_at')->where('help_topic_id', '=', $help_topic)->where('closed_at', 'LIKE', '%'.$thisDate.'%')->count();
+                    $closed1 += $closed_3years;
+                    $reopened_3years = \DB::table('tickets')->select('reopened_at')->where('help_topic_id', '=', $help_topic)->where('reopened_at', 'LIKE', '%'.$thisDate.'%')->count();
+                    $reopened1 += $reopened_3years;
                     if ($j % 30 == 0) {
                         $open_array = ['open' => $created1];
                         $created1 = 0;

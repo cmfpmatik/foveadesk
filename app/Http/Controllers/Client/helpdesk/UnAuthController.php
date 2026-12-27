@@ -518,7 +518,7 @@ class UnAuthController extends Controller
         $thread->body = $ticket_status->message.' '.$user->user_name;
         $thread->save();
 
-        return 'your ticket'.$ticket_status->ticket_number.' has been opened';
+        return __('your ticket').$ticket_status->ticket_number.__(' has been opened');
     }
 
     public function resolve($id, Tickets $ticket)

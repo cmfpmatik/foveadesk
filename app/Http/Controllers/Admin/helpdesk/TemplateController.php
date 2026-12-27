@@ -89,14 +89,14 @@ class TemplateController extends Controller
             /* Check whether function success or not */
             if ($template->fill($request->input())->save() == true) {
                 /* redirect to Index page with Success Message */
-                return redirect('template')->with('success', 'Teams  Created Successfully');
+                return redirect('template')->with('success', __('Teams  Created Successfully'));
             } else {
                 /* redirect to Index page with Fails Message */
-                return redirect('template')->with('fails', 'Teams  can not Create');
+                return redirect('template')->with('fails', __('Teams  can not Create'));
             }
         } catch (Exception $e) {
             /* redirect to Index page with Fails Message */
-            return redirect('template')->with('fails', 'Teams  can not Create');
+            return redirect('template')->with('fails', __('Teams  can not Create'));
         }
     }
 
@@ -181,7 +181,7 @@ class TemplateController extends Controller
             }
         }
 
-        return \Redirect::back()->with('success', 'Successfully copied');
+        return \Redirect::back()->with('success', __('Successfully copied'));
     }
 
     public function writetemplate($template, $path)
@@ -191,7 +191,7 @@ class TemplateController extends Controller
 
         file_put_contents($directory.$template, print_r($b, true));
 
-        return \Redirect::back()->with('success', 'Successfully updated');
+        return \Redirect::back()->with('success', __('Successfully updated'));
     }
 
     public function deletetemplate($template, $path)
@@ -200,7 +200,7 @@ class TemplateController extends Controller
         $dir = $directory.$template;
         $status = \DB::table('settings_email')->first();
         if ($template == 'default' or $template == $status->template) {
-            return \Redirect::back()->with('fails', 'You cannot delete a default or active directory!');
+            return \Redirect::back()->with('fails', __('You cannot delete a default or active directory!'));
         }
         if (is_dir($dir)) {
             $objects = scandir($dir);
@@ -214,14 +214,14 @@ class TemplateController extends Controller
             rmdir($dir);
         }
 
-        return \Redirect::back()->with('success', 'Successfully Deleted');
+        return \Redirect::back()->with('success', __('Successfully Deleted'));
     }
 
     public function activateset($setname)
     {
         \DB::table('settings_email')->update(['template' => $setname]);
 
-        return \Redirect::back()->with('success', 'You have Successfully Activated this Set');
+        return \Redirect::back()->with('success', __('You have Successfully Activated this Set'));
     }
 
     public function edit($id, Template $template, Languages $language)
@@ -253,14 +253,14 @@ class TemplateController extends Controller
             /* Check whether function success or not */
             if ($templates->fill($request->input())->save() == true) {
                 /* redirect to Index page with Success Message */
-                return redirect('template')->with('success', 'Teams  Updated Successfully');
+                return redirect('template')->with('success', __('Teams  Updated Successfully'));
             } else {
                 /* redirect to Index page with Fails Message */
-                return redirect('template')->with('fails', 'Teams can not Update');
+                return redirect('template')->with('fails', __('Teams can not Update'));
             }
         } catch (Exception $e) {
             /* redirect to Index page with Fails Message */
-            return redirect('template')->with('fails', 'Teams can not Update');
+            return redirect('template')->with('fails', __('Teams can not Update'));
         }
     }
 
@@ -279,14 +279,14 @@ class TemplateController extends Controller
             /* Check whether function success or not */
             if ($templates->delete() == true) {
                 /* redirect to Index page with Success Message */
-                return redirect('template')->with('success', 'Teams  Deleted Successfully');
+                return redirect('template')->with('success', __('Teams  Deleted Successfully'));
             } else {
                 /* redirect to Index page with Fails Message */
-                return redirect('template')->with('fails', 'Teams  can not Delete');
+                return redirect('template')->with('fails', __('Teams  can not Delete'));
             }
         } catch (Exception $e) {
             /* redirect to Index page with Fails Message */
-            return redirect('template')->with('fails', 'Teams  can not Delete');
+            return redirect('template')->with('fails', __('Teams  can not Delete'));
         }
     }
 
@@ -324,7 +324,7 @@ class TemplateController extends Controller
             $from = $request->input('from');
             $from_address = Emails::where('id', '=', $from)->first();
             if (!$from_address) {
-                throw new Exception('Sorry! We can not find your request');
+                throw new Exception(__('Sorry! We can not find your request'));
             }
             $to_address = [
 

@@ -23,7 +23,7 @@
     <div id="content" class="site-content col-md-9">
         @if ($result->isEmpty() || $result->every(function($arti) { return $arti->type == 0; }))
             <p>
-            <h3><b>Sorry!</b></h3> No results found.
+            <h3><b>{{ __('Sorry!') }}</b></h3> {{ __('No results found.') }}
             </p>
         @else
             @foreach($result as $arti)
@@ -39,7 +39,7 @@
                             <?php $excerpt = App\Http\Controllers\Client\kb\UserController::getExcerpt($str, $startPos = 0, $maxLength = 200) ?>
                         <blockquote class="archive-description">
                             <p>{!! strip_tags($excerpt) !!} </p>
-                            <a class="readmore-link" href="{{url('show/'.$arti->slug)}}">Read more</a>
+                            <a class="readmore-link" href="{{url('show/'.$arti->slug)}}">{{ __('Read more') }}</a>
                         </blockquote>
                         <div class="post-meta clearfix">
                             <span class="date"><i class="fa fa-clock-o fa-fw"></i> {{$arti->created_at->format('l, d-m-Y')}}</span>

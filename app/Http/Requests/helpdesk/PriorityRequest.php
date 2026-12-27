@@ -35,8 +35,8 @@ class PriorityRequest extends Request
             'priority_desc'                    => 'required|max:255',
             'priority_color'                   => 'required',
             'ispublic'                         => 'required',
-            'priority_successfully_updated'    => 'priority successfully updated',
-            'priority_successfully_created!!!' => 'priority successfully created',
+            'priority_successfully_updated'    => __('priority successfully updated'),
+            'priority_successfully_created!!!' => __('priority successfully created'),
 
         ];
     }

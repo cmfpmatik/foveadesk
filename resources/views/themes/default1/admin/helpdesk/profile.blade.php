@@ -6,7 +6,7 @@
 
 	<div class="content-header">
 
-	 	<h4>Profile</h4>
+	 	<h4>{{ __('Profile') }}</h4>
 
 	</div>
 
@@ -15,7 +15,7 @@
 					@if(Session::has('success'))
                     <div class="alert alert-success alert-dismissable">
                         <i class="fa fa-ban"></i>
-                        <b>Alert!</b> Success.
+                        <b>{{ __('Alert!') }}</b> {{ __('Success.') }}
                         <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
                         {{Session::get('success')}}
                     </div>
@@ -24,7 +24,7 @@
                     @if(Session::has('fails'))
                     <div class="alert alert-danger alert-dismissable">
                         <i class="fa fa-ban"></i>
-                        <b>Alert!</b> Failed.
+                        <b>{{ __('Alert!') }}</b> {{ __('Failed.') }}
                         <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
                         {{Session::get('fails')}}
                     </div>
@@ -37,12 +37,12 @@
 	        </div>
 	        <div class="col-md-6">
 	        <a href="{{url('agent-profile-edit')}}"><i class="fa fa-fw fa-edit"> </i></a>
-	        	<h3><b>User Information</b></h3>
+	        	<h3><b>{{ __('User Information') }}</b></h3>
 	        	<h2>{{ $user->user_name }}</h2>
 	        	<h4>{{ $user->primary_dpt }}</h4>
 	        	<h4>{{ $user->assign_group }}</h4>
 	        	<h4>{{ $user->ext }}{{ $user->phone_number }}</h4>
-				<h3><b>Contact Information</b></h3>
+				<h3><b>{{ __('Contact Information') }}</b></h3>
 	        	<h4>{{ $user->mobile }}</h4>
 	        	<h4>{{ $user->company }}</h4>
 	        	<h4>{{ $user->agent_tzone }}</h4>

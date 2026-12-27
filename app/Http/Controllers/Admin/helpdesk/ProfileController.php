@@ -106,10 +106,10 @@ class ProfileController extends Controller
         } else {
             $user->fill($request->except('profile_pic', 'gender', 'active', 'role', 'is_delete', 'ban'))->save();
 
-            return redirect('guest')->with('success', 'Profile Updated sucessfully');
+            return redirect('guest')->with('success', __('Profile Updated sucessfully'));
         }
         if ($user->fill($request->except('profile_pic', 'active', 'role', 'is_delete', 'ban'))->save()) {
-            return redirect('guest')->with('success', 'Profile Updated sucessfully');
+            return redirect('guest')->with('success', __('Profile Updated sucessfully'));
         }
     }
 
@@ -130,9 +130,9 @@ class ProfileController extends Controller
             $user->password = Hash::make($request->input('new_password'));
             $user->save();
 
-            return redirect('guest')->with('success', 'Password Updated sucessfully');
+            return redirect('guest')->with('success', __('Password Updated sucessfully'));
         } else {
-            return redirect('guest')->with('fails', 'Password was not Updated');
+            return redirect('guest')->with('fails', __('Password was not Updated'));
         }
     }
 }

@@ -83,6 +83,7 @@ class GroupController extends Controller
         try {
             /* Check Whether function success or not */
             $group->fill($request->input())->save();
+            \App\Services\VisibiliteTickets::enregistrer($group->id, $request->input('departements'));
 
             return redirect('groups')->with('success', Lang::get('lang.group_created_successfully'));
         } catch (Exception $e) {
@@ -104,7 +105,9 @@ class GroupController extends Controller
         try {
             $groups = $group->whereId($id)->first();
 
-            return view('themes.default1.admin.helpdesk.agent.groups.edit', compact('groups'));
+            $visibles = \App\Services\VisibiliteTickets::duGroupe($id);
+
+            return view('themes.default1.admin.helpdesk.agent.groups.edit', compact('groups', 'visibles'));
         } catch (Exception $e) {
             return redirect('groups')->with('fails', Lang::get('lang.group_can_not_update').'<li>'.$e->getMessage().'</li>');
         }
@@ -172,6 +175,7 @@ class GroupController extends Controller
         /* Check whether function success or not */
         try {
             $var->save();
+            \App\Services\VisibiliteTickets::enregistrer($id, $request->input('departements'));
 
             /* redirect to Index page with Success Message */
             return redirect('groups')->with('success', Lang::get('lang.group_updated_successfully'));

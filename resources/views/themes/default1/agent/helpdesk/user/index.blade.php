@@ -86,7 +86,7 @@ class="nav-link active"
                 </div>
             </div>
               
-            <a href="{{url('user-export')}}" class="btn btn-tool btn-default">Export</a>
+            <a href="{{url('user-export')}}" class="btn btn-tool btn-default">{{ __('Export') }}</a>
             
             <a href="{{route('user.create')}}" class="btn btn-tool btn-default">{{Lang::get('lang.create_user')}}</a>
         </div>

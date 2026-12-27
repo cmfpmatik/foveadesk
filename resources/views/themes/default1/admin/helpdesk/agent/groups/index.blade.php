@@ -44,7 +44,7 @@ class="nav-link active"
 @if(Session::has('fails'))
 <div class="alert alert-danger alert-dismissable">
     <i class="fa fa-ban"></i>
-    <b>Fail!</b>
+    <b>{{ __('Fail!') }}</b>
     <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
     {!! Session::get('fails') !!}
 </div>
@@ -67,12 +67,14 @@ class="nav-link active"
         <table class="table table-bordered dataTable" style="overflow:scroll;">
             <tr>
                 <th>{{Lang::get('lang.group_name')}}</th>
+                <th>Départements visibles</th>
                 <th>{{Lang::get('lang.status')}}</th>
                 <th>{{Lang::get('lang.action')}}</th>
             </tr>
             @foreach($groups as $group)
             <tr>
                 <td><a href="{{route('groups.edit', $group->id)}}"> {{$group -> name }}</a></td>
+                <td>{{ App\Model\helpdesk\Agent\Department::whereIn('id', \App\Services\VisibiliteTickets::duGroupe($group->id))->orderBy('name')->pluck('name')->implode(', ') ?: 'Département principal de chaque agent' }}</td>
                 <td>
                     @if($group->group_status=='1')
                     <span style="color:green">{{'Active'}}</span>

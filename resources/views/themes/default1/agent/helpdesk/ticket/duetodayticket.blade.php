@@ -39,7 +39,7 @@ class="nav-link active"
 <?php
 
         if (Auth::user()->role == 'admin' || Auth::user()->role == 'agent') {
-            $todaytickets = count(App\Model\helpdesk\Ticket\Tickets::where('status', '=', 1)->whereRaw('date(duedate) = ?', [date('Y-m-d')])->get());
+            $todaytickets = count(\App\Services\VisibiliteTickets::tickets()->where('status', '=', 1)->whereRaw('date(duedate) = ?', [date('Y-m-d')])->get());
         } else {
             $dept =  App\Model\helpdesk\Agent\Department::where('id', '=', Auth::user()->primary_dpt)->first();
             $todaytickets = App\Model\helpdesk\Ticket\Tickets::where('status', '=', 1)->whereRaw('date(duedate) = ?', [date('Y-m-d')])->where('dept_id', '=', $dept->id)->count();
@@ -129,7 +129,7 @@ class="nav-link active"
                             <div class="col-md-6">
                                 {!! Form::open(['id'=>'merge-form','method' => 'PATCH'] )!!}
                                 <label>{!! Lang::get('lang.title') !!}</label>
-                                <input type="text" name='title' class="form-control" value="" placeholder="Optional" />
+                                <input type="text" name='title' class="form-control" value="" placeholder="{{ __('Optional') }}" />
                             </div>
                             <div class="col-md-6">
                                 <label>{!! Lang::get('lang.select-pparent-ticket') !!}</label>
@@ -286,7 +286,7 @@ class="nav-link active"
                 $('.yes').html("{{Lang::get('lang.ok')}}");
                 $('#myModalLabel').html("{{Lang::get('lang.alert')}}");
             } else {
-                $('.yes').html("Yes");
+                $('.yes').html("{!! addslashes(__('Yes')) !!}");
             }
             $('#custom-alert-body').html(msg);
             $("#myModal").modal("show");
@@ -455,7 +455,7 @@ class="nav-link active"
                     if (response == 1)
                     {
                         location.reload();
-                        var message = "Success!";
+                        var message = "{!! addslashes(__('Success!')) !!}";
                             $("#alert11").show();
                             $('#message-success1').html(message);
                             setInterval(function(){$("#dismiss11").trigger("click"); }, 2000);

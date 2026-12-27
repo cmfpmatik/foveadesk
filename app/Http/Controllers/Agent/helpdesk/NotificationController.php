@@ -55,11 +55,11 @@ class NotificationController extends Controller
             // Send notification details to admin
             $send += $this->send_notification_to_admin($company);
             // Send notification details to team lead
-            $send += $this->send_notification_to_team_lead($company);
+            //$send += $this->send_notification_to_team_lead($company);
             // Send notification details to manager of a department
             $send += $this->send_notification_to_manager($company);
             // Send notification details to all the agents
-            $send += $this->send_notification_to_agent($company);
+            //$send += $this->send_notification_to_agent($company);
             //}
             Log_notification::create(['log' => 'NOT-1']);
         }
@@ -76,27 +76,12 @@ class NotificationController extends Controller
      * */
     public function send_notification_to_admin($company)
     {
-        // get all admin users
-        $users = User::where('role', '=', 'admin')->get();
-        foreach ($users as $user) {
-            // Send notification details to admin
-            $email = $user->email;
-            $user_name = $user->first_name.' '.$user->last_name;
-            $view = View::make('emails.notifications.admin', ['company' => $company, 'name' => $user_name]);
-            $contents = $view->render();
-            $from = $this->PhpMailController->mailfrom('1', '0');
-            $to = [
-                'name'  => $user_name,
-                'email' => $email,
-            ];
-            $message = [
-                'subject'  => 'Daily Report',
-                'scenario' => null,
-                'body'     => $contents,
-            ];
-
-            return $this->PhpMailController->sendEmail($from, $to, $message);
+        $sent = 0;
+        foreach (User::where('role', '=', 'admin')->get() as $user) {
+            $sent += $this->sendReport($user, 'emails.notifications.admin', __('Daily Report Notification'), ['company' => $company]);
         }
+
+        return $sent;
     }
 
     /**
@@ -106,32 +91,44 @@ class NotificationController extends Controller
      * */
     public function send_notification_to_manager($company)
     {
-        // get all department managers
-        $depts = Department::all();
-        foreach ($depts as $dept) {
-            if (isset($dept->manager)) {
-                $dept_name = $dept->name;
-                $users = User::where('id', '=', $dept->manager)->get();
-                foreach ($users as $user) {
-                    // Send notification details to manager of a department
-                    $email = $user->email;
-                    $user_name = $user->first_name.' '.$user->last_name;
-                    $view = View::make('emails.notifications.manager', ['company' => $company, 'name' => $user_name]);
-                    $contents = $view->render();
-                    $from = $this->PhpMailController->mailfrom('1', '0');
-                    $to = [
-                        'name'  => $user_name,
-                        'email' => $email,
-                    ];
-                    $message = [
-                        'subject'  => 'Daily Report',
-                        'scenario' => null,
-                        'body'     => $contents,
-                    ];
-
-                    return $this->PhpMailController->sendEmail($from, $to, $message);
-                }
+        $sent = 0;
+        foreach (Department::whereNotNull('manager')->get() as $dept) {
+            $user = User::find($dept->manager);
+            // un administrateur recoit deja le rapport complet, tous departements compris
+            if (!$user || $user->role == 'admin') {
+                continue;
             }
+            $sent += $this->sendReport($user, 'emails.notifications.manager', __('Daily Report Manager'), ['company' => $company, 'dept' => $dept, 'dept_id' => $dept->id]);
+        }
+
+        return $sent;
+    }
+
+    /**
+     *  Envoie un rapport a une personne. Un echec est note au journal et n'empeche pas les envois suivants.
+     *
+     * @return int 1 si le rapport est parti, sinon 0
+     * */
+    private function sendReport($user, $view, $subject, $data)
+    {
+        if (!$user->email || $user->active != 1 || $user->ban == 1 || $user->is_delete == 1) {
+            return 0;
+        }
+
+        try {
+            $name = trim($user->first_name.' '.$user->last_name);
+            $contents = View::make($view, $data + ['name' => $name])->render();
+            $this->PhpMailController->sendEmail(
+                $this->PhpMailController->mailfrom('1', '0'),
+                ['name' => $name, 'email' => $user->email],
+                ['subject' => $subject, 'scenario' => null, 'body' => $contents]
+            );
+
+            return 1;
+        } catch (\Throwable $e) {
+            \Log::error('Rapport quotidien non envoye (utilisateur '.$user->id.') : '.$e->getMessage());
+
+            return 0;
         }
     }
 
@@ -160,7 +157,7 @@ class NotificationController extends Controller
                         'email' => $email,
                     ];
                     $message = [
-                        'subject'  => 'Daily Report',
+                        'subject'  => __('Daily Report TeamLead'),
                         'scenario' => null,
                         'body'     => $contents,
                     ];
@@ -179,7 +176,7 @@ class NotificationController extends Controller
     public function send_notification_to_agent($company)
     {
         // get all agents users
-        $users = User::where('role', '=', 'agent')->get();
+        /*$users = User::where('role', '=', 'agent')->get();
         foreach ($users as $user) {
             // Send notification details to all the agents
             $email = $user->email;
@@ -192,13 +189,13 @@ class NotificationController extends Controller
                 'email' => $email,
             ];
             $message = [
-                'subject'  => 'Daily Report',
+                'subject'  => __('Daily Report 1'),
                 'scenario' => null,
                 'body'     => $contents,
             ];
 
             return $this->PhpMailController->sendEmail($from, $to, $message);
-        }
+        }*/
     }
 
     /**

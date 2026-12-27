@@ -6,8 +6,8 @@ active
 
 @section('content')
     <div class="wc-setup-content" ng-app="myApp">
-        <h1 style="text-align: center;">Faveo HELPDESK Serial Key</h1>
-        <p><strong>Please enter your serial key for Faveo HELPDESK PRO</strong></p>
+        <h1 style="text-align: center;">FoveaDesk Serial Key</h1>
+        <p><strong>Please enter your serial key for FoveaDesk PRO</strong></p>
                 @if(Session::has('success'))
                     <div class="wc-setup-content">
                         <div class="woocommerce-message woocommerce-tracker">

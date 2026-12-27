@@ -131,11 +131,23 @@ class PhpMailController extends Controller
         $email_address = $this->checkElement('email_address', $template_variables);
         $user = $this->checkElement('user', $template_variables);
 
+        // valeurs non fournies par l'appelant : on prend celles du destinataire
+        if ($user == '') {
+            $user = $recipantname;
+        }
+        if ($template_type == 'create-ticket') {
+            $ticket_client_name = $ticket_client_name ?: $recipantname;
+            $ticket_client_email = $ticket_client_email ?: $recipants;
+        }
+
         $status = \DB::table('settings_email')->first();
 
         $template = TemplateType::where('name', '=', $template_type)->first();
 
         $set = \App\Model\Common\TemplateSet::where('name', '=', $status->template)->first();
+        if ($template) {
+            $set = $this->jeuDuDepartement($ticket_number, $template->id) ?: $set;
+        }
         if ($template) {
             if (isset($set['id'])) {
                 $template_data = \App\Model\Common\Template::where('set_id', '=', $set->id)->where('type', '=', $template->id)->first();
@@ -157,9 +169,9 @@ class PhpMailController extends Controller
                 $subject = null;
             }
 
-            $variables = ['{!!$user!!}', '{!!$agent!!}', '{!!$ticket_number!!}', '{!!$content!!}', '{!!$from!!}', '{!!$ticket_agent_name!!}', '{!!$ticket_client_name!!}', '{!!$ticket_client_email!!}', '{!!$ticket_body!!}', '{!!$ticket_assigner!!}', '{!!$ticket_link_with_number!!}', '{!!$system_error!!}', '{!!$agent_sign!!}', '{!!$department_sign!!}', '{!!$password_reset_link!!}', '{!!$email_address!!}', '{!!$user_password!!}', '{!!$system_from!!}', '{!!$system_link!!}', '{!!$ticket_link!!}', '{!!$merged_ticket_numbers!!}'];
+            $variables = ['{!!$subject!!}', '{!!$user!!}', '{!!$agent!!}', '{!!$ticket_number!!}', '{!!$content!!}', '{!!$from!!}', '{!!$ticket_agent_name!!}', '{!!$ticket_client_name!!}', '{!!$ticket_client_email!!}', '{!!$ticket_body!!}', '{!!$ticket_assigner!!}', '{!!$ticket_link_with_number!!}', '{!!$system_error!!}', '{!!$agent_sign!!}', '{!!$department_sign!!}', '{!!$password_reset_link!!}', '{!!$email_address!!}', '{!!$user_password!!}', '{!!$system_from!!}', '{!!$system_link!!}', '{!!$ticket_link!!}', '{!!$merged_ticket_numbers!!}'];
 
-            $data = [$user, $agent, $ticket_number, $content, $from, $ticket_agent_name, $ticket_client_name, $ticket_client_email, $ticket_body, $ticket_assigner, $ticket_link_with_number, $system_error, $agent_sign, $department_sign, $password_reset_link, $email_address, $user_password, $system_from, $system_link, $ticket_link, $merged_ticket_numbers];
+            $data = [e($this->checkElement('subject', $message)), $user, $agent, $ticket_number, $content, $from, $ticket_agent_name, $ticket_client_name, $ticket_client_email, $ticket_body, $ticket_assigner, $ticket_link_with_number, $system_error, $agent_sign, $department_sign, $password_reset_link, $email_address, $user_password, $system_from, $system_link, $ticket_link, $merged_ticket_numbers];
 
             foreach ($variables as $key => $variable) {
                 $messagebody = str_replace($variables[$key], $data[$key], $contents);
@@ -178,6 +190,25 @@ class PhpMailController extends Controller
         return $send;
     }
 
+    /**
+     * Jeu de modèles choisi sur le département du ticket.
+     * Rien si le mail ne porte pas sur un ticket, si aucun jeu n'est choisi, ou si le jeu ou le modèle n'existe plus :
+     * le jeu général s'applique alors.
+     */
+    private function jeuDuDepartement($ticket_number, $type)
+    {
+        if (!is_scalar($ticket_number) || (string) $ticket_number === '') {
+            return null;
+        }
+        $jeu = \DB::table('tickets')->join('department', 'department.id', '=', 'tickets.dept_id')
+            ->where('tickets.ticket_number', (string) $ticket_number)->value('department.template_set');
+        if (!$jeu || !\App\Model\Common\Template::where('set_id', $jeu)->where('type', $type)->exists()) {
+            return null;
+        }
+
+        return \App\Model\Common\TemplateSet::find($jeu);
+    }
+
     public function setMailConfig($mail)
     {
         switch ($mail->sending_protocol) {
@@ -189,9 +220,9 @@ class PhpMailController extends Controller
                     'password'    => $mail->password,
                 ];
                 if (!$this->commonMailer->setSmtpDriver($config)) {
-                    \Log::info('Invaid configuration :- '.$config);
+                    \Log::info(''.__('Invaid configuration :-').' '.$config);
 
-                    return 'invalid mail configuration';
+                    return __('invalid mail configuration');
                 }
                 break;
             case 'send_mail':
@@ -208,7 +239,7 @@ class PhpMailController extends Controller
                 $this->commonMailer->setMailGunDriver(null);
                 break;
             default:
-                return 'Mail driver not supported';
+                return __('Mail driver not supported');
         }
     }
 

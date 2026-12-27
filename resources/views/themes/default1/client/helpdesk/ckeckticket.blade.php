@@ -296,7 +296,6 @@ $thread = App\Model\helpdesk\Ticket\Ticket_Thread::where('ticket_id', '=', \Cryp
                 $user = App\User::where('id', '=', $tickets->user_id)->first();
                 foreach ($conversations as $conversation) {
                 $role = $conversation->user;
-                $body = $conversation->thread($conversation->body);
                 ?>
 
                 <ol class="comment-list" >
@@ -366,7 +365,7 @@ $thread = App\Model\helpdesk\Ticket\Ticket_Thread::where('ticket_id', '=', \Cryp
 
                                 @if($conversation->firstContent()=='yes')
                                     <div class="embed-responsive{{$conversation->id}} embed-responsive-16by9">
-                                        <div class="reply">{!! $conversation->purify(true) !!}</div>
+                                        <div class="reply">{!! $conversation->affichage() !!}</div>
                                     </div>
                                     <script>
                                         setTimeout(function(){
@@ -387,7 +386,7 @@ $thread = App\Model\helpdesk\Ticket\Ticket_Thread::where('ticket_id', '=', \Cryp
                                         }, 0);
                                     </script>
                                 @else
-                                    <div class="reply">{!! $conversation->purify(true) !!}</div>
+                                    <div class="reply">{!! $conversation->affichage() !!}</div>
                                 @endif
 
 
@@ -442,7 +441,7 @@ $thread = App\Model\helpdesk\Ticket\Ticket_Thread::where('ticket_id', '=', \Cryp
                                         $value = number_format($size / pow(1024, $power), 2, '.', ',') . ' ' . $units[$power];
                                         if ($attachment->poster == 'ATTACHMENT') {
                                             if (mime($attachment->type) == true) {
-                                                $var = '<a href="' . URL::route('image', ['image_id' => $attachment->id]) . '" target="_blank"><img style="width:200px;height:120px;" src="data:image/jpg;base64,' . $attachment->file . '"/></a>';
+                                                $var = '<a href="' . URL::route('image', ['image_id' => $attachment->id]) . '" target="_blank"><img style="width:200px;height:120px;" src="' . (App\Services\ImageTicket::adresse($attachment) ?: 'data:image/jpg;base64,' . $attachment->file) . '"/></a>';
 
                                                 echo '<li><span class="mailbox-attachment-icon has-img">' . $var . '</span><div class="mailbox-attachment-info"><a class="mailbox-attachment-name">' . $attachment->name . '</a><span class="mailbox-attachment-size">' . $value . '</span></div></li>';
                                             } else {
@@ -633,7 +632,7 @@ $thread = App\Model\helpdesk\Ticket\Ticket_Thread::where('ticket_id', '=', \Cryp
                     $("#refresh").show();
                     $("#loader").hide();
                     $("#d1").trigger("click");
-                    var message = "Success! Your Ticket have been Closed";
+                    var message = "{!! addslashes(__('Success!')) !!} {!! addslashes(__('Your Ticket have been Closed')) !!}";
                     $("#alert11").show();
                     $('#message-success1').html(message);
                     setInterval(function(){
@@ -664,7 +663,7 @@ $thread = App\Model\helpdesk\Ticket\Ticket_Thread::where('ticket_id', '=', \Cryp
                     $("#refresh").load("../check_ticket/{!! $id !!}  #refresh");
                     $("#refresh").show();
                     $("#loader").hide();
-                    var message = "Success! Your Ticket have been Resolved";
+                    var message = "{!! addslashes(__('Success!')) !!} {!! addslashes(__('Your Ticket have been Resolved')) !!}";
                     $("#alert11").show();
                     $('#message-success1').html(message);
                     setInterval(function () {
@@ -696,7 +695,7 @@ $thread = App\Model\helpdesk\Ticket\Ticket_Thread::where('ticket_id', '=', \Cryp
                     $("#refresh").show();
                     $("#loader").hide();
 
-                    var message = "Success! Your Ticket have been Opened";
+                    var message = "{!! addslashes(__('Success!')) !!} {!! addslashes(__('Your Ticket have been Opened')) !!}";
                     $("#alert11").show();
                     $('#message-success1').html(message);
                     setInterval(function () {

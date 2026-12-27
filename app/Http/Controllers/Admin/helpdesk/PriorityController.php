@@ -59,7 +59,7 @@ class PriorityController extends Controller
 
             CommonSettings::where('option_name', '=', 'user_priority')->update(['status' => $user_status]);
 
-            return 'Your Status Updated';
+            return __('Your Status Updated');
         } catch (Exception $e) {
             return Redirect()->back()->with('fails', $e->getMessage());
         }
@@ -81,19 +81,19 @@ class PriorityController extends Controller
                             })
                             ->addColumn('status', function ($model) {
                                 if ($model->status == 1) {
-                                    return "<a style='color:green'>active</a>";
+                                    return "<a style='color:green'>".__('Active')."</a>";
                                 } elseif ($model->status == 0) {
                                     Ticket_Priority::where('priority_id', '=', '$priority_id')
                                     ->update(['priority_id' => '']);
 
-                                    return "<a style='color:red'>inactive</a>";
+                                    return "<a style='color:red'>".__('Inactive')."</a>";
                                 }
                             })
                             ->addColumn('action', function ($model) {
                                 if ($model->is_default > 0) {
-                                    return '<button class="btn btn-primary btn-xs" disabled> Edit </button>&nbsp;<button class="btn btn-danger btn-xs" disabled> Delete </button>';
+                                    return '<button class="btn btn-primary btn-xs" disabled> '.__('Edit').' </button>&nbsp;<button class="btn btn-danger btn-xs" disabled> '.__('Delete').' </button>';
                                 } else {
-                                    return '<a href='.url('ticket/priority/'.$model->priority_id.'/edit')." class='btn btn-primary btn-xs'>Edit</a>&nbsp;<a class='btn btn-danger btn-xs' onclick='confirmDelete(".$model->priority_id.")' href='javascript:;'>Delete </a>";
+                                    return '<a href='.url('ticket/priority/'.$model->priority_id.'/edit')." class='btn btn-primary btn-xs'>".__('Edit')."</a>&nbsp;<a class='btn btn-danger btn-xs' onclick='confirmDelete(".$model->priority_id.")' href='javascript:;'>".__('Delete')." </a>";
                                 }
                             })
                             ->searchColumns('priority')

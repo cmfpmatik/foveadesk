@@ -27,7 +27,7 @@ class LanguageMiddleware
         if ($lang != '' and array_key_exists($lang, Config::get('languages'))) {
             App::setLocale($lang);
         } else { // This is optional as Laravel will automatically set the fallback language if there is none specified
-            App::setLocale(Config::get('app.fallback_locale'));
+            App::setLocale(Config::get('app.locale'));
         }
 
         return $next($request);

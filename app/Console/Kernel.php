@@ -25,7 +25,9 @@ class Kernel extends ConsoleKernel
         \App\Console\Commands\InstallDB::class,
         \App\Console\Commands\SetupTestEnv::class,
         \App\Console\Commands\SecureFaveoAPPKey::class,
+        \App\Console\Commands\FixUtf8Titles::class,      
         SyncFaveoToLatestVersion::class,
+        \App\Console\Commands\SuggestionsIa::class,
     ];
 
     /**
@@ -41,6 +43,8 @@ class Kernel extends ConsoleKernel
             $this->execute($schedule, 'fetching');
             $this->execute($schedule, 'notification');
             $this->execute($schedule, 'work');
+            // Suggestions IA à l'affectation d'un ticket, en arrière-plan pour ne pas retarder la relève des mails.
+            $schedule->command('ia:suggestions')->everyMinute()->withoutOverlapping(10)->runInBackground();
             if ($this->getCurrentQueue() != 'sync') {
                 $schedule->command('queue:listen '.$this->getCurrentQueue().' --sleep 60')->everyMinute();
             }
@@ -56,9 +60,17 @@ class Kernel extends ConsoleKernel
                 $this->getCondition($schedule->command('ticket:fetch'), $command);
                 break;
             case 'notification':
-                $this->getCondition($schedule->command('report:send'), $command);
-                break;
-            case 'work':
+            //    $this->getCondition($schedule->command('report:send'), $command);
+	    //    break;
+	        
+	    //    Exécuter report:send 1x/jour à 07:00 (heure de Paris), sans chevauchement
+		  $schedule->command('report:send')
+		  	->dailyAt('17:00')
+			->timezone('Europe/Paris')
+		        ->withoutOverlapping()
+		        ->onOneServer();
+		  break;
+	    case 'work':
                 $this->getCondition($schedule->command('ticket:close'), $command);
                 break;
         }

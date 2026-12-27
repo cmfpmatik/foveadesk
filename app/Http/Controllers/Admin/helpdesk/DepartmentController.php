@@ -186,8 +186,7 @@ class DepartmentController extends Controller
     {
         // dd($id);
         try {
-            $table = $group_assign_department->where('department_id', $id);
-            $table->delete();
+            // Les départements visibles se règlent sur les groupes : ne pas les effacer ici.
             $requests = $request->input('group_id');
             // foreach ($requests as $req) {
             // DB::insert('insert into group_assign_department (group_id, department_id) values (?,?)', [$req, $id]);

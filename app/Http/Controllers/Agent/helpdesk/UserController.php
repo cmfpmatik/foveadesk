@@ -67,6 +67,21 @@ class UserController extends Controller
         $this->middleware('auth');
         // checking if role is agent
         $this->middleware('role.agent');
+        // Un agent ne gère que les comptes clients (et sa propre fiche) ; seuls les administrateurs changent les rôles.
+        $this->middleware(function ($request, $next) {
+            $moi = Auth::user();
+            if ($moi->role != 'admin') {
+                $action = $request->route()->getActionMethod();
+                $cible = User::whereId($request->route('id') ?? $request->route('user'))->first();
+                $role = in_array($action, ['changeRoleAdmin', 'changeRoleAgent', 'changeRoleUser']);
+                $sa_fiche = $cible && $cible->id == $moi->id && in_array($action, ['edit', 'update']);
+                if ($role || ($cible && $cible->role != 'user' && !$sa_fiche)) {
+                    return redirect('user')->with('fails', Lang::get('lang.access-denied'));
+                }
+            }
+
+            return $next($request);
+        })->only(['edit', 'update', 'randomPostPassword', 'deleteAgent', 'restoreUser', 'changeRoleAdmin', 'changeRoleAgent', 'changeRoleUser']);
     }
 
     /**
@@ -542,7 +557,7 @@ class UserController extends Controller
                         $thread->ticket_id = $ticket->id;
                         $thread->user_id = Auth::user()->id;
                         $thread->is_internal = 1;
-                        $thread->body = 'This Ticket has been assigned to '.$assignee;
+                        $thread->body = __('This Ticket has been assigned to ').$assignee;
                         $thread->save();
                     }
                     $user = User::find($id);
@@ -578,7 +593,7 @@ class UserController extends Controller
                         $thread->ticket_id = $ticket->id;
                         $thread->user_id = Auth::user()->id;
                         $thread->is_internal = 1;
-                        $thread->body = 'This Ticket has been unassigned ';
+                        $thread->body = __('This Ticket has been unassigned ');
                         $thread->save();
                     }
                     // $users = User::where('id', '=', $id)->get();
@@ -693,6 +708,16 @@ class UserController extends Controller
                 }
             }
             $users->mobile = ($request->input('mobile') == '') ? null : $request->input('mobile');
+            foreach (['active', 'ban'] as $field) {
+                $value = (string) $request->input($field);
+                if (in_array($value, ['0', '1'], true) && $value !== (string) $users->$field) {
+                    // un agent ne peut (des)activer ou bannir que des comptes clients
+                    if (Auth::user()->role != 'admin' && $users->role != 'user') {
+                        return redirect()->back()->with('fails', Lang::get('lang.access-denied'))->withInput();
+                    }
+                    $users->$field = $value;
+                }
+            }
             $users->fill($request->except('mobile', 'active', 'role', 'is_delete', 'ban'));
             $users->save();
             if ($request->input('org_id') != '') {
@@ -917,11 +942,11 @@ class UserController extends Controller
         $check2 = Organization::where('name', '=', Input::get('name'))->first();
         // if any of the fields is not available then return false
         if (Input::get('name') == null) {
-            return 'Name is required';
+            return __('Name is required');
         } elseif ($check2 != null) {
-            return 'Name should be Unique';
+            return __('Name should be Unique');
         } elseif ($check != null) {
-            return 'Website should be Unique';
+            return __('Website should be Unique');
         } else {
             // storing organization details and assigning the current user to that organization
             $org = new Organization();
@@ -1040,7 +1065,7 @@ class UserController extends Controller
                 return 1;
             }
         } else {
-            return 'Plugin has not been setup successfully.';
+            return __('Plugin has not been setup successfully.');
         }
     }
 
@@ -1093,8 +1118,14 @@ class UserController extends Controller
     public function getAgentDetails()
     {
         $users = User::where('role', '<>', 'user')->where('active', '=', 1)->orderBy('first_name')->get();
+        echo '<optgroup label="Agents">';
         foreach ($users as $user) {
             echo "<option value='user_$user->id'>".$user->name().'</option>';
         }
+        echo '</optgroup><optgroup label="Équipes">';
+        foreach (\App\Model\helpdesk\Agent\Teams::where('status', '=', 1)->orderBy('name')->get() as $team) {
+            echo "<option value='team_$team->id'>".e($team->name).'</option>';
+        }
+        echo '</optgroup>';
     }
 }

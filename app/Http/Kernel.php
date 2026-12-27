@@ -18,6 +18,7 @@ class Kernel extends HttpKernel
      */
     protected $middleware = [
         \Illuminate\Foundation\Http\Middleware\PreventRequestsDuringMaintenance::class,
+
     ];
 
     /**
@@ -35,6 +36,7 @@ class Kernel extends HttpKernel
             \App\Http\Middleware\VerifyCsrfToken::class,
             \App\Http\Middleware\LanguageMiddleware::class,
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            \App\Http\Middleware\AccesTickets::class,
         ],
         'api' => [
             'throttle:api',
@@ -64,6 +66,7 @@ class Kernel extends HttpKernel
         'redirect'         => \App\Http\Middleware\Redirect::class,
         'installer'        => \App\Http\Middleware\IsInstalled::class,
         'force.option'     => \App\Http\Middleware\TicketViewURL::class,
+        'acces.tickets'    => \App\Http\Middleware\AccesTickets::class,
         'verified'         => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'password.confirm' => \Illuminate\Auth\Middleware\RequirePassword::class,
         'cache.headers'    => \Illuminate\Http\Middleware\SetCacheHeaders::class,

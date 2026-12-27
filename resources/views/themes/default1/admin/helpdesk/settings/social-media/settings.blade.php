@@ -20,7 +20,7 @@ class="nav-link active"
 @stop
 <!-- header -->
 @section('PageHeader')
-<h1>Social media settings</h1>
+<h1>{{ __('Social media settings') }}</h1>
 @stop
 <!-- /header -->
 <!-- breadcrumbs -->

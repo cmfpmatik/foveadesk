@@ -35,7 +35,7 @@ class QueueController extends Controller
             $queues = new QueueService();
             $queue = $queues->find($id);
             if (!$queue) {
-                throw new Exception('Sorry we can not find your request');
+                throw new Exception(__('Sorry we can not find your request'));
             }
 
             return view('themes.default1.admin.helpdesk.queue.edit', compact('queue'));
@@ -51,7 +51,7 @@ class QueueController extends Controller
             $queues = new QueueService();
             $queue = $queues->find($id);
             if (!$queue) {
-                throw new Exception('Sorry we can not find your request');
+                throw new Exception(__('Sorry we can not find your request'));
             }
             $setting = new FaveoQueue();
             $settings = $setting->where('service_id', $id)->get();
@@ -83,10 +83,10 @@ class QueueController extends Controller
             $queue = $queues->find($id);
             $active_queue = $queues->where('status', 1)->first();
             if (!$queue) {
-                throw new Exception('Sorry we can not find your request');
+                throw new Exception(__('Sorry we can not find your request'));
             }
             if ($queue->isActivate() == false && $id != 1 && $id != 2) {
-                throw new Exception("To activate $queue->name , Please configure it first");
+                throw new Exception("".__('To activate')." $queue->name ".__(', Please configure it first')."");
             }
             if ($active_queue) {
                 $active_queue->status = 0;

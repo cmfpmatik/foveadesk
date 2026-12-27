@@ -46,19 +46,19 @@
         
         Date Range : {!! reset($table_datas[0]) !!} --- {!! end($table_datas)->date !!}
         <br/><br/>
-        <span class="lead">SUMMARY</span>
+        <span class="lead">{{ __('SUMMARY') }}</span>
         <table class="table table-striped" style="font-size:8;">
             <thead>
                 <tr>
                     <td>Date</td>
                     @if(array_key_exists(1, $table_datas) && $table_datas[1]->open)
-                    <td>Created</td>
+                    <td>{{ __('Created') }}</td>
                     @endif
                     @if(array_key_exists(1, $table_datas) && $table_datas[1]->closed)
-                    <td>Closed</td>
+                    <td>{{ __('Closed') }}</td>
                     @endif
                     @if(array_key_exists(1, $table_datas) && $table_datas[1]->reopened)
-                    <td>Reopened</td>
+                    <td>{{ __('Reopened') }}</td>
                     @endif
                 </tr>
             </thead>
@@ -93,22 +93,22 @@
             <tr>
                 @if(array_key_exists(1, $table_datas))
                 <td>
-                    <span style="color:#F7CF07;">TOTAL IN PROGRESS</span> : {!! $table_datas[1]->inprogress !!}
+                    <span style="color:#F7CF07;">{{ __('TOTAL IN PROGRESS') }}</span> : {!! $table_datas[1]->inprogress !!}
                 </td>
                 @endif
                 <td>
                     @if($table_data->open)
-                    <span style="color:blue;">TOTAL CREATED</span>  : {!! $table_open !!}
+                    <span style="color:blue;">{{ __('TOTAL CREATED') }}</span>  : {!! $table_open !!}
                     @endif
                 </td>
                 <td>
                     @if($table_data->reopened)
-                    <span style="color:orange;">TOTAL REOPENED</span>  : {!! $table_reopened !!}
+                    <span style="color:orange;">{{ __('TOTAL REOPENED') }}</span>  : {!! $table_reopened !!}
                     @endif
                 </td>
                 <td>
                     @if($table_data->closed)
-                    <span style="color:#00e765;">TOTAL CLOSED</span> : {!! $table_closed !!}
+                    <span style="color:#00e765;">{{ __('TOTAL CLOSED') }}</span> : {!! $table_closed !!}
                     @endif    
                 </td>
             </tr>

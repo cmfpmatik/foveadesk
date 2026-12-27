@@ -85,7 +85,7 @@ class AgentLayout
         $array = [];
         $tickets = $this->tickets;
         if (\Auth::user()->role == 'agent') {
-            $tickets = $tickets->where('tickets.dept_id', '=', \Auth::user()->primary_dpt);
+            $tickets = $tickets->whereIn('tickets.dept_id', \App\Services\VisibiliteTickets::departements());
         }
         $tickets = $tickets
                 ->leftJoin('department as dep', 'tickets.dept_id', '=', 'dep.id')
@@ -118,13 +118,12 @@ class AgentLayout
     {
         $ticket = $this->tickets();
         if ($this->auth->role == 'admin') {
-            return $ticket->where('assigned_to', '=', null)
+            return $ticket->where('assigned_to', '=', null)->whereNull('team_id')
                     ->where('status', '=', '1')
                     ->select('id');
         } elseif ($this->auth->role == 'agent') {
-            return $ticket->where('assigned_to', '=', null)
+            return \App\Services\VisibiliteTickets::restreindre($ticket)->where('assigned_to', '=', null)->whereNull('team_id')
                     ->where('status', '=', '1')
-                    ->where('dept_id', '=', $this->auth->primary_dpt)
                     ->select('id');
         }
     }
@@ -135,7 +134,7 @@ class AgentLayout
         if ($this->auth->role == 'admin') {
             return $ticket->where('status', '1')->where('follow_up', '1')->select('id');
         } elseif ($this->auth->role == 'agent') {
-            return $ticket->where('status', '1')->where('follow_up', '1')->select('id');
+            return \App\Services\VisibiliteTickets::restreindre($ticket)->where('status', '1')->where('follow_up', '1')->select('id');
         }
     }
 
@@ -145,7 +144,7 @@ class AgentLayout
         if ($this->auth->role == 'admin') {
             return $ticket->where('status', '5')->select('id');
         } elseif ($this->auth->role == 'agent') {
-            return $ticket->where('status', '5')->where('dept_id', '=', $this->auth->primary_dpt)
+            return \App\Services\VisibiliteTickets::restreindre($ticket)->where('status', '5')
                     ->select('id');
         }
     }
@@ -154,8 +153,7 @@ class AgentLayout
     {
         $table = $this->tickets();
         if (Auth::user()->role == 'agent') {
-            $id = Auth::user()->primary_dpt;
-            $table = $table->where('tickets.dept_id', '=', $id)->orWhere('assigned_to', '=', Auth::user()->id);
+            $table = \App\Services\VisibiliteTickets::restreindre($table);
         }
 
         return $table->Join('ticket_status', function ($join) {
@@ -175,10 +173,9 @@ class AgentLayout
                             ->where('tickets.duedate', '<', \Carbon\Carbon::now())
                             ->select('tickets.id');
         } elseif ($this->auth->role == 'agent') {
-            return $ticket->where('status', '=', 1)
+            return \App\Services\VisibiliteTickets::restreindre($ticket)->where('status', '=', 1)
                             ->where('isanswered', '=', 0)
                             ->whereNotNull('tickets.duedate')
-                            ->where('dept_id', '=', $this->auth->primary_dpt)
                             ->where('tickets.duedate', '!=', '00-00-00 00:00:00')
                             ->where('tickets.duedate', '<', \Carbon\Carbon::now())
                             ->select('tickets.id');
@@ -195,11 +192,9 @@ class AgentLayout
                             ->whereNotNull('duedate')
                             ->whereRaw('date(duedate) = ?', [date('Y-m-d')]);
         } elseif ($this->auth->role == 'agent') {
-            return $ticket->where('status', '=', 1)
-                            ->where('status', '=', 1)
+            return \App\Services\VisibiliteTickets::restreindre($ticket)->where('status', '=', 1)
                             ->where('isanswered', '=', 0)
                             ->whereNotNull('duedate')
-                            ->where('dept_id', '=', $this->auth->primary_dpt)
                             ->whereRaw('date(duedate) = ?', [date('Y-m-d')]);
         }
     }

@@ -70,7 +70,7 @@ class FormController extends Controller
         $settings = CommonSettings::select('status')->where('option_name', '=', 'send_otp')->first();
         $email_mandatory = CommonSettings::select('status')->where('option_name', '=', 'email_mandatory')->first();
         if (!\Auth::check() && ($settings->status == 1 || $settings->status == '1')) {
-            return redirect('auth/login')->with(['login_require' => 'Please login to your account for submitting a ticket', 'referer' => 'form']);
+            return redirect('auth/login')->with(['login_require' => __('Please login to your account for submitting a ticket'), 'referer' => 'form']);
         }
         $location = GeoIP::getLocation();
         $phonecode = $code->where('iso', '=', $location->iso_code)->first();
@@ -317,7 +317,7 @@ class FormController extends Controller
         $helptopics = new Help_topic();
         $helptopic = $helptopics->find($helptopic_id);
         if (!$helptopic) {
-            throw new Exception('We can not find your request');
+            throw new Exception(__('We can not find your request'));
         }
         $custom_form = $helptopic->custom_form;
         if ($custom_form) {

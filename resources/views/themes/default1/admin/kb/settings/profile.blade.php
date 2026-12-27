@@ -19,7 +19,7 @@
 @if(Session::has('success1'))
                     <div class="alert alert-success alert-dismissable">
                         <i class="fa fa-ban"></i>
-                        <b>Alert!</b> Success.
+                        <b>{{ __('Alert!') }}</b> {{ __('Success.') }}
                         <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
                         {{Session::get('success1')}}
                     </div>
@@ -28,7 +28,7 @@
                     @if(Session::has('fails1'))
                     <div class="alert alert-danger alert-dismissable">
                         <i class="fa fa-ban"></i>
-                        <b>Alert!</b> Failed.
+                        <b>{{ __('Alert!') }}</b> {{ __('Failed.') }}
                         <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
                         {{Session::get('fails1')}}
                     </div>
@@ -148,7 +148,7 @@
 					@if(Session::has('success2'))
                     <div class="alert alert-success alert-dismissable">
                         <i class="fa fa-ban"></i>
-                        <b>Alert!</b> Success.
+                        <b>{{ __('Alert!') }}</b> {{ __('Success.') }}
                         <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
                         {{Session::get('success2')}}
                     </div>
@@ -157,7 +157,7 @@
                     @if(Session::has('fails2'))
                     <div class="alert alert-danger alert-dismissable">
                         <i class="fa fa-ban"></i>
-                        <b>Alert!</b> Failed.
+                        <b>{{ __('Alert!') }}</b> {{ __('Failed.') }}
                         <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
                         {{Session::get('fails2')}}
                     </div>

@@ -1,11 +1,11 @@
 <a href="#child"  data-toggle="modal" class="btn btn-primary" data-target="#child{{$field->id}}" style="margin-top: 29px;">
-    <i class="fas fa-plus"></i> Add Child
+    <i class="fas fa-plus"></i> {{ __('Add Child') }}
 </a>
 <div class="modal fade" id="child{{$field->id}}">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h4 class="modal-title">Add Child</h4>
+                <h4 class="modal-title">{{ __('Add Child') }}</h4>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
                 {!! Form::model($field,['url'=>'forms/field/'.$field->id.'/child','method'=>'POST']) !!}
             </div>
@@ -19,14 +19,14 @@
                     </div>
                     @empty 
                     <div class="col-md-12">
-                        <p>No values</p>
+                        <p>{{ __('No values') }}</p>
                     </div>
                     @endforelse
                 </div>
 
             </div>
             <div class="modal-footer justify-content-between">
-                <button type="button" id="close" class="btn btn-default" data-dismiss="modal">Close</button>
+                <button type="button" id="close" class="btn btn-default" data-dismiss="modal">{{ __('Close') }}</button>
                 <input type="submit" class="btn btn-primary" value="{{Lang::get('lang.save')}}">
                 {!! Form::close() !!}
             </div>

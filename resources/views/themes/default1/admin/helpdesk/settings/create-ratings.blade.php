@@ -21,7 +21,7 @@ class="nav-link active"
 
 <!-- header -->
 @section('PageHeader')
-<h1>Create Ratings</h1>
+<h1>{{ __('Create Ratings') }}</h1>
 @stop
 <!-- /header -->
 <!-- breadcrumbs -->

@@ -723,7 +723,7 @@ class SettingsController2 extends Controller
         $modify = Input::get('modify');
         DB::table('settings_ratings')->whereSlug($slug)->update(['rating_name' => $name, 'publish' => $publish, 'modify' => $modify]);
 
-        return redirect()->back()->with('success', 'Successfully updated');
+        return redirect()->back()->with('success', __('Successfully updated'));
     }
 
     public function createRating()
@@ -745,7 +745,7 @@ class SettingsController2 extends Controller
     {
         DB::table('settings_ratings')->whereSlug($slug)->delete();
 
-        return redirect()->back()->with('success', 'Successfully Deleted');
+        return redirect()->back()->with('success', __('Successfully Deleted'));
     }
 
     /**

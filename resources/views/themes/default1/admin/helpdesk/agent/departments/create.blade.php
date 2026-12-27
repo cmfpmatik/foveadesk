@@ -38,7 +38,7 @@ class="nav-link active"
 <?php //dd($errors); ?>
 <div class="alert alert-danger alert-dismissable">
     <i class="fa fa-ban"></i>
-    <b>Alert!</b>
+    <b>{{ __('Alert!') }}</b>
     <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
     <br/>
     @if($errors->first('name'))
@@ -100,6 +100,12 @@ class="nav-link active"
             <div class="col-sm-6 form-group {{ $errors->has('outgoing_email') ? 'has-error' : '' }}">
                 {!! Form::label('outgoing_email',Lang::get('lang.outgoing_email')) !!}
                 {!!Form::select('outgoing_email', ['' => Lang::get('lang.system_default'), Lang::get('lang.emails')=>$emails->pluck('email_name','id')->toArray()],null,['class' => 'form-control select']) !!}
+            </div>
+            <!-- jeu de modèles de mail -->
+            <div class="col-sm-6 form-group">
+                {!! Form::label('template_set', 'Jeu de modèles de mail') !!}
+                {!! Form::select('template_set', ['' => 'Jeu général du site ('.DB::table('settings_email')->value('template').')'] + App\Model\Common\TemplateSet::orderBy('name')->pluck('name', 'id')->toArray(), null, ['class' => 'form-control select']) !!}
+                <small class="text-muted">Utilisé pour les mails liés aux tickets de ce département. <a href="{{ url('template-sets') }}">Gérer les jeux de modèles</a></small>
             </div>
         </div>
         <div>

@@ -14,7 +14,7 @@ class="active"
 
 <!-- header -->
 @section('PageHeader')
-<h1>Export User</h1>
+<h1>{{ __('Export User') }}</h1>
 @stop
 <!-- /header -->
 <!-- content -->
@@ -24,7 +24,7 @@ class="active"
 <div class="box box-primary">
     @if (count($errors) > 0)
     <div class="alert alert-danger">
-        <strong>Whoops!</strong> There were some problems with your input.<br><br>
+        <strong>{{ __('Whoops!') }}</strong> {{ __('There were some problems with your input.') }}<br><br>
         <ul>
             @foreach ($errors->all() as $error)
             <li>{{ $error }}</li>
@@ -48,7 +48,7 @@ class="active"
     @endif
     <div class="box-header with-border">
         <h3 class="box-title">
-            Users
+            {{ __('Users') }}
         </h3>
     </div>
     <div class="box-body">
@@ -84,12 +84,12 @@ $(function () {
         startDate: start,
         endDate: end,
         ranges: {
-            'Today': [moment(), moment()],
-            'Yesterday': [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
-            'Last 7 Days': [moment().subtract(6, 'days'), moment()],
-            'Last 30 Days': [moment().subtract(29, 'days'), moment()],
-            'This Month': [moment().startOf('month'), moment().endOf('month')],
-            'Last Month': [moment().subtract(1, 'month').startOf('month'), moment().subtract(1, 'month').endOf('month')]
+            '{!! addslashes(__('Today')) !!}': [moment(), moment()],
+            '{!! addslashes(__('Yesterday')) !!}': [moment().subtract(1, 'days'), moment().subtract(1, 'days')],
+            '{!! addslashes(__('Last 7 Days')) !!}': [moment().subtract(6, 'days'), moment()],
+            '{!! addslashes(__('Last 30 Days')) !!}': [moment().subtract(29, 'days'), moment()],
+            '{!! addslashes(__('This Month')) !!}': [moment().startOf('month'), moment().endOf('month')],
+            '{!! addslashes(__('Last Month')) !!}': [moment().subtract(1, 'month').startOf('month'), moment().subtract(1, 'month').endOf('month')]
         }
     }, cb);
 

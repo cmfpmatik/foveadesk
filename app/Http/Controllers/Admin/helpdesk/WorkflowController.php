@@ -106,9 +106,9 @@ class WorkflowController extends Controller
                             $target1 = explode('-', $target);
                             if ($target1[0] == 'A') {
                                 if ($target1[1] == 0) {
-                                    return 'Any';
+                                    return __('Any');
                                 } elseif ($target1[1] == 1) {
-                                    return 'Web Forms';
+                                    return __('Web Forms');
                                 } elseif ($target1[1] == 2) {
                                     return 'Email';
                                 } elseif ($target1[1] == 4) {
@@ -130,9 +130,9 @@ class WorkflowController extends Controller
                         })
                         /* add column action */
                         ->addColumn('Actions', function ($model) {
-                            $confirmation = 'Are you sure?';
+                            $confirmation = __('Are you sure?');
 
-                            return "<a class='btn btn-primary btn-xs' href='".route('workflow.edit', $model->id)."'><i class='fas fa-edit'></i> Edit</a>  <a class='btn btn-danger btn-xs' href='".route('workflow.delete', $model->id)."'><i class='fas fa-trash'></i> Delete</a>";
+                            return "<a class='btn btn-primary btn-xs' href='".route('workflow.edit', $model->id)."'><i class='fas fa-edit'></i> ".__('Edit')."</a>  <a class='btn btn-danger btn-xs' href='".route('workflow.delete', $model->id)."'><i class='fas fa-trash'></i> ".__('Delete')."</a>";
                         })
                         ->make();
     }

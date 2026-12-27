@@ -28,7 +28,7 @@ class="nav-link active"
 
     <div class="card-header">
         
-        <h3 class="card-title">Add Child</h3>    
+        <h3 class="card-title">{{ __('Add Child') }}</h3>    
     </div>
     
     <div class="card-body">

@@ -66,13 +66,16 @@ class FilterController extends Controller
             if ($request->has('api') && $request->get('api') == '1') {
                 $inputs = [];
                 foreach ($request->all() as $key => $value) {
+		    if ($key === 'api_key') {
+			continue;
+		    }
                     if ($key != 'api' && $key != 'token' && $key != 'page' && $key
                             != 'sort-by' && $key != 'order' && $key != 'records_per_page') {
                         $inputs[$key] = explode(',', $value); //
                     }
                 }
 
-                return $table = $this->checkRequestIsCorrect($table, $inputs);
+                return $this->userIsAgent($this->checkRequestIsCorrect($table, $inputs));
             } else {
                 $inputs = json_decode(htmlspecialchars_decode($request->get('options')));
                 // dd($inputs);
@@ -80,7 +83,8 @@ class FilterController extends Controller
             }
         }
 
-        return \Ttable::genreateTableJson($table);
+        // Quelle que soit la demande, un agent ne reçoit que les tickets qu'il peut voir.
+        return \Ttable::genreateTableJson($this->userIsAgent($table));
     }
 
     /**
@@ -421,16 +425,7 @@ class FilterController extends Controller
      */
     public function userIsAgent($table)
     {
-        if (Auth::user()->role == 'agent') {
-            $id = Auth::user()->id;
-            $dept[] = Auth::user()->primary_dpt;
-            $table = $table->where(function ($query) use ($dept) {
-                $query->whereIn('tickets.dept_id', $dept)
-                        ->orWhere('assigned_to', '=', Auth::user()->id);
-            });
-        }
-
-        return $table;
+        return \App\Services\VisibiliteTickets::restreindre($table);
     }
 
     /**
@@ -478,7 +473,7 @@ class FilterController extends Controller
         if (Auth::user()->role == 'admin') {
             return [true, $requested_dept];
         } else {
-            $agent_dept = [Auth::user()->primary_dpt];
+            $agent_dept = \App\Services\VisibiliteTickets::departements();
             if (count($requested_dept) > 0 && count($agent_dept) > 0) {
                 return [count(array_intersect($requested_dept, $agent_dept)) == count($requested_dept), $requested_dept];
             }

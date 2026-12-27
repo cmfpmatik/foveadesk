@@ -9,12 +9,12 @@ Breadcrumbs::register('dashboard', function ($breadcrumbs) {
 
 Breadcrumbs::register('notification.list', function ($breadcrumbs) {
     $breadcrumbs->parent('dashboard');
-    $breadcrumbs->push('All Notifications', route('notification.list'));
+    $breadcrumbs->push(__('All Notifications'), route('notification.list'));
 });
 
 Breadcrumbs::register('notification.settings', function ($breadcrumbs) {
     $breadcrumbs->parent('setting');
-    $breadcrumbs->push('Notifications Settings', route('notification.settings'));
+    $breadcrumbs->push(__('Notifications Settings'), route('notification.settings'));
 });
 
 Breadcrumbs::register('groups.index', function ($breadcrumbs) {
@@ -97,17 +97,17 @@ Breadcrumbs::register('banlist.edit', function ($breadcrumbs) {
 
 Breadcrumbs::register('template-sets.index', function ($breadcrumbs) {
     $breadcrumbs->parent('setting');
-    $breadcrumbs->push('All Template sets', route('template-sets.index'));
+    $breadcrumbs->push(__('All Template sets'), route('template-sets.index'));
 });
 Breadcrumbs::register('show.templates', function ($breadcrumbs) {
     $page = App\Model\Common\Template::whereId(1)->first();
     $breadcrumbs->parent('template-sets.index');
-    $breadcrumbs->push('All Templates', route('show.templates', $page->id));
+    $breadcrumbs->push(__('All Templates'), route('show.templates', $page->id));
 });
 Breadcrumbs::register('templates.edit', function ($breadcrumbs) {
     $page = App\Model\Common\Template::whereId(1)->first();
     $breadcrumbs->parent('show.templates');
-    $breadcrumbs->push('Edit Template', route('templates.edit', $page->id));
+    $breadcrumbs->push(__('Edit Template'), route('templates.edit', $page->id));
 });
 
 Breadcrumbs::register('getdiagno', function ($breadcrumbs) {
@@ -159,7 +159,7 @@ Breadcrumbs::register('forms.show', function ($breadcrumbs) {
 });
 Breadcrumbs::register('forms.add.child', function ($breadcrumbs) {
     $breadcrumbs->parent('forms.index');
-    $breadcrumbs->push('Add Child', url('forms/add-child/{forms}'));
+    $breadcrumbs->push(__('Add Child'), url('forms/add-child/{forms}'));
 });
 
 Breadcrumbs::register('get.job.scheder', function ($breadcrumbs) {
@@ -199,7 +199,7 @@ Breadcrumbs::register('security.index', function ($breadcrumbs) {
 // Templates > Upload Templates
 Breadcrumbs::register('security.create', function ($breadcrumbs) {
     $breadcrumbs->parent('security.index');
-    $breadcrumbs->push('Upload security', route('security.create'));
+    $breadcrumbs->push(__('Upload security'), route('security.create'));
 });
 // Templates > [Templates Name]
 Breadcrumbs::register('security.show', function ($breadcrumbs, $photo) {
@@ -209,7 +209,7 @@ Breadcrumbs::register('security.show', function ($breadcrumbs, $photo) {
 // Templates > [Templates Name] > Edit Templates
 Breadcrumbs::register('security.edit', function ($breadcrumbs, $photo) {
     $breadcrumbs->parent('security.show', $photo);
-    $breadcrumbs->push('Edit security', route('security.edit', $photo->id));
+    $breadcrumbs->push(__('Edit security'), route('security.edit', $photo->id));
 });
 
 Breadcrumbs::register('close-workflow.index', function ($breadcrumbs) {
@@ -224,12 +224,12 @@ Breadcrumbs::register('statuss.index', function ($breadcrumbs) {
 
 Breadcrumbs::register('statuss.create', function ($breadcrumbs) {
     $breadcrumbs->parent('setting');
-    $breadcrumbs->push('Create Status', route('statuss.create'));
+    $breadcrumbs->push(__('Create Status'), route('statuss.create'));
 });
 
 Breadcrumbs::register('status.edit', function ($breadcrumbs) {
     $breadcrumbs->parent('setting');
-    $breadcrumbs->push('Edit Status', url('status/edit/{id}'));
+    $breadcrumbs->push(__('Edit Status'), url('status/edit/{id}'));
 });
 
 Breadcrumbs::register('ratings.index', function ($breadcrumbs) {
@@ -239,13 +239,13 @@ Breadcrumbs::register('ratings.index', function ($breadcrumbs) {
 
 Breadcrumbs::register('rating.create', function ($breadcrumbs) {
     $breadcrumbs->parent('ratings.index');
-    $breadcrumbs->push('Create Ratings', route('rating.create'));
+    $breadcrumbs->push(__('Create Ratings'), route('rating.create'));
 });
 
 Breadcrumbs::register('rating.edit', function ($breadcrumbs) {
     $page = App\Model\helpdesk\Ratings\Rating::whereId(1)->first();
     $breadcrumbs->parent('ratings.index');
-    $breadcrumbs->push('Edit Ratings');
+    $breadcrumbs->push(__('Edit Ratings'));
 });
 
 Breadcrumbs::register('admin-profile', function ($breadcrumbs) {
@@ -327,7 +327,7 @@ Breadcrumbs::register('user.show', function ($breadcrumbs) {
 
 Breadcrumbs::register('user.export', function ($breadcrumbs) {
     $breadcrumbs->parent('user.index');
-    $breadcrumbs->push('Export', url('user-export'));
+    $breadcrumbs->push(__('Export'), url('user-export'));
 });
 
 Breadcrumbs::register('organizations.index', function ($breadcrumbs) {
@@ -434,28 +434,28 @@ Breadcrumbs::register('/', function ($breadcrumbs) {
     $breadcrumbs->push(Lang::get('lang.home'), route('/'));
 });
 Breadcrumbs::register('form', function ($breadcrumbs) {
-    $breadcrumbs->push('Create Ticket', route('form'));
+    $breadcrumbs->push(__('Create Ticket'), route('form'));
 });
 Breadcrumbs::register('check_ticket', function ($breadcrumbs, $id) {
     $page = \App\Model\helpdesk\Ticket\Tickets::whereId(1)->first();
     $breadcrumbs->parent('ticket2');
-    $breadcrumbs->push('Check Ticket');
+    $breadcrumbs->push(__('Check Ticket'));
 });
 Breadcrumbs::register('show.ticket', function ($breadcrumbs) {
     $breadcrumbs->push('Ticket', route('form'));
 });
 Breadcrumbs::register('client.profile', function ($breadcrumbs) {
-    $breadcrumbs->push('My Profile');
+    $breadcrumbs->push(__('My Profile'));
 });
 Breadcrumbs::register('ticket2', function ($breadcrumbs) {
-    $breadcrumbs->push('My Tickets', route('ticket2'));
+    $breadcrumbs->push(__('My Tickets'), route('ticket2'));
 });
 
 Breadcrumbs::register('client-verify-number', function ($breadcrumbs) {
-    $breadcrumbs->push('Profile', route('client-verify-number'));
+    $breadcrumbs->push(__('Profile'), route('client-verify-number'));
 });
 Breadcrumbs::register('post-client-verify-number', function ($breadcrumbs) {
-    $breadcrumbs->push('My Profile', route('post-client-verify-number'));
+    $breadcrumbs->push(__('My Profile'), route('post-client-verify-number'));
 });
 Breadcrumbs::register('error500', function ($breadcrumbs) {
     $breadcrumbs->push('500');
@@ -464,13 +464,13 @@ Breadcrumbs::register('error404', function ($breadcrumbs) {
     $breadcrumbs->push('404');
 });
 Breadcrumbs::register('errordb', function ($breadcrumbs) {
-    $breadcrumbs->push('Error establishing connection to database');
+    $breadcrumbs->push(__('Error establishing connection to database'));
 });
 Breadcrumbs::register('unauth', function ($breadcrumbs) {
-    $breadcrumbs->push('Unauthorized Access');
+    $breadcrumbs->push(__('Unauthorized Access'));
 });
 Breadcrumbs::register('board.offline', function ($breadcrumbs) {
-    $breadcrumbs->push('Board Offline');
+    $breadcrumbs->push(__('Board Offline'));
 });
 Breadcrumbs::register('category.index', function ($breadcrumbs) {
     $breadcrumbs->parent('dashboard');
@@ -531,25 +531,25 @@ Breadcrumbs::register('page.show', function ($breadcrumbs) {
     $breadcrumbs->push(Lang::get('lang.view'), url('page/{page}'));
 });
 Breadcrumbs::register('article-list', function ($breadcrumbs) {
-    $breadcrumbs->push('Article List', route('article-list'));
+    $breadcrumbs->push(__('Article List'), route('article-list'));
 });
 
 Breadcrumbs::register('search', function ($breadcrumbs) {
-    $breadcrumbs->push('Knowledge-base', route('home'));
-    $breadcrumbs->push('Search Result');
+    $breadcrumbs->push(__('Knowledge-base'), route('home'));
+    $breadcrumbs->push(__('Search Result'));
 });
 
 Breadcrumbs::register('show', function ($breadcrumbs) {
-    $breadcrumbs->push('Knowledge-base', route('home'));
-    $breadcrumbs->push('Article List', route('article-list'));
+    $breadcrumbs->push(__('Knowledge-base'), route('home'));
+    $breadcrumbs->push(__('Article List'), route('article-list'));
     $breadcrumbs->push('Article');
 });
 Breadcrumbs::register('category-list', function ($breadcrumbs) {
-    $breadcrumbs->push('Category List', route('category-list'));
+    $breadcrumbs->push(__('Category List'), route('category-list'));
 });
 Breadcrumbs::register('categorylist', function ($breadcrumbs) {
-    $breadcrumbs->push('Category List', route('category-list'));
-    $breadcrumbs->push('Category');
+    $breadcrumbs->push(__('Category List'), route('category-list'));
+    $breadcrumbs->push(__('Category'));
 });
 Breadcrumbs::register('contact', function ($breadcrumbs) {
     $breadcrumbs->parent('/');

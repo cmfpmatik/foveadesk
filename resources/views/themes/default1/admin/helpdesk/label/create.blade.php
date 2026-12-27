@@ -16,7 +16,7 @@ class="active"
 @stop
 <!-- header -->
 @section('PageHeader')
-<h1>Labels</h1>
+<h1>{{ __('Labels') }}</h1>
 @stop
 <!-- /header -->
 <!-- breadcrumbs -->
@@ -69,7 +69,7 @@ class="active"
       <link rel="stylesheet" href="{{asset('lb-faveo/plugins/colorpicker/bootstrap-colorpicker.min.css')}}">
     <div class="box-header">
         <div class="box-title">
-            New Label
+            {{ __('New Label') }}
         </div>
         {!! Form::open(['url'=>'labels','method'=>'post', 'id' => 'label-form']) !!}
     </div>

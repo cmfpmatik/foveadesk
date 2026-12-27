@@ -280,15 +280,15 @@ class="nav-item menu-open"
 	<div class="modal-dialog">
 		<div class="modal-content">
 			<div class="modal-header">
-                <h4 class="modal-title">Delete</h4>
+                <h4 class="modal-title">{{ __('Delete') }}</h4>
     			<button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
 			</div>
 			<div class="modal-body">
-				Are you sure you want to delete <b>{{$article->name}}</b> ?
+				{{ __('Are you sure you want to delete') }} <b>{{$article->name}}</b> ?
 			</div>
 			<div class="modal-footer justify-content-between">
-    			<button type="button" class="btn btn-default" data-dismiss="modal" id="dismis2">Close</button>
-    			<a href='{{url("article/delete/$article->slug")}}'><button class="btn btn-danger">Delete</button></a>
+    			<button type="button" class="btn btn-default" data-dismiss="modal" id="dismis2">{{ __('Close') }}</button>
+    			<a href='{{url("article/delete/$article->slug")}}'><button class="btn btn-danger">{{ __('Delete') }}</button></a>
 			</div>
 		</div><!-- /.modal-content -->
 	</div><!-- /.modal-dialog -->

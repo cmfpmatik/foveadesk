@@ -116,8 +116,7 @@ class="nav-item d-none d-sm-inline-block active"
 	  		if (Auth::user()->role == 'admin') {
 				$todaytickets = App\Model\helpdesk\Ticket\Tickets::where('status', '=', 1)->whereDate('tickets.duedate','=', \Carbon\Carbon::now()->format('Y-m-d'))->count();
 			}else {
-				$dept =  App\Model\helpdesk\Agent\Department::where('id', '=', Auth::user()->primary_dpt)->first();
-	 			$todaytickets = App\Model\helpdesk\Ticket\Tickets::where('status', '=', 1)->whereDate('tickets.duedate','=', \Carbon\Carbon::now()->format('Y-m-d'))->where('dept_id', '=', $dept->id)->count();
+	 			$todaytickets = \App\Services\VisibiliteTickets::tickets()->where('status', '=', 1)->whereDate('tickets.duedate','=', \Carbon\Carbon::now()->format('Y-m-d'))->count();
 				}
 	  	?>
 		<a href="{!! route('ticket.duetoday') !!}" class="text-dark" style="cursor: pointer;">
@@ -176,7 +175,9 @@ class="nav-item d-none d-sm-inline-block active"
 							$('#datepicker4').datetimepicker({
 								format: 'DD/MM/YYYY',
 								minDate: moment(timestring1).startOf('day'),
-								maxDate: moment(timestring2).startOf('day')
+								maxDate: moment(timestring2).startOf('day'),
+								useCurrent: false,
+								defaultDate: moment("{!! date('Y-m-d', strtotime('-1 month')) !!}").startOf('day')
 							});
 							//                $('#datepicker').datepicker()
 						});
@@ -195,7 +196,9 @@ class="nav-item d-none d-sm-inline-block active"
 							$('#datetimepicker3').datetimepicker({
 								format: 'DD/MM/YYYY',
 								minDate: moment(timestring1).startOf('day'),
-								maxDate: moment(timestring2).startOf('day')
+								maxDate: moment(timestring2).startOf('day'),
+								useCurrent: false,
+								defaultDate: moment("{!! date('Y-m-d') !!}").startOf('day')
 							});
 						});
 					</script>
@@ -304,7 +307,7 @@ class="nav-item d-none d-sm-inline-block active"
 									labels: labels,
 									datasets: [
 										{
-											label: "Open Tickets",
+											label: "{!! addslashes(__('Open Tickets')) !!}",
 											fillColor: "rgba(93, 189, 255, 0.05)",
 											strokeColor: "rgba(2, 69, 195, 0.9)",
 											pointColor: "rgba(2, 69, 195, 0.9)",
@@ -314,7 +317,7 @@ class="nav-item d-none d-sm-inline-block active"
 											data: open
 										}
 										, {
-											label: "Closed Tickets",
+											label: "{!! addslashes(__('Closed Tickets')) !!}",
 											fillColor: "rgba(255, 206, 96, 0.08)",
 											strokeColor: "rgba(221, 129, 0, 0.94)",
 											pointColor: "rgba(221, 129, 0, 0.94)",
@@ -325,7 +328,7 @@ class="nav-item d-none d-sm-inline-block active"
 
 										}
 										, {
-											label: "Reopened Tickets",
+											label: "{!! addslashes(__('Reopened Tickets')) !!}",
 											fillColor: "rgba(104, 255, 220, 0.06)",
 											strokeColor: "rgba(0, 149, 115, 0.94)",
 											pointColor: "rgba(0, 149, 115, 0.94)",
@@ -417,7 +420,7 @@ class="nav-item d-none d-sm-inline-block active"
 											labels: labels,
 											datasets: [
 												{
-													label: "Open Tickets",
+													label: "{!! addslashes(__('Open Tickets')) !!}",
 													fillColor: "rgba(93, 189, 255, 0.05)",
 													strokeColor: "rgba(2, 69, 195, 0.9)",
 													pointColor: "rgba(2, 69, 195, 0.9)",
@@ -427,7 +430,7 @@ class="nav-item d-none d-sm-inline-block active"
 													data: open
 												}
 												, {
-													label: "Closed Tickets",
+													label: "{!! addslashes(__('Closed Tickets')) !!}",
 													fillColor: "rgba(255, 206, 96, 0.08)",
 													strokeColor: "rgba(221, 129, 0, 0.94)",
 													pointColor: "rgba(221, 129, 0, 0.94)",
@@ -438,7 +441,7 @@ class="nav-item d-none d-sm-inline-block active"
 
 												}
 												, {
-													label: "Reopened Tickets",
+													label: "{!! addslashes(__('Reopened Tickets')) !!}",
 													fillColor: "rgba(104, 255, 220, 0.06)",
 													strokeColor: "rgba(0, 149, 115, 0.94)",
 													pointColor: "rgba(0, 149, 115, 0.94)",

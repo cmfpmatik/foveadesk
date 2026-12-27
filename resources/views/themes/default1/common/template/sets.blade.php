@@ -43,7 +43,7 @@ class="nav-link active"
     <div class="card-header">
         <h3 class="card-title">{!! Lang::get('lang.list_of_templates_sets') !!}</h3>
         <div class="card-tools">
-            <button class="btn btn-default btn-tool" data-toggle="modal" data-target="#create" title="Create" id="2create">
+            <button class="btn btn-default btn-tool" data-toggle="modal" data-target="#create" title="{{ __('Create') }}" id="2create">
                 <i class="fas fa-plus"> </i> {{Lang::get('lang.create')}}
             </button>
         </div>
@@ -71,9 +71,9 @@ class="nav-link active"
                     ?>
                     <td>
                         @if($ratName == $set->name)
-                        <a style='color:green'>Active</a>
+                        <a style='color:green'>{{ __('Active') }}</a>
                          @else()
-                          <a style='color:red'>Inactive</a>
+                          <a style='color:red'>{{ __('Inactive') }}</a>
                           @endif
 
                        
@@ -104,13 +104,13 @@ class="nav-link active"
                                     <div class="modal-body">
                                         <div class="form-group">
                                             <div class="form-control">
-                                                <label for="title">Name:</label><br>
+                                                <label for="title">{{ __('Name:') }}</label><br>
                                                 {!! Form::text('name',null,['class'=>'form-control'])!!}
                                             </div>
                                         </div>
                                     </div>
                                     <div class="modal-footer justify-content-between">
-                                        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                                        <button type="button" class="btn btn-default" data-dismiss="modal">{{ __('Close') }}</button>
                                         {!! Form::submit('Update Details',['class'=>'btn btn-primary'])!!}
                                     </div>
                                     {!! Form::close() !!}
@@ -137,7 +137,7 @@ class="nav-link active"
                                         <span>{{Lang::get('lang.are_you_sure_you_want_to_delete')}}</span>&nbsp;
                                     </div>
                                     <div class="modal-footer justify-content-between">
-                                        <button type="button" class="btn btn-default" data-dismiss="modal">Close</button>
+                                        <button type="button" class="btn btn-default" data-dismiss="modal">{{ __('Close') }}</button>
                                         {!! link_to_route('sets.delete',Lang::get('lang.delete'),[$set->id],['id'=>'delete','class'=>'btn btn-danger btn-sm']) !!}
                                     </div>
                                 </div> 

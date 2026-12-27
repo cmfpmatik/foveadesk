@@ -96,7 +96,7 @@ function deletePopUp($id, $url, $title = 'Delete', $class = 'btn btn-sm btn-dang
 {
     $button = '';
     if ($button_check == true) {
-        $button = '<a href="#delete" class="'.$class.'" data-toggle="modal" data-target="#delete'.$id.'">'.$btn_name.'</a>';
+        $button = '<a href="#delete" class="'.$class.'" data-toggle="modal" data-target="#delete'.$id.'">'.__($btn_name).'</a>';
     }
 
     return $button.'<div class="modal fade" id="delete'.$id.'">
@@ -104,18 +104,18 @@ function deletePopUp($id, $url, $title = 'Delete', $class = 'btn btn-sm btn-dang
                         <div class="modal-content">
                             <div class="modal-header">
                                 <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-                                <h4 class="modal-title">'.$title.'</h4>
+                                <h4 class="modal-title">'.__($title).'</h4>
                             </div>
                             <div class="modal-body">
                                 <div class="row">
                                 <div class="col-md-12">
-                                <p>Are you sure ?</p>
+                                <p>'.__('Are you sure ?').'</p>
                                 </div>
                                 </div>
                             </div>
                             <div class="modal-footer">
-                                <button type="button" id="close" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
-                                <a href="'.$url.'" class="btn btn-danger">Delete</a>
+                                <button type="button" id="close" class="btn btn-default pull-left" data-dismiss="modal">'.__('Close').'</button>
+                                <a href="'.$url.'" class="btn btn-danger">'.__('Delete').'</a>
                             </div>
                         </div>
                     </div>

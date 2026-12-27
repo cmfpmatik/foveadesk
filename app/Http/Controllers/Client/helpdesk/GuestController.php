@@ -326,7 +326,7 @@ class GuestController extends Controller
                 return \Redirect::route('form')->with('fails', Lang::get("lang.email_didn't_match_with_ticket_number"));
             } else {
                 $code = $ticket->id;
-                $code = \Crypt::encrypt($code);
+                $code = \App\Services\LienTicket::code($code);
 
                 $company = $this->company();
 
@@ -352,6 +352,21 @@ class GuestController extends Controller
      */
     public function get_ticket_email($id, CommonSettings $common_settings)
     {
+        $ticket = \App\Services\LienTicket::lire($id);
+        if (!$ticket || !Tickets::where('id', $ticket)->exists()) {
+            // trace volontairement partielle : ne jamais journaliser le lien complet
+            $origin = explode('?', (string) request()->headers->get('referer'))[0];
+            \Log::warning('Lien de suivi invalide', [
+                'compte'   => Auth::id(),
+                'longueur' => strlen($id),
+                'debut'    => substr($id, 0, 4),
+                'fin'      => substr($id, -4),
+                'origine'  => preg_replace('~(check_ticket|show-ticket|reset)/.*~', '$1/...', $origin),
+            ]);
+
+            return redirect('mytickets')->with('fails', Lang::get('lang.ticket_link_invalid'));
+        }
+        $id = \Crypt::encrypt($ticket);
         $common_setting = $common_settings->select('status')
                 ->where('option_name', '=', 'user_set_ticket_status')
                 ->first();
@@ -398,7 +413,7 @@ class GuestController extends Controller
                 return 1;
             }
         } else {
-            return 'Plugin has not been setup successfully.';
+            return __('Plugin has not been setup successfully.');
         }
     }
 
@@ -462,7 +477,7 @@ class GuestController extends Controller
             $user['username'] = $users->nickname;
             $user['avatar'] = $users->avatar;
 
-            return redirect('client-profile')->with('success', 'Additional informations fetched');
+            return redirect('client-profile')->with('success', __('Additional informations fetched'));
         } catch (Exception $ex) {
             dd($ex);
 
@@ -507,7 +522,7 @@ class GuestController extends Controller
         $useremail = \Auth::user()->email;
         $email = $this->checkArray('email', $user); //$user['email'];
         if ($email !== '' && $email !== $useremail) {
-            throw new Exception('Sorry! your current email and '.ucfirst($user['provider']).' email is different so system can not sync');
+            throw new Exception(__('Sorry! your current email and ').ucfirst($user['provider']).__(' email is different so system can not sync'));
         }
         $this->update($userid, $user);
     }

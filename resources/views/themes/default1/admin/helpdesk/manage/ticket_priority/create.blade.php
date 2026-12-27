@@ -39,7 +39,7 @@ class="nav-link active"
     <?php //dd($errors); ?>
     <div class="alert alert-danger alert-dismissable">
         <i class="fa fa-ban"></i>
-        <b>Alert!</b>
+        <b>{{ __('Alert!') }}</b>
         <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
         <br/>
         @if($errors->first('priority'))

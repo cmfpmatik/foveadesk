@@ -25,6 +25,6 @@ class CheckRoleAgent
             return $next($request);
         }
 
-        return redirect('/')->with('fails', 'You are not Authorised');
+        return redirect('/')->with('fails', __('You are not Authorised'));
     }
 }

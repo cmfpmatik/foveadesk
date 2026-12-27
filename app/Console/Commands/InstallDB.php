@@ -86,6 +86,6 @@ class InstallDB extends Command
         $system = $systems->first();
         $system->url = $url;
         $system->save();
-        $this->info('Thank you! Faveo has been installed successfully');
+        $this->info('Thank you! FoveaDesk has been installed successfully');
     }
 }

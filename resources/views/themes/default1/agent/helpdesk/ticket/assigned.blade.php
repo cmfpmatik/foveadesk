@@ -45,10 +45,9 @@ class="active"
 <?php
 $date_time_format = UTC::getDateTimeFormat();
 if (Auth::user()->role == 'agent') {
-    $dept = App\Model\helpdesk\Agent\Department::where('id', '=', Auth::user()->primary_dpt)->first();
-    $tickets = App\Model\helpdesk\Ticket\Tickets::where('status', '=', 1)->where('assigned_to', '>', 0)->where('dept_id', '=', $dept->id)->orderBy('id', 'DESC')->count();
+    $tickets = \App\Services\VisibiliteTickets::tickets()->where('status', '=', 1)->where(function ($q) { $q->where('assigned_to', '>', 0)->orWhere('team_id', '>', 0); })->orderBy('id', 'DESC')->count();
 } else {
-    $tickets = App\Model\helpdesk\Ticket\Tickets::where('status', '=', 1)->where('assigned_to', '>', 0)->orderBy('id', 'DESC')->count();
+    $tickets = App\Model\helpdesk\Ticket\Tickets::where('status', '=', 1)->where(function ($q) { $q->where('assigned_to', '>', 0)->orWhere('team_id', '>', 0); })->orderBy('id', 'DESC')->count();
 }
 ?>
 <!-- Main content -->
@@ -131,7 +130,7 @@ if (Auth::user()->role == 'agent') {
                             <div class="col-md-6">
                                 {!! Form::open(['id'=>'merge-form','method' => 'PATCH'] )!!}
                                 <label>{!! Lang::get('lang.title') !!}</label>
-                                <input type="text" name='title' class="form-control" value="" placeholder="Optional" />
+                                <input type="text" name='title' class="form-control" value="" placeholder="{{ __('Optional') }}" />
                             </div>
                             <div class="col-md-6">
                                 <label>{!! Lang::get('lang.select-pparent-ticket') !!}</label>
@@ -291,7 +290,7 @@ if (Auth::user()->role == 'agent') {
                 $('.yes').html("{{Lang::get('lang.ok')}}");
                 $('#myModalLabel').html("{{Lang::get('lang.alert')}}");
             } else {
-                $('.yes').html("Yes");
+                $('.yes').html("{!! addslashes(__('Yes')) !!}");
             }
             $('#custom-alert-body').html(msg);
             $("#myModal").css("display", "block");
@@ -458,7 +457,7 @@ if (Auth::user()->role == 'agent') {
                     if (response == 1)
                     {
                         location.reload();
-                        var message = "Success!";
+                        var message = "{!! addslashes(__('Success!')) !!}";
                             $("#alert11").show();
                             $('#message-success1').html(message);
                             setInterval(function(){$("#dismiss11").trigger("click"); }, 2000);

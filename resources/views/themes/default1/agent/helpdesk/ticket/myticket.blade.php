@@ -141,7 +141,7 @@ if (Auth::user()->role == 'agent') {
                             <div class="col-md-6">
                                 {!! Form::open(['id'=>'merge-form','method' => 'PATCH'] )!!}
                                 <label>{!! Lang::get('lang.title') !!}</label>
-                                <input type="text" name='title' class="form-control" value="" placeholder="Optional" />
+                                <input type="text" name='title' class="form-control" value="" placeholder="{{ __('Optional') }}" />
                             </div>
                             <div class="col-md-6">
                                 <label>{!! Lang::get('lang.select-pparent-ticket') !!}</label>
@@ -298,7 +298,7 @@ if (Auth::user()->role == 'agent') {
                 $('.yes').html("{{Lang::get('lang.ok')}}");
                 $('#myModalLabel').html("{{Lang::get('lang.alert')}}");
             } else {
-                $('.yes').html("Yes");
+                $('.yes').html("{!! addslashes(__('Yes')) !!}");
             }
             $('#custom-alert-body').html(msg);
             $("#myModal").modal("show");
@@ -467,7 +467,7 @@ if (Auth::user()->role == 'agent') {
                     if (response == 1)
                     {
                         location.reload();
-                        var message = "Success!";
+                        var message = "{!! addslashes(__('Success!')) !!}";
                             $("#alert11").show();
                             $('#message-success1').html(message);
                             setInterval(function(){$("#dismiss11").trigger("click"); }, 2000);

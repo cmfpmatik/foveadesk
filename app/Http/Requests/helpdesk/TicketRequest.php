@@ -33,7 +33,7 @@ class TicketRequest extends Request
         try {
             $size = $this->size();
             if ($size > 800 || $size == 0) {
-                throw new \Exception('File size exceeded', 422);
+                throw new \Exception(__('File size exceeded'), 422);
             }
         } catch (\Exception $ex) {
             dd($ex);

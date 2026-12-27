@@ -45,8 +45,7 @@ class="active"
 <?php
 $date_time_format = UTC::getDateTimeFormat();
 if (Auth::user()->role == 'agent') {
-    $dept = App\Model\helpdesk\Agent\Department::where('id', '=', Auth::user()->primary_dpt)->first();
-    $tickets = App\Model\helpdesk\Ticket\Tickets::where('status', '>', 1)->where('dept_id', '=', $dept->id)->where('status', '<', 4)->orderBy('id', 'DESC')->count();
+    $tickets = \App\Services\VisibiliteTickets::tickets()->where('status', '>', 1)->where('status', '<', 4)->orderBy('id', 'DESC')->count();
 } else {
     $tickets = App\Model\helpdesk\Ticket\Tickets::where('status', '>', 1)->where('status', '<', 4)->orderBy('id', 'DESC')->count();
 }
@@ -181,7 +180,7 @@ if (Auth::user()->role == 'agent') {
                 $('.yes').html("{{Lang::get('lang.ok')}}");
                 $('#myModalLabel').html("{{Lang::get('lang.alert')}}");
             } else {
-                $('.yes').html("Yes");
+                $('.yes').html("{!! addslashes(__('Yes')) !!}");
             }
             $('#custom-alert-body').html(msg);
             $("#myModal").css("display", "block");

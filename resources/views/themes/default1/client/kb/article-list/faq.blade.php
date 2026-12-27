@@ -3,9 +3,9 @@
 <div class="site-hero clearfix">
 
     <ol class="breadcrumb breadcrumb-custom">
-        <li class="text">You are here: </li>
-        <li>Home</li>
-        <li>Frequently Asked Questions</li>
+        <li class="text">{{ __('You are here:') }} </li>
+        <li>{{ __('Home') }}</li>
+        <li>{{ __('Frequently Asked Questions') }}</li>
 
     </ol>
 </div>

@@ -16,7 +16,7 @@ class="active"
 @stop
 <!-- header -->
 @section('PageHeader')
-<h1>Labels</h1>
+<h1>{{ __('Labels') }}</h1>
 @stop
 <!-- /header -->
 <!-- breadcrumbs -->
@@ -50,7 +50,7 @@ class="active"
 <div class="box">
     <div class="box-header">
         <div class="box-title">
-            Labels
+            {{ __('Labels') }}
 
 
         </div>

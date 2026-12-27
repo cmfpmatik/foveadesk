@@ -123,22 +123,22 @@ class="nav-link active"
                         if ($workflow->target == "A-0") {
                             echo "selected='selected'";
                         }
-                        ?> >Any</option>
+                        ?> >{{ __('Any') }}</option>
                         <option value="A-1" <?php
                         if ($workflow->target == "A-1") {
                             echo "selected='selected'";
                         }
-                        ?> >Web Forms</option>
+                        ?> >{{ __('Web Forms') }}</option>
                         <option value="A-4" <?php
                         if ($workflow->target == "A-4") {
                             echo "selected='selected'";
                         }
-                        ?> >API Calls</option>
+                        ?> >{{ __('API Calls') }}</option>
                         <option value="A-2" <?php
                         if ($workflow->target == "A-2") {
                             echo "selected='selected'";
                         }
-                        ?> >Emails</option>
+                        ?> >{{ __('Emails') }}</option>
 
                     </select>
                 </div>
@@ -428,7 +428,7 @@ class="nav-link active"
                                 <td style="text-align: center">
                                     <div class="tools"> 
                                         <span class="btnRemove" data-toggle="modal" data-target="#">
-                                            <a data-toggle="tooltip" data-placement="top" title="Delete" onclick="document.getElementById('seconddata{!! $i !!}').innerHTML = ''">
+                                            <a data-toggle="tooltip" data-placement="top" title="{{ __('Delete') }}" onclick="document.getElementById('seconddata{!! $i !!}').innerHTML = ''">
                                                 <i class="fas fa-trash text-red"></i>
                                             </a>
                                         </span> 
@@ -448,7 +448,7 @@ class="nav-link active"
 
             <div>
                 <label>{!! Lang::get('lang.internal_notes') !!}</label>
-                <textarea name="internal_note" class="textarea" placeholder="Please Enter an internal note for your team!" style="width: 100%; height: 200px; font-size: 14px; line-height: 18px; border: 1px solid #dddddd; padding: 10px;"></textarea>       
+                <textarea name="internal_note" class="textarea" placeholder="{{ __('Please Enter an internal note for your team!') }}" style="width: 100%; height: 200px; font-size: 14px; line-height: 18px; border: 1px solid #dddddd; padding: 10px;"></textarea>       
             </div>
         </div>
 
@@ -531,7 +531,7 @@ class="nav-link active"
             '<select class="form-control" name="rule[' + n + '][a]" required>' +
             '<option>-- {!! Lang::get("lang.select_one") !!} --</option>' +
             '<option value="email">{!! Lang::get("lang.email") !!}</option>' +
-            '<option value="email_name">{!! Lang::get("lang.email_name") !!}</option>' +
+            '<option value="email_name">{{ Lang::get("lang.email_name") }}</option>' +
             '<option value="subject">{!! Lang::get("lang.subject") !!}</option>' +
             '<option value="message">{!! Lang::get("lang.message") !!}/{!! Lang::get("lang.body") !!}</option>' +
             '</select>' +
@@ -540,7 +540,7 @@ class="nav-link active"
             '<select class="form-control" name="rule[' + n + '][b]" required>' +
             '<option value="">-- {!! Lang::get("lang.select_one") !!} --</option>' +
             '<option value="equal">{!! Lang::get("lang.equal_to") !!}</option>' +
-            '<option value="not_equal">{!! Lang::get("lang.not_equal_to") !!}</option>' +
+            '<option value="not_equal">{{ Lang::get("lang.not_equal_to") }}</option>' +
             '<option value="contains">{!! Lang::get("lang.contains") !!}</option>' +
             '<option value="dn_contain">{!! Lang::get("lang.does_not_contain") !!}</option>' +
             '<option value="starts">{!! Lang::get("lang.starts_with") !!}</option>' +

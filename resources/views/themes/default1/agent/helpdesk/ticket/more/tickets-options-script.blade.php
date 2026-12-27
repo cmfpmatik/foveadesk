@@ -150,7 +150,7 @@ var filterClick = 0;
                         c_status = "Delete forever";
                     }
 
-                    $('.yes').html("Yes");
+                    $('.yes').html("{!! addslashes(__('Yes')) !!}");
                 }
                 $('#custom-alert-body').html(msg);
                 $("#myModal").css("display", "block");

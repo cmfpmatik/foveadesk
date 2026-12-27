@@ -1,0 +1,15 @@
+<?php
+
+return [
+
+    // Adresse prévenue quand un e-mail reçu n'a pas pu être enregistré. Vide : aucune alerte.
+    'mail_alertes' => env('FOVEADESK_ALERT_EMAIL', ''),
+
+    // Numéro du département des alertes de supervision (tickets ouverts par l'API).
+    // Le client y reçoit un court message, le diagnostic passe en note interne. Vide : fonction désactivée.
+    'departement_alertes' => env('FOVEADESK_ALERT_DEPARTMENT'),
+
+    // Logo joint aux e-mails, dans le dossier public. Les modèles l'appellent par son adresse complète.
+    'logo_mail' => env('FOVEADESK_MAIL_LOGO', 'lb-faveo/media/images/logo-mail.png'),
+
+];

@@ -32,7 +32,7 @@ $i = 0;
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
-<title>SmoothDeal</title>
+<title>{{ \App\Model\helpdesk\Settings\Company::value('company_name') }}</title>
 </head>
 
 <body style="background-color: #666">
@@ -49,10 +49,10 @@ $i = 0;
         </p>
         <!-- Main Text -->
         <p style="padding: 0px 30px 20px 50px; margin: 0; font-size: 16px; color: #333; font-weight: normal; font-family: Arial, Helvetica, sans-serif; line-height: 22px; text-align: center;">
-            <strong> Daily Report</strong>
+            <strong> Rapport quotidien du département</strong>
         </p>
         <p style="padding: 0px 30px 20px 50px; margin: 0; font-size: 12px; color: #333; font-weight: normal; font-family: Arial, Helvetica, sans-serif; line-height: 22px;">
-            <strong>Hi {!! $name !!},</strong> <br> Below mentioned is daily report for {!! $company !!}.
+            <strong>Bonjour {!! $name !!},</strong> <br> Voici le rapport quotidien de {!! $company !!}.
         </p>
     <!-- End Main Text (introduction) -->
     </td>
@@ -67,7 +67,7 @@ $i = 0;
     
         <!-- Quick overview table title -->
         <p style="padding: 25px 0px 20px 0px; margin: 0; font-size: 18px; color: #333; font-weight: bold; font-family: Arial, Helvetica, sans-serif; text-align: center;">
-            Overview
+            Vue d'ensemble
         </p>
   
             <!-- Overview Table -->
@@ -79,20 +79,20 @@ $i = 0;
                 </tr>
                 
                 <tr>
-                <td align="center"><strong>New tickets</strong></td>
+                <td align="center"><strong>Nouveaux tickets</strong></td>
                     <td align="center"><strong>{!! $created !!}</strong></td>
                 </tr>
               <tr>
-                <td align="center" bgcolor="#EBEBEB"><strong>Closed tickets</strong></td>
+                <td align="center" bgcolor="#EBEBEB"><strong>Tickets fermés</strong></td>
                   <td align="center" bgcolor="#EBEBEB"><strong>{!! $closed !!}</strong></td>
               </tr>
           
                 <tr>
-                <td align="center"><strong>Inprogress tickets</strong></td>
+                <td align="center"><strong>Tickets en cours</strong></td>
                     <td align="center"><strong>{!! $inprogress !!}</strong></td>
                 </tr>
               <tr>
-                <td align="center" bgcolor="#EBEBEB"><strong>Overdue tickets</strong></td>
+                <td align="center" bgcolor="#EBEBEB"><strong>Tickets en retard</strong></td>
                   <td align="center" bgcolor="#EBEBEB"><strong>{!! $i !!}</strong></td>
               </tr>
                 
@@ -105,16 +105,16 @@ $i = 0;
         <tr>
             <td style="padding: " colspan="2" bgcolor="#FFFFFF">
                 <p style="padding: 0px 30px 20px 50px; margin: 0; font-size: 11px; color: #333; font-weight: normal; font-family: Arial, Helvetica, sans-serif; line-height: 22px;">
-                    We should all work hard to guarantee that all tickets are being addressed in a timely manner.
+                    Veillons tous à ce que chaque ticket soit traité dans les meilleurs délais.
                 </p>
                 
                 <p style="padding: 15px 30px 20px 50px; margin: 0; font-size: 16px; color: #333; font-weight: bold; font-family: Arial, Helvetica, sans-serif; text-align: left;">
-                    Thank You,<br/> Kind Regards,<br/>{!! $company !!}
+                    Merci,<br/> Cordialement,<br/>{!! $company !!}
                 </p>
                 
                 <!-- Main Text -->
                 <p style="padding: 0px 30px 20px 50px; margin: 0; font-size: 16px; color: #333; font-weight: normal; font-family: Arial, Helvetica, sans-serif; line-height: 22px; text-align: center; color: #3AB4FF;">
-                    <strong>Powered by <a href="http://www.faveohelpdesk.com" target="_blank">Faveo</a></strong>
+                    <strong>Basé sur <a href="http://www.faveohelpdesk.com" target="_blank">Faveo</a></strong>
                 </p>
              
             </td>

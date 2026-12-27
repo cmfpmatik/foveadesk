@@ -72,7 +72,7 @@ class="nav-link active"
                     <td>{!! $queue->getAction() !!}</td>
                 </tr>
                 @empty 
-                <tr><td>No Records</td></tr>
+                <tr><td>{{ __('No Records') }}</td></tr>
                 @endforelse
             </tbody>
         </table> 

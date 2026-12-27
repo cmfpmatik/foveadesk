@@ -7,6 +7,12 @@
         <i class="fas fa-chart-area"></i> <p>{!! Lang::get('lang.help_topic') !!}</p>
     </a>
 </li>
+<li class="nav-item">
+    <a href="{{ route('report.agents') }}" class="nav-link"><i class="fas fa-user-clock"></i> <p>Statistiques par agent</p></a>
+</li>
+<li class="nav-item">
+    <a href="{{ route('report.departements') }}" class="nav-link"><i class="fas fa-building"></i> <p>Statistiques par département</p></a>
+</li>
 @stop 
 
 @section('Report')
@@ -76,24 +82,18 @@ class="active"
                         {!! Form::text('start_date',null,['class'=>'form-control','id'=>'datepicker4'])!!}
                     </div>
                     <?php
-                    $start_date = App\Model\helpdesk\Ticket\Tickets::where('id', '=', '1')->first();
-                    if ($start_date != null) {
-                        $created_date = $start_date->created_at;
-                        $created_date = explode(' ', $created_date);
-                        $created_date = $created_date[0];
-                        $start_date = date("m/d/Y", strtotime($created_date . ' -1 months'));
-                    } else {
-                        $start_date = date("m/d/Y", strtotime(date("m/d/Y") . ' -1 months'));
-                    }
+                    $start_date = date("m/d/Y", strtotime(date("m/d/Y") . ' -3 years'));
                     ?>
                     <script type="text/javascript">
                         $(function() {
-                            var timestring1 = "{!! $start_date !!}";
+                            var timestring1 = "{!! date('m/d/Y', strtotime('-3 years')) !!}";
                             var timestring2 = "{!! date('m/d/Y') !!}";
                             $('#datepicker4').datetimepicker({
                                 format: 'DD/MM/YYYY',
                                 minDate: moment(timestring1).startOf('day'),
-                                maxDate: moment(timestring2).startOf('day')
+                                maxDate: moment(timestring2).startOf('day'),
+                                useCurrent: false,
+                                defaultDate: moment("{!! date('Y-m-d', strtotime('-1 month')) !!}").startOf('day')
                             });
                         });
                     </script>
@@ -104,12 +104,14 @@ class="active"
                     </div>
                     <script type="text/javascript">
                         $(function() {
-                            var timestring1 = "{!! $start_date !!}";
+                            var timestring1 = "{!! date('m/d/Y', strtotime('-3 years')) !!}";
                             var timestring2 = "{!! date('m/d/Y') !!}";
                             $('#datetimepicker3').datetimepicker({
                                 format: 'DD/MM/YYYY',
                                 minDate: moment(timestring1).startOf('day'),
-                                maxDate: moment(timestring2).startOf('day')
+                                maxDate: moment(timestring2).startOf('day'),
+                                useCurrent: false,
+                                defaultDate: moment("{!! date('Y-m-d') !!}").startOf('day')
                             });
                         });
                     </script>
@@ -152,6 +154,8 @@ class="active"
                                 <button type="button" class="btn btn-default" id="click_day">{{trans('lang.day')}}</button>
                                 <button type="button" class="btn btn-default" id="click_week">{{trans('lang.week')}}</button>
                                 <button type="button" class="btn btn-default" id="click_month">{{trans('lang.month')}}</button>
+                                <button type="button" class="btn btn-default" id="click_year">{{trans('lang.year')}}</button>
+                                <button type="button" class="btn btn-default" id="click_3years">3 Ans</button>
                             </div>
                         </div>
                     </div>
@@ -302,7 +306,7 @@ class="active"
                                     labels: labels,
                                     datasets: [
                                         {
-                                            label: "Open Tickets",
+                                            label: "{!! addslashes(__('Open Tickets')) !!}",
                                             fillColor: "rgba(93, 189, 255, 0.05)",
                                             strokeColor: "rgba(2, 69, 195, 0.9)",
                                             pointColor: "rgba(2, 69, 195, 0.9)",
@@ -311,7 +315,7 @@ class="active"
                                             pointHighlightStroke: "rgba(220,220,220,1)",
                                             data: open
                                         }, {
-                                            label: "Closed Tickets",
+                                            label: "{!! addslashes(__('Closed Tickets')) !!}",
                                             fillColor: "rgba(255, 206, 96, 0.08)",
                                             strokeColor: "rgba(221, 129, 0, 0.94)",
                                             pointColor: "rgba(221, 129, 0, 0.94)",
@@ -321,7 +325,7 @@ class="active"
                                             data: closed
 
                                         }, {
-                                            label: "Reopened Tickets",
+                                            label: "{!! addslashes(__('Reopened Tickets')) !!}",
                                             fillColor: "rgba(104, 255, 220, 0.06)",
                                             strokeColor: "rgba(0, 149, 115, 0.94)",
                                             pointColor: "rgba(0, 149, 115, 0.94)",
@@ -380,6 +384,10 @@ class="active"
                                 $('#click_week').addClass('btn-default');
                                 $('#click_month').removeClass('btn-primary');
                                 $('#click_month').addClass('btn-default');
+                                $('#click_year').removeClass('btn-primary');
+                                $('#click_year').addClass('btn-default');
+                                $('#click_3years').removeClass('btn-primary');
+                                $('#click_3years').addClass('btn-default');
                                 $('#click_day').removeClass('btn-default');
                                 $('#click_day').addClass('btn-primary');
                                 $("#duration").val("day");
@@ -393,6 +401,10 @@ class="active"
                                 $('#click_day').addClass('btn-default');
                                 $('#click_month').removeClass('btn-primary');
                                 $('#click_month').addClass('btn-default');
+                                $('#click_year').removeClass('btn-primary');
+                                $('#click_year').addClass('btn-default');
+                                $('#click_3years').removeClass('btn-primary');
+                                $('#click_3years').addClass('btn-default');
                                 $('#click_week').removeClass('btn-default');
                                 $('#click_week').addClass('btn-primary');
                                 $("#duration").val("week");
@@ -406,9 +418,47 @@ class="active"
                                 $('#click_week').addClass('btn-default');
                                 $('#click_day').removeClass('btn-primary');
                                 $('#click_day').addClass('btn-default');
+                                $('#click_year').removeClass('btn-primary');
+                                $('#click_year').addClass('btn-default');
+                                $('#click_3years').removeClass('btn-primary');
+                                $('#click_3years').addClass('btn-default');
                                 $('#click_month').removeClass('btn-default');
                                 $('#click_month').addClass('btn-primary');
                                 $("#duration").val("month");
+                                document.getElementById("open").checked = false;
+                                document.getElementById("closed").checked = false;
+                                document.getElementById("reopened").checked = false;
+                                $('#foo').submit();
+                            });
+                            $('#click_year').click(function() {
+                                $('#click_week').removeClass('btn-primary');
+                                $('#click_week').addClass('btn-default');
+                                $('#click_day').removeClass('btn-primary');
+                                $('#click_day').addClass('btn-default');
+                                $('#click_month').removeClass('btn-primary');
+                                $('#click_month').addClass('btn-default');
+                                $('#click_3years').removeClass('btn-primary');
+                                $('#click_3years').addClass('btn-default');
+                                $('#click_year').removeClass('btn-default');
+                                $('#click_year').addClass('btn-primary');
+                                $("#duration").val("year");
+                                document.getElementById("open").checked = false;
+                                document.getElementById("closed").checked = false;
+                                document.getElementById("reopened").checked = false;
+                                $('#foo').submit();
+                            });
+                            $('#click_3years').click(function() {
+                                $('#click_week').removeClass('btn-primary');
+                                $('#click_week').addClass('btn-default');
+                                $('#click_day').removeClass('btn-primary');
+                                $('#click_day').addClass('btn-default');
+                                $('#click_month').removeClass('btn-primary');
+                                $('#click_month').addClass('btn-default');
+                                $('#click_year').removeClass('btn-primary');
+                                $('#click_year').addClass('btn-default');
+                                $('#click_3years').removeClass('btn-default');
+                                $('#click_3years').addClass('btn-primary');
+                                $("#duration").val("3years");
                                 document.getElementById("open").checked = false;
                                 document.getElementById("closed").checked = false;
                                 document.getElementById("reopened").checked = false;
@@ -421,6 +471,10 @@ class="active"
                                 $('#click_day').addClass('btn-default');
                                 $('#click_month').removeClass('btn-primary');
                                 $('#click_month').addClass('btn-default');
+                                $('#click_year').removeClass('btn-primary');
+                                $('#click_year').addClass('btn-default');
+                                $('#click_3years').removeClass('btn-primary');
+                                $('#click_3years').addClass('btn-default');
                                 $("#duration").val('');
                             });
 
@@ -538,7 +592,7 @@ class="active"
                                             labels: labels,
                                             datasets: [
                                                 {
-                                                    label: "Open Tickets",
+                                                    label: "{!! addslashes(__('Open Tickets')) !!}",
                                                     fillColor: "rgba(93, 189, 255, 0.05)",
                                                     strokeColor: "rgba(2, 69, 195, 0.9)",
                                                     pointColor: "rgba(2, 69, 195, 0.9)",
@@ -548,7 +602,7 @@ class="active"
                                                     data: open
                                                 }
                                                 , {
-                                                    label: "Closed Tickets",
+                                                    label: "{!! addslashes(__('Closed Tickets')) !!}",
                                                     fillColor: "rgba(255, 206, 96, 0.08)",
                                                     strokeColor: "rgba(221, 129, 0, 0.94)",
                                                     pointColor: "rgba(221, 129, 0, 0.94)",
@@ -558,7 +612,7 @@ class="active"
                                                     data: closed
                                                 }
                                                 , {
-                                                    label: "Reopened Tickets",
+                                                    label: "{!! addslashes(__('Reopened Tickets')) !!}",
                                                     fillColor: "rgba(104, 255, 220, 0.06)",
                                                     strokeColor: "rgba(0, 149, 115, 0.94)",
                                                     pointColor: "rgba(0, 149, 115, 0.94)",

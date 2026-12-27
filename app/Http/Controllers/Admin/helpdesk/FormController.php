@@ -109,7 +109,7 @@ class FormController extends Controller
                 return view('themes.default1.admin.helpdesk.manage.form.preview', compact('form', 'fields'));
             }
 
-            throw new Exception("Sorry we can't find your request");
+            throw new Exception(__('Sorry we can\'t find your request'));
         } catch (Exception $ex) {
             return redirect()->back()->with('fails', $ex->getMessage());
         }
@@ -201,7 +201,7 @@ class FormController extends Controller
                 return view('themes.default1.admin.helpdesk.manage.form.edit', compact('form', 'fields', 'select_forms'));
             }
 
-            throw new Exception("Sorry we can't find your request");
+            throw new Exception(__('Sorry we can\'t find your request'));
         } catch (Exception $ex) {
             return redirect()->back()->with('fails', $ex->getMessage());
         }
@@ -221,7 +221,7 @@ class FormController extends Controller
                 return view('themes.default1.admin.helpdesk.manage.form.add-child', compact('form', 'fields', 'select_forms'));
             }
 
-            throw new Exception("Sorry we can't find your request");
+            throw new Exception(__('Sorry we can\'t find your request'));
         } catch (Exception $ex) {
             return redirect()->back()->with('fails', $ex->getMessage());
         }
@@ -243,7 +243,7 @@ class FormController extends Controller
             $form = new Forms();
             $forms = $form->find($id);
             if (!$forms) {
-                throw new Exception('Sorry we can not find your request');
+                throw new Exception(__('Sorry we can not find your request'));
             }
             $forms->formname = Input::get('formname');
             $forms->save();

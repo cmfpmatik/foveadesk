@@ -141,7 +141,7 @@ $category_id = $all->pluck('category_id')->toArray();
                                 <div STYLE="margin-left:5%"><strong>{{trans('lang.hello')}}</strong></div>
                             <p class="banner-title ellipsize_first_name h4" STYLE="margin-left: 5%">{{Auth::user()->first_name." ".Auth::user()->last_name}}</p>
                             <div class="banner-content" id="dropdown_content">
-                                <p data-v-43e70d45="">If you are not? </p>
+                                <p data-v-43e70d45="">{{ __('If you are not?') }} </p>
                                 <a href="{{url('auth/logout')}}" class="btn btn-custom btn-sm text-white profile_btn" STYLE="width: 50%;height: 200%;margin-left: 7%; background-color: #009aba; hov: #00c0ef; color: #fff">{!! Lang::get('lang.log_out') !!}</a>
 
                             </div>
@@ -183,15 +183,15 @@ $category_id = $all->pluck('category_id')->toArray();
                                 success: function(response) {
                                     // Handle the success response
                                     if (response.success) {
-                                        alert("Comment posted successfully!");
+                                        alert("{!! addslashes(__('Comment posted successfully!')) !!}");
                                         // You can redirect the user to a specific page or perform any other necessary action here
                                     } else {
-                                        alert("An error occurred while processing your request. Please try again.");
+                                        alert("{!! addslashes(__('An error occurred while processing your request. Please try again.')) !!}");
                                     }
                                 },
                                 error: function(xhr, status, error) {
                                     // Handle the error response
-                                    alert("An error occurred while processing your request. Please try again.");
+                                    alert("{!! addslashes(__('An error occurred while processing your request. Please try again.')) !!}");
                                 }
                             });
                         }
@@ -277,7 +277,7 @@ $category_id = $all->pluck('category_id')->toArray();
                                 // Check if the name field is empty
                                 if (name === "") {
                                     $("#comment-name").parent().addClass("has-error");
-                                    $("#comment-name").after('<span class="help-block">The name field is required.</span>');
+                                    $("#comment-name").after('<span class="help-block">{!! addslashes(__('The name field is required.')) !!}</span>');
 
                                     hasErrors = true;
                                 }
@@ -285,7 +285,7 @@ $category_id = $all->pluck('category_id')->toArray();
                                 // Check if the email field is empty or invalid
                                 if (email === "") {
                                     $("#comment-email").parent().addClass("has-error");
-                                    $("#comment-email").after('<span class="help-block">The email field is required.</span>');
+                                    $("#comment-email").after('<span class="help-block">{!! addslashes(__('The email field is required.')) !!}</span>');
 
                                     hasErrors = true;
                                 }
@@ -293,7 +293,7 @@ $category_id = $all->pluck('category_id')->toArray();
                                 // Check if the comment field is empty
                                 if (comment === "") {
                                     $("#comment-comment").parent().addClass("has-error");
-                                    $("#comment-comment").after('<span class="help-block">The comment field is required.</span>');
+                                    $("#comment-comment").after('<span class="help-block">{!! addslashes(__('The comment field is required.')) !!}</span>');
                                     hasErrors = true;
                                 }
 

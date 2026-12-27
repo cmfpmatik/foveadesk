@@ -130,10 +130,6 @@ class="active"
                         <div class="col-md-1 form-group {{ Session::has('country_code_error') ? 'has-error' : '' }}">
                             <div class="form-group {{ $errors->has('code') ? 'has-error' : '' }}">
                             {!! Form::label('code',Lang::get('lang.country-code')) !!}
-                            @if ($email_mandatory->status == 0 || $settings->status == 1)
-                                 <span class="text-red"> *</span>
-                            @endif
-
                             {!! Form::text('code',null,['class' => 'form-control', 'id' => 'country_code', 'placeholder' => $phonecode, 'title' => Lang::get('lang.enter-country-phone-code')]) !!}
                             </div>
                         </div>
@@ -141,9 +137,6 @@ class="active"
                             <!-- phone -->
                             <div class="form-group {{ $errors->has('mobile') ? 'has-error' : '' }}">
                                 <label>{!! Lang::get('lang.mobile_number') !!}:</label>
-                                @if ($email_mandatory->status == 0 || $settings->status == 1)
-                                 <span class="text-red"> *</span>
-                                @endif
                                 {!! Form::input('number','mobile',null,['class' => 'form-control', 'id' => 'mobile']) !!}
                             </div>
                         </div>
@@ -209,7 +202,7 @@ class="active"
                             <div class="form-group">
                                 <label>{!! Lang::get('lang.assign_to') !!}:</label>
                                 <?php $agents = App\User::where('role', '!=', 'user')->where('active', '=', 1)->get(); ?>
-                                {!! Form::select('assignto', [''=>'Select an Agent','Agents'=>$agents->pluck('first_name','id')->toArray()],null,['class' => 'form-control select']) !!}
+                                {!! Form::select('assignto', ['' => 'Choisir un agent ou une équipe', 'Agents' => $agents->pluck('first_name', 'id')->toArray(), 'Équipes' => App\Model\helpdesk\Agent\Teams::where('status', '=', 1)->orderBy('name')->get()->mapWithKeys(function ($equipe) { return ['team_'.$equipe->id => $equipe->name]; })->toArray()],null,['class' => 'form-control select']) !!}
                             </div>
                         </div>
                         <div id="response" class="col-md-6 form-group"></div>
@@ -254,6 +247,21 @@ class="active"
                             </div>
                         </div>
                     </div>
+                    
+                    <!-- Amélioration IA pour le détail -->
+                    <div class="form-group">
+                        <div class="row">
+                            <div class="col-md-1">
+                                <label>Prompt détail :</label>
+                            </div>
+                            <div class="col-md-9">
+                                <textarea class="form-control" id="detail-prompt" rows="2" placeholder="Instructions pour améliorer le détail...">{{ \App\Services\AssistantIa::lire('consigne_detail') }}</textarea>
+                            </div>
+                            <div class="col-md-2">
+                                <button id="improve-detail-btn" type="button" class="btn btn-info"><i class="fas fa-robot"></i> Améliorer détail</button>
+                            </div>
+                        </div>
+                    </div>
                     <div class="form-group">
                         <!-- priority -->
                         <div class="row">
@@ -275,7 +283,16 @@ class="active"
     <div class="card-footer">
         <div class="row">
             <div class="col-md-3">
-                <input type="submit" value="{!! Lang::get('lang.create_ticket') !!}" class="btn btn-primary" onclick="this.disabled=true;this.value='Sending, please wait...';this.form.submit();">
+                <input type="submit" value="{!! Lang::get('lang.create_ticket') !!}" class="btn btn-primary" onclick="this.disabled=true;this.value='Envoi en cours…';this.form.submit();">
+            </div>
+            <div class="col-md-6">
+                <div class="form-group">
+                    <div class="form-check">
+                        <input type="checkbox" name="do_not_send" id="ne-pas-prevenir" value="1" class="form-check-input" autocomplete="off" @if(old('do_not_send') == '1') checked @endif>
+                        <label class="form-check-label" for="ne-pas-prevenir"><strong>Ne pas prévenir le client par e-mail de l'ouverture de ce ticket</strong></label>
+                        <small class="form-text text-muted">Si vous cochez, le ticket est créé normalement, mais le client ne reçoit ni la confirmation d'ouverture ni, s'il est nouveau, ses identifiants de connexion. L'agent affecté est prévenu comme d'habitude.</small>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -378,6 +395,110 @@ class="active"
             $('#datemask').val('');
             $('.clear-input').hide();
 
+        });
+    });
+    
+    // JavaScript pour l'amélioration IA des champs
+    $(document).ready(function() {
+        // Amélioration du détail
+        $("#improve-detail-btn").on('click', function() {
+            var detailContent = "";
+            
+            // Essayer de récupérer le contenu selon le type d'éditeur
+            try {
+                if (typeof CKEDITOR !== 'undefined' && CKEDITOR.instances.body) {
+                    detailContent = CKEDITOR.instances.body.getData();
+                } else if (typeof tinyMCE !== 'undefined' && tinyMCE.get('body')) {
+                    detailContent = tinyMCE.get('body').getContent();
+                } else {
+                    detailContent = $('#body').val();
+                }
+            } catch (e) {
+                detailContent = $('#body').val();
+            }
+            
+            if (!detailContent.trim()) {
+                alert("Veuillez entrer un détail à améliorer");
+                return;
+            }
+            
+            var detailPrompt = $('#detail-prompt').val();
+            if (!detailPrompt.trim()) {
+                alert("Veuillez entrer un prompt pour le détail");
+                return;
+            }
+            
+            $(this).html('<i class="fas fa-spinner fa-spin"></i> Amélioration...');
+            $(this).prop('disabled', true);
+            
+            $.ajax({
+                url: "{{ route('ia.ameliorer') }}",
+                type: 'POST',
+                dataType: 'json',
+                data: {
+                    _token: '{{ csrf_token() }}',
+                    type: 'detail',
+                    consigne: detailPrompt,
+                    texte: detailContent
+                },
+                success: function(response) {
+                    var improvedDetail = response.texte;
+                    
+                    // Créer une modal pour afficher le résultat
+                    var modalHtml = `
+                        <div class="modal fade" id="detailImprovementModal" tabindex="-1" role="dialog">
+                            <div class="modal-dialog modal-lg" role="document">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h4 class="modal-title">Détail amélioré par l'IA</h4>
+                                        <button type="button" class="close" data-dismiss="modal">&times;</button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <h5>Détail amélioré:</h5>
+                                        <div class="alert alert-info">
+                                            ${improvedDetail}
+                                        </div>
+                                        <div class="form-check mt-3">
+                                            <input class="form-check-input" type="checkbox" id="useImprovedDetail" checked>
+                                            <label class="form-check-label" for="useImprovedDetail">
+                                                Utiliser ce détail amélioré
+                                            </label>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-default" data-dismiss="modal">Annuler</button>
+                                        <button type="button" class="btn btn-primary" id="applyDetailChanges">Appliquer</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>`;
+                    
+                    $("#detailImprovementModal").remove();
+                    $('body').append(modalHtml);
+                    $("#detailImprovementModal").modal('show');
+                    
+                    // Utiliser la délégation d'événements pour s'assurer que le clic fonctionne
+                    $(document).off('click', '#applyDetailChanges').on('click', '#applyDetailChanges', function() {
+                        if ($("#useImprovedDetail").is(':checked')) {
+                            // Appliquer le texte
+                            $('#body').val(improvedDetail);
+                            
+                            // Rafraîchir la page pour s'assurer que le changement est visible
+                            location.reload();
+                        } else {
+                            $("#detailImprovementModal").modal('hide');
+                        }
+                    });
+                    
+                    $("#improve-detail-btn").html('<i class="fas fa-robot"></i> Améliorer détail');
+                    $("#improve-detail-btn").prop('disabled', false);
+                },
+                error: function(xhr, status, error) {
+                    alert((xhr.responseJSON && xhr.responseJSON.erreur) || "Une erreur s'est produite lors de l'amélioration du détail. Veuillez réessayer.");
+                    $("#improve-detail-btn").html('<i class="fas fa-robot"></i> Améliorer détail');
+                    $("#improve-detail-btn").prop('disabled', false);
+                }
+            });
         });
     });
 </script>

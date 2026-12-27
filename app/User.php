@@ -38,6 +38,18 @@ class User extends Model implements AuthenticatableContract, CanResetPasswordCon
      */
     protected $hidden = ['password', 'remember_token'];
 
+    /**
+     * Bannir un compte annule sa reconnexion automatique ("se souvenir de moi").
+     */
+    protected static function booted()
+    {
+        static::saving(function ($user) {
+            if ($user->isDirty('ban') && $user->ban == 1) {
+                $user->remember_token = \Illuminate\Support\Str::random(60);
+            }
+        });
+    }
+
     public function getProfilePicAttribute($value)
     {
         $info = $this->avatar();
@@ -46,13 +58,7 @@ class User extends Model implements AuthenticatableContract, CanResetPasswordCon
             $pic = $this->checkArray('avatar', $info);
         }
         if (!$pic && $value) {
-            $pic = '';
-            $file = public_path('uploads/profilepic/'.$value);
-            if ($file && file_exists($file)) {
-                $type = pathinfo($file, PATHINFO_EXTENSION);
-                $data = file_get_contents($file);
-                $pic = 'data:image/'.$type.';base64,'.base64_encode($data);
-            }
+            $pic = (string) \App\Services\PhotoProfil::adresse($value);
         }
         if (!$value) {
             $pic = \Gravatar::src($this->attributes['email']);

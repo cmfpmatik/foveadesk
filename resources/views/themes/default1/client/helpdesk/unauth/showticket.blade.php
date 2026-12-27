@@ -644,7 +644,7 @@ jQuery(document).ready(function () {
                 $("#refresh").load("../../show-ticket/{!! $tickets->id !!}/{!! $token !!}  #refresh");
                 $("#refresh").show();
                 $("#loader").hide();
-                var message = "Success! Your Ticket have been Resolved";
+                var message = "{!! addslashes(__('Success!')) !!} {!! addslashes(__('Your Ticket have been Resolved')) !!}";
                 $("#alert11").show();
                 $('#message-success1').html(message);
                 setInterval(function () {
@@ -676,7 +676,7 @@ jQuery(document).ready(function () {
                 $("#refresh").show();
                 $("#loader").hide();
 
-                var message = "Success! Your Ticket have been Opened";
+                var message = "{!! addslashes(__('Success!')) !!} {!! addslashes(__('Your Ticket have been Opened')) !!}";
                 $("#alert11").show();
                 $('#message-success1').html(message);
                 setInterval(function () {

@@ -61,6 +61,33 @@ use Yajra\DataTables\Facades\DataTables;
  */
 class TicketController extends Controller
 {
+    /** Vrai pendant la création d'un ticket ouvert par la supervision. */
+    private $alerteSupervision = false;
+
+    /**
+     * Alerte de la supervision : le diagnostic passe en note interne, le client ne voit qu'un court message.
+     * Rend le message destiné au client.
+     */
+    private function separerDiagnostic($message, $diagnostic)
+    {
+        $alerte = e(preg_replace('/^\[RMM\]\s*/', '', $message->title));
+        $court = 'Notre système de supervision a repéré une alerte sur l\'un de vos équipements : <b>' . $alerte . '</b>.<br><br>'
+            . 'Un technicien va la traiter prochainement. Vous n\'avez aucune démarche à faire pour le moment.';
+        \Illuminate\Support\Facades\DB::transaction(function () use ($message, $diagnostic, $court) {
+            $note = new Ticket_Thread();
+            $note->ticket_id = $message->ticket_id;
+            $note->user_id = Auth::id();
+            $note->is_internal = 1;
+            $note->title = $message->title;
+            $note->body = '<div ' . \App\Services\AssistantIa::DIAGNOSTIC . '>' . $diagnostic . '</div>';
+            $note->save();
+            $message->body = $court;
+            $message->save();
+        });
+
+        return $court;
+    }
+
     /**
      * Create a new controller instance.
      *
@@ -101,13 +128,14 @@ class TicketController extends Controller
      */
     public function post_newticket(CreateTicketRequest $request, CountryCode $code, $api = false)
     {
+        $this->alerteSupervision = false;
         try {
             if ($request->input('email')) {
                 $email = $request->input('email');
             } else {
                 $email = null;
             }
-            $fullname = $request->input('first_name').'%$%'.$request->input('last_name');
+            $fullname = $request->input('first_name') . '%$%' . $request->input('last_name');
             $helptopic = $request->input('helptopic');
             $sla = $request->input('sla');
             $duedate = $request->input('duedate');
@@ -129,16 +157,19 @@ class TicketController extends Controller
             $source = Ticket_source::where('name', '=', 'agent')->first();
             $headers = null;
             $help = Help_topic::where('id', '=', $helptopic)->first();
-            $form_data = $request->except('name', 'phone', 'email', 'subject', 'body', 'helptopic', '_wysihtml5_mode', '_token', 'mobile', 'code', 'priority', 'attachment', 'first_name', 'last_name', 'sla', 'duedate', 'assignto', 'files'); //added "files" in exception list because some genius has added a new editor 'summernote' to impress his boss and screwed the functional code with his genius ability. Hence to make world capable of handling this genius's work I am adding a shitty workaround for it. After looking for solution everywhere and referring to https://stackoverflow.com/questions/59938588/summernote-adds-files-field-to-post
-            $auto_response = 0;
+            $form_data = $request->except('name', 'phone', 'email', 'subject', 'body', 'helptopic', '_wysihtml5_mode', '_token', 'mobile', 'code', 'priority', 'attachment', 'first_name', 'last_name', 'sla', 'duedate', 'assignto', 'files', 'do_not_send'); //added "files" in exception list because some genius has added a new editor 'summernote' to impress his boss and screwed the functional code with his genius ability. Hence to make world capable of handling this genius's work I am adding a shitty workaround for it. After looking for solution everywhere and referring to https://stackoverflow.com/questions/59938588/summernote-adds-files-field-to-post
+            // If the form requests not to send emails at creation, set auto_response to 1 to skip sending
+            $auto_response = ($request->input('do_not_send') == '1') ? 1 : 0;
+            // Alerte ouverte par la supervision (API) : le client reçoit le mail d'alerte, jamais les mails de création de compte.
+            $this->alerteSupervision = $api && $help && config('foveadesk.departement_alertes') && $help->department == config('foveadesk.departement_alertes');
             $status = 1;
             if ($phone != null || $mobile_number != null) {
                 $location = GeoIP::getLocation();
                 $geoipcode = $code->where('iso', '=', $location->iso_code)->first();
                 if ($phonecode == null) {
                     $data = [
-                        'fails'              => Lang::get('lang.country-code-required-error'),
-                        'phonecode'          => $geoipcode->phonecode,
+                        'fails' => Lang::get('lang.country-code-required-error'),
+                        'phonecode' => $geoipcode->phonecode,
                         'country_code_error' => 1,
                     ];
                     if ($api != false) {
@@ -150,8 +181,8 @@ class TicketController extends Controller
                     $code = CountryCode::select('phonecode')->where('phonecode', '=', $phonecode)->get();
                     if (!count($code)) {
                         $data = [
-                            'fails'              => Lang::get('lang.incorrect-country-code-error'),
-                            'phonecode'          => $geoipcode->phonecode,
+                            'fails' => Lang::get('lang.incorrect-country-code-error'),
+                            'phonecode' => $geoipcode->phonecode,
                             'country_code_error' => 1,
                         ];
                         if ($api != false) {
@@ -179,7 +210,8 @@ class TicketController extends Controller
                         return response()->json(['success' => Lang::get('lang.Ticket-created-successfully')]);
                     }
 
-                    return Redirect('newticket')->with('success', Lang::get('lang.Ticket-created-successfully2'));
+                    // Le ticket est toujours créé ouvert, même si la vérification des comptes est activée.
+                    return Redirect('newticket')->with('success', Lang::get('lang.Ticket-created-successfully'));
                 }
             } else {
                 if ($api != false) {
@@ -193,7 +225,7 @@ class TicketController extends Controller
                 return response()->json(['error' => $e->getMessage()], 500);
             }
 
-            return Redirect()->back()->with('fails', '<li>'.$e->getMessage().'</li>');
+            return Redirect()->back()->with('fails', '<li>' . $e->getMessage() . '</li>');
         }
     }
 
@@ -207,16 +239,11 @@ class TicketController extends Controller
     public function thread($id)
     {
         if (Auth::user()->role == 'agent') {
-            $dept = Department::where('id', '=', Auth::user()->primary_dpt)->first();
             $tickets = Tickets::where('id', '=', $id)->first();
-            if ($tickets->dept_id == $dept->id) {
-                $tickets = $tickets;
-            } elseif ($tickets->assigned_to == Auth::user()->id) {
-                $tickets = $tickets;
-            } else {
+            if (!$tickets || !\App\Services\VisibiliteTickets::voit(Auth::user(), $tickets->id)) {
                 $tickets = null;
             }
-//            $tickets = $tickets->where('dept_id', '=', $dept->id)->orWhere('assigned_to', Auth::user()->id)->first();
+            //            $tickets = $tickets->where('dept_id', '=', $dept->id)->orWhere('assigned_to', Auth::user()->id)->first();
 //            dd($tickets);
         } elseif (Auth::user()->role == 'admin') {
             $tickets = Tickets::where('id', '=', $id)->first();
@@ -239,7 +266,7 @@ class TicketController extends Controller
         $max_size_in_actual = $fileupload[1];
         $tickets_approval = Tickets::where('id', '=', $id)->first();
 
-        return view('themes.default1.agent.helpdesk.ticket.timeline', compact('tickets', 'max_size_in_bytes', 'max_size_in_actual', 'tickets_approval'), compact('thread', 'avg_rating'));
+    return view('themes.default1.agent.helpdesk.ticket.timeline', compact('tickets', 'max_size_in_bytes', 'max_size_in_actual', 'tickets_approval', 'thread', 'avg_rating'));
     }
 
     public function size()
@@ -337,7 +364,7 @@ class TicketController extends Controller
                     $thread2->ticket_id = $thread->ticket_id;
                     $thread2->user_id = Auth::user()->id;
                     $thread2->is_internal = 1;
-                    $thread2->body = 'This Ticket have been assigned to '.Auth::user()->first_name.' '.Auth::user()->last_name;
+                    $thread2->body = __('This Ticket have been assigned to ') . Auth::user()->first_name . ' ' . Auth::user()->last_name;
                     $thread2->save();
                     $data = [
                         'id' => $tickets->id,
@@ -389,18 +416,21 @@ class TicketController extends Controller
             // Event
             event(new \App\Events\FaveoAfterReply($reply_content, $user->mobile, $user->country_code, $request, $tickets, $thread));
             if (Auth::user()) {
-                $u_id = Auth::user()->first_name.' '.Auth::user()->last_name;
+                $u_id = Auth::user()->first_name . ' ' . Auth::user()->last_name;
             } else {
-                $u_id = $this->getAdmin()->first_name.' '.$this->getAdmin()->last_name;
+                $u_id = $this->getAdmin()->first_name . ' ' . $this->getAdmin()->last_name;
             }
             $data = [
                 'ticket_id' => $request->input('ticket_ID'),
-                'u_id'      => $u_id,
-                'body'      => $request->input('reply_content'),
+                'u_id' => $u_id,
+                'body' => $request->input('reply_content'),
             ];
-            if (!$request->has('do-not-send')) {
+            // Case « ne pas envoyer cette réponse par e-mail » : la réponse est enregistrée, aucun e-mail ne part.
+            $prevenir_client = $request->input('do-not-send') != '1';
+            if ($prevenir_client) {
                 event('Reply-Ticket', [$data]);
             }
+
             // sending attachments via php mail function
             $message = '';
 
@@ -408,27 +438,31 @@ class TicketController extends Controller
             $collaborators = Ticket_Collaborator::where('ticket_id', '=', $ticket_id)->get();
             $emails = Emails::where('department', '=', $tickets->dept_id)->first();
             if (!$email) {
-                $mail = false;
+                // Handle case where email is not set
             }
 
-            if ($mail == true) {
-                $encoded_ticketid = Crypt::encrypt($ticket_id);
-                $link = url('check_ticket/'.$encoded_ticketid);
+            if ($mail == true && !$prevenir_client) {
+                // Les agents gardent leur notification dans l'interface.
+                $this->NotificationController->create($ticket_id, Auth::user()->id, '2');
+            }
+            if ($mail == true && $prevenir_client) {
+                $encoded_ticketid = \App\Services\LienTicket::code($ticket_id);
+                $link = url('check_ticket/' . $encoded_ticketid);
                 $this->NotificationController->create($ticket_id, Auth::user()->id, '2');
                 $this->PhpMailController->sendmail(
                     $from = $this->PhpMailController->mailfrom('0', $tickets->dept_id),
                     $to = ['name' => $user_name, 'email' => $email, 'cc' => $collaborators],
                     $message = [
-                        'subject'     => $ticket_subject.'[#'.$ticket_number.']',
-                        'body'        => $line.$request->input('reply_content'),
-                        'scenario'    => 'ticket-reply',
+                        'subject' => $ticket_subject . '[#' . $ticket_number . ']',
+                        'body' => $line . $request->input('reply_content'),
+                        'scenario' => 'ticket-reply',
                         'attachments' => $attachment_files,
                     ],
                     $template_variables = [
                         'ticket_number' => $ticket_number,
-                        'user'          => $username,
-                        'agent_sign'    => $agentsign,
-                        'system_link'   => $link,
+                        'user' => $username,
+                        'agent_sign' => $agentsign,
+                        'system_link' => $link,
                     ]
                 );
             }
@@ -491,13 +525,13 @@ class TicketController extends Controller
     {
         $tickets = Tickets::leftJoin('ticket_thread', function ($join) {
             $join->on('tickets.id', '=', 'ticket_thread.ticket_id')
-                        ->whereNotNull('ticket_thread.title');
+                ->whereNotNull('ticket_thread.title');
         })
-                ->leftJoin('department', 'tickets.dept_id', '=', 'department.id')
-                ->leftJoin('help_topic', 'tickets.help_topic_id', '=', 'help_topic.id')
-                ->where('tickets.id', '=', $id)
-                ->select('ticket_thread.title', 'tickets.ticket_number', 'department.name as department', 'help_topic.topic as helptopic')
-                ->first();
+            ->leftJoin('department', 'tickets.dept_id', '=', 'department.id')
+            ->leftJoin('help_topic', 'tickets.help_topic_id', '=', 'help_topic.id')
+            ->where('tickets.id', '=', $id)
+            ->select('ticket_thread.title', 'tickets.ticket_number', 'department.name as department', 'help_topic.topic as helptopic')
+            ->first();
         $ticket = Tickets::where('tickets.id', '=', $id)->first();
         $html = view('themes.default1.agent.helpdesk.ticket.pdf', compact('id', 'ticket', 'tickets'))->render();
         $html1 = mb_convert_encoding($html, 'HTML-ENTITIES', 'UTF-8');
@@ -670,8 +704,8 @@ class TicketController extends Controller
                 $user->email = $emailadd;
             }
             $user->password = Hash::make($password);
-            $user->phone_number = $phone;
-            $user->country_code = $phonecode;
+            $user->phone_number = (string) $phone; // colonne obligatoire, téléphone facultatif
+            $user->country_code = (int) $phonecode;
             if ($mobile_number == '') {
                 $user->mobile = null;
             } else {
@@ -689,11 +723,11 @@ class TicketController extends Controller
                 if ($user_status == 0 || ($email_mandatory->status == 0 || $email_mandatory->status == '0')) {
                     $value = [
                         'full_name' => $username,
-                        'email'     => $emailadd,
-                        'code'      => $phonecode,
-                        'mobile'    => $mobile_number,
+                        'email' => $emailadd,
+                        'code' => $phonecode,
+                        'mobile' => $mobile_number,
                         'user_name' => $unique,
-                        'password'  => $password,
+                        'password' => $password,
                     ];
                     event(new \App\Events\LoginEvent($value));
                 }
@@ -704,7 +738,7 @@ class TicketController extends Controller
                     if ($auto_response == 0) {
                         $this->PhpMailController->sendmail($from = $this->PhpMailController->mailfrom('1', '0'), $to = ['name' => $user->first_name, 'email' => $emailadd], $message = ['subject' => null, 'scenario' => 'registration-notification'], $template_variables = ['user' => $user->first_name, 'email_address' => $emailadd, 'user_password' => $password]);
                         if ($user_status == 0) {
-                            $this->PhpMailController->sendmail($from = $this->PhpMailController->mailfrom('1', '0'), $to = ['name' => $user->first_name, 'email' => $emailadd], $message = ['subject' => null, 'scenario' => 'registration'], $template_variables = ['user' => $user->first_name, 'email_address' => $emailadd, 'password_reset_link' => url('account/activate/'.$token)]);
+                            $this->PhpMailController->sendmail($from = $this->PhpMailController->mailfrom('1', '0'), $to = ['name' => $user->first_name, 'email' => $emailadd], $message = ['subject' => null, 'scenario' => 'registration'], $template_variables = ['user' => $user->first_name, 'email_address' => $emailadd, 'password_reset_link' => url('account/activate/' . $token)]);
                         }
                     }
                 } catch (\Exception $e) {
@@ -722,9 +756,13 @@ class TicketController extends Controller
         $ticketdata = Tickets::where('ticket_number', '=', $ticket_number2)->first();
         $threaddata = Ticket_Thread::where('ticket_id', '=', $ticketdata->id)->first();
         $is_reply = $ticket_number[1];
+        $body_client = $body;
+        if ($this->alerteSupervision && $is_reply == 0) {
+            $body_client = $this->separerDiagnostic($threaddata, $body);
+        }
         //dd($source);
         $system = $this->system();
-        $updated_subject = $threaddata->title.'[#'.$ticket_number2.']';
+        $updated_subject = $threaddata->title . '[#' . $ticket_number2 . ']';
         if ($ticket_number2) {
             // send ticket create details to user
             if ($is_reply == 0) {
@@ -734,21 +772,23 @@ class TicketController extends Controller
                 } else {
                     $sign = $company;
                 }
-                $encoded_ticketid = Crypt::encrypt($ticketdata->id);
-                $link = url('check_ticket/'.$encoded_ticketid);
+                $encoded_ticketid = \App\Services\LienTicket::code($ticketdata->id);
+                $link = url('check_ticket/' . $encoded_ticketid);
                 if ($source == 3) {
                     try {
-                        if ($auto_response == 0) {
-                            $encoded_ticketid = Crypt::encrypt($ticketdata->id);
-                            $link = url('check_ticket/'.$encoded_ticketid);
+                        // un compte de l'équipe (demandeur de secours) est déjà prévenu comme agent
+                        $alerte = $this->alerteSupervision && (!$checkemail || $checkemail->role == 'user');
+                        if ($auto_response == 0 || $alerte) {
+                            $encoded_ticketid = \App\Services\LienTicket::code($ticketdata->id);
+                            $link = url('check_ticket/' . $encoded_ticketid);
                             $this->PhpMailController->sendmail(
                                 $from = $this->PhpMailController->mailfrom('0', $ticketdata->dept_id),
                                 $to = ['name' => $username, 'email' => $emailadd],
-                                $message = ['subject' => $updated_subject, 'scenario' => 'create-ticket-by-agent', 'body' => $body],
+                                $message = ['subject' => $alerte ? preg_replace('/^\[RMM\]\s*/', '', $threaddata->title) : $updated_subject, 'scenario' => 'create-ticket-by-agent', 'body' => $body_client],
                                 $template_variables = [
-                                    'agent_sign'    => Auth::user()->agent_sign,
+                                    'agent_sign' => Auth::user()->agent_sign,
                                     'ticket_number' => $ticket_number2,
-                                    'system_link'   => $link,
+                                    'system_link' => $link,
                                 ]
                             );
                         }
@@ -764,10 +804,11 @@ class TicketController extends Controller
                                 $from = $this->PhpMailController->mailfrom('0', $ticketdata->dept_id),
                                 $to = ['name' => $username, 'email' => $emailadd],
                                 $message = ['subject' => $updated_subject, 'scenario' => 'create-ticket'],
-                                $template_variables = ['user' => $username,
-                                    'ticket_number'           => $ticket_number2,
-                                    'department_sign'         => '',
-                                    'system_link'             => $link,
+                                $template_variables = [
+                                    'user' => $username,
+                                    'ticket_number' => $ticket_number2,
+                                    'department_sign' => '',
+                                    'system_link' => $link,
                                 ]
                             );
                         }
@@ -805,7 +846,7 @@ class TicketController extends Controller
                         }
                     }
                 }
-//                Event fire for new ticket['']
+                //                Event fire for new ticket['']
             }
             if ($is_reply == 1) {
                 $client_email = $ticketdata->user->email;
@@ -828,32 +869,37 @@ class TicketController extends Controller
                     $this->PhpMailController->sendmail(
                         $from = $this->PhpMailController->mailfrom('0', $ticketdata->dept_id),
                         $to = [
-                            'user'  => $email_data['to_user'],
+                            'user' => $email_data['to_user'],
                             'email' => $email_data['to_email'],
                         ],
                         $message = [
                             'subject' => $updated_subject,
-                            'body'    => $body, 'scenario' => $mail,
+                            'body' => $body,
+                            'scenario' => $mail,
                         ],
                         $template_variables = [
-                            'ticket_agent_name'   => $email_data['to_user_name'],
-                            'ticket_client_name'  => $username,
+                            'ticket_agent_name' => $email_data['to_user_name'],
+                            'ticket_client_name' => $username,
                             'ticket_client_email' => $emailadd,
-                            'user'                => $email_data['to_user_name'],
-                            'ticket_number'       => $ticket_number2,
-                            'email_address'       => $emailadd,
-                            'name'                => $ticket_creator, ]
+                            'user' => $email_data['to_user_name'],
+                            'ticket_number' => $ticket_number2,
+                            'email_address' => $emailadd,
+                            'name' => $ticket_creator,
+                        ]
                     );
                 } catch (\Exception $e) {
                 }
             }
+            if ($is_reply == 0 && $ticketdata->team_id) {
+                $this->prevenirEquipe($ticketdata, $threaddata->title, array_column($emails_to_be_sent, 'to_email'));
+            }
             $data = [
                 'ticket_number' => $ticket_number2,
-                'user_id'       => $user_id,
-                'subject'       => $subject,
-                'body'          => $body,
-                'status'        => $status,
-                'Priority'      => $priority,
+                'user_id' => $user_id,
+                'subject' => $subject,
+                'body' => $body,
+                'status' => $status,
+                'Priority' => $priority,
             ];
             event('Create-Ticket', [$data]);
             $data = [
@@ -923,7 +969,7 @@ class TicketController extends Controller
             $find_number = Tickets::where('ticket_number', '=', $new_subject)->first();
             $thread_body = explode('---Reply above this line---', $body);
             $body = $thread_body[0];
-            if ($find_number->count() > 0) {
+            if ($find_number) {
                 $id = $find_number->id;
                 $ticket_number = $find_number->ticket_number;
                 if ($find_number->status > 1) {
@@ -941,22 +987,22 @@ class TicketController extends Controller
                     if ($user_name->role == 'user') {
                         $username = $user_name->user_name;
                     } elseif ($user_name->role == 'agent' or $user_name->role == 'admin') {
-                        $username = $user_name->first_name.' '.$user_name->last_name;
+                        $username = $user_name->first_name . ' ' . $user_name->last_name;
                     }
 
                     $ticket_threads = new Ticket_Thread();
                     $ticket_threads->ticket_id = $id;
                     $ticket_threads->user_id = $user_id;
                     $ticket_threads->is_internal = 1;
-                    $ticket_threads->body = $ticket_status->message.' '.$username;
+                    $ticket_threads->body = $ticket_status->message . ' ' . $username;
                     $ticket_threads->save();
                     // event fire for internal notes
                     //event to change status
                     $data = [
-                        'id'         => $ticket_number,
-                        'status'     => 'Open',
+                        'id' => $ticket_number,
+                        'status' => 'Open',
                         'first_name' => $username,
-                        'last_name'  => '',
+                        'last_name' => '',
                     ];
                     event('change-status', [$data]);
                 }
@@ -1006,6 +1052,11 @@ class TicketController extends Controller
         $ticket->dept_id = $dept;
         $ticket->help_topic_id = $helptopic;
         $ticket->sla = $sla;
+        if (is_string($assignto) && strpos($assignto, 'team_') === 0) {
+            // Ticket confié à une équipe dès sa création.
+            $ticket->team_id = Teams::where('id', '=', substr($assignto, 5))->where('status', '=', 1)->value('id');
+            $assignto = null;
+        }
         $ticket->assigned_to = $assignto;
 
         $ticket->priority_id = $priority;
@@ -1151,6 +1202,8 @@ class TicketController extends Controller
         if ($ticket_status == null) {
             return redirect()->route('unauth');
         }
+        $actor_id = ($ticket_status->assigned_to > 0) ? $ticket_status->assigned_to : Auth::user()->id;
+        $actor = User::where('id', '=', $actor_id)->first();
         $ticket_status->status = 3;
         $ticket_status->closed = 1;
         $ticket_status->closed_at = date('Y-m-d H:i:s');
@@ -1160,9 +1213,9 @@ class TicketController extends Controller
         $ticket_status_message = Ticket_Status::where('id', '=', $ticket_status->status)->first();
         $thread = new Ticket_Thread();
         $thread->ticket_id = $ticket_status->id;
-        $thread->user_id = Auth::user()->id;
+        $thread->user_id = $actor_id;
         $thread->is_internal = 1;
-        $thread->body = $ticket_status_message->message.' '.Auth::user()->first_name.' '.Auth::user()->last_name;
+        $thread->body = $ticket_status_message->message . ' ' . ($actor ? ($actor->first_name . ' ' . $actor->last_name) : Auth::user()->first_name . ' ' . Auth::user()->last_name);
         $thread->save();
 
         $user_id = $ticket_status->user_id;
@@ -1180,19 +1233,19 @@ class TicketController extends Controller
         }
 
         try {
-            $this->PhpMailController->sendmail($from = $this->PhpMailController->mailfrom('0', $ticket_status->dept_id), $to = ['name' => $user_name, 'email' => $email], $message = ['subject' => $ticket_subject.'[#'.$ticket_number.']', 'scenario' => 'close-ticket'], $template_variables = ['ticket_number' => $ticket_number]);
+            $this->PhpMailController->sendmail($from = $this->PhpMailController->mailfrom('0', $ticket_status->dept_id), $to = ['name' => $user_name, 'email' => $email], $message = ['subject' => $ticket_subject . '[#' . $ticket_number . ']', 'scenario' => 'close-ticket'], $template_variables = ['ticket_number' => $ticket_number]);
         } catch (\Exception $e) {
             return 0;
         }
         $data = [
-            'id'         => $ticket_status->ticket_number,
-            'status'     => 'Closed',
+            'id' => $ticket_status->ticket_number,
+            'status' => 'Closed',
             'first_name' => Auth::user()->first_name,
-            'last_name'  => Auth::user()->last_name,
+            'last_name' => Auth::user()->last_name,
         ];
         event('change-status', [$data]);
 
-        return 'your ticket'.$ticket_status->ticket_number.' has been closed';
+        return __('your ticket') . $ticket_status->ticket_number . __(' has been closed');
     }
 
     /**
@@ -1214,7 +1267,9 @@ class TicketController extends Controller
         if ($ticket_status == null) {
             return redirect()->route('unauth');
         }
-//        $ticket_status = $ticket->where('id', '=', $id)->first();
+        $actor_id = ($ticket_status->assigned_to > 0) ? $ticket_status->assigned_to : Auth::user()->id;
+        $actor = User::where('id', '=', $actor_id)->first();
+        //        $ticket_status = $ticket->where('id', '=', $id)->first();
         $ticket_status->status = 2;
         $ticket_status->closed = 1;
         $ticket_status->closed_at = date('Y-m-d H:i:s');
@@ -1222,23 +1277,25 @@ class TicketController extends Controller
         $ticket_status_message = Ticket_Status::where('id', '=', $ticket_status->status)->first();
         $thread = new Ticket_Thread();
         $thread->ticket_id = $ticket_status->id;
-        $thread->user_id = Auth::user()->id;
+        $thread->user_id = $actor_id;
         $thread->is_internal = 1;
-        if (Auth::user()->first_name != null) {
-            $thread->body = $ticket_status_message->message.' '.Auth::user()->first_name.' '.Auth::user()->last_name;
+        if ($actor && $actor->first_name != null) {
+            $thread->body = $ticket_status_message->message . ' ' . $actor->first_name . ' ' . $actor->last_name;
+        } elseif ($actor) {
+            $thread->body = $ticket_status_message->message . ' ' . $actor->user_name;
         } else {
-            $thread->body = $ticket_status_message->message.' '.Auth::user()->user_name;
+            $thread->body = $ticket_status_message->message . ' ' . Auth::user()->user_name;
         }
         $thread->save();
         $data = [
-            'id'         => $ticket_status->ticket_number,
-            'status'     => 'Resolved',
-            'first_name' => Auth::user()->first_name,
-            'last_name'  => Auth::user()->last_name,
+            'id' => $ticket_status->ticket_number,
+            'status' => 'Resolved',
+            'first_name' => $actor ? $actor->first_name : Auth::user()->first_name,
+            'last_name' => $actor ? $actor->last_name : Auth::user()->last_name,
         ];
         event('change-status', [$data]);
 
-        return 'your ticket'.$ticket_status->ticket_number.' has been resolved';
+        return __('your ticket') . $ticket_status->ticket_number . __(' has been resolved');
     }
 
     /**
@@ -1260,25 +1317,27 @@ class TicketController extends Controller
         if ($ticket_status == null) {
             return redirect()->route('unauth');
         }
+        $actor_id = ($ticket_status->assigned_to > 0) ? $ticket_status->assigned_to : Auth::user()->id;
+        $actor = User::where('id', '=', $actor_id)->first();
         $ticket_status->status = 1;
         $ticket_status->reopened_at = date('Y-m-d H:i:s');
         $ticket_status->save();
         $ticket_status_message = Ticket_Status::where('id', '=', $ticket_status->status)->first();
         $thread = new Ticket_Thread();
         $thread->ticket_id = $ticket_status->id;
-        $thread->user_id = Auth::user()->id;
+        $thread->user_id = $actor_id;
         $thread->is_internal = 1;
-        $thread->body = $ticket_status_message->message.' '.Auth::user()->first_name.' '.Auth::user()->last_name;
+        $thread->body = $ticket_status_message->message . ' ' . ($actor ? ($actor->first_name . ' ' . $actor->last_name) : Auth::user()->first_name . ' ' . Auth::user()->last_name);
         $thread->save();
         $data = [
-            'id'         => $ticket_status->ticket_number,
-            'status'     => 'Open',
-            'first_name' => Auth::user()->first_name,
-            'last_name'  => Auth::user()->last_name,
+            'id' => $ticket_status->ticket_number,
+            'status' => 'Open',
+            'first_name' => $actor ? $actor->first_name : Auth::user()->first_name,
+            'last_name' => $actor ? $actor->last_name : Auth::user()->last_name,
         ];
         event('change-status', [$data]);
 
-        return 'your ticket'.$ticket_status->ticket_number.' has been opened';
+        return __('your ticket') . $ticket_status->ticket_number . __(' has been opened');
     }
 
     /**
@@ -1295,22 +1354,25 @@ class TicketController extends Controller
         if ($ticket_delete->status == 5) {
             $ticket_delete->delete();
             $ticket_threads = Ticket_Thread::where('ticket_id', '=', $id)->get();
+            $thread_ids = $ticket_threads->pluck('id')->all();
+            if (!empty($thread_ids)) {
+                $ticket_attachments = Ticket_attachments::whereIn('thread_id', $thread_ids)->get();
+                foreach ($ticket_attachments as $ticket_attachment) {
+                    $ticket_attachment->delete();
+                }
+            }
             foreach ($ticket_threads as $ticket_thread) {
                 $ticket_thread->delete();
             }
-            $ticket_attachments = Ticket_attachments::where('ticket_id', '=', $id)->get();
-            foreach ($ticket_attachments as $ticket_attachment) {
-                $ticket_attachment->delete();
-            }
             $data = [
-                'id'         => $ticket_delete->ticket_number,
-                'status'     => 'Deleted',
+                'id' => $ticket_delete->ticket_number,
+                'status' => 'Deleted',
                 'first_name' => Auth::user()->first_name,
-                'last_name'  => Auth::user()->last_name,
+                'last_name' => Auth::user()->last_name,
             ];
             event('change-status', [$data]);
 
-            return 'your ticket has been delete';
+            return __('your ticket has been delete');
         } else {
             $ticket_delete->is_deleted = 1;
             $ticket_delete->status = 5;
@@ -1320,17 +1382,17 @@ class TicketController extends Controller
             $thread->ticket_id = $ticket_delete->id;
             $thread->user_id = Auth::user()->id;
             $thread->is_internal = 1;
-            $thread->body = $ticket_status_message->message.' '.Auth::user()->first_name.' '.Auth::user()->last_name;
+            $thread->body = $ticket_status_message->message . ' ' . Auth::user()->first_name . ' ' . Auth::user()->last_name;
             $thread->save();
             $data = [
-                'id'         => $ticket_delete->ticket_number,
-                'status'     => 'Deleted',
+                'id' => $ticket_delete->ticket_number,
+                'status' => 'Deleted',
                 'first_name' => Auth::user()->first_name,
-                'last_name'  => Auth::user()->last_name,
+                'last_name' => Auth::user()->last_name,
             ];
             event('change-status', [$data]);
 
-            return 'your ticket'.$ticket_delete->ticket_number.' has been delete';
+            return __('your ticket') . $ticket_delete->ticket_number . __(' has been delete');
         }
     }
 
@@ -1351,7 +1413,7 @@ class TicketController extends Controller
         $user->save();
         $Email = $user->email;
 
-        return 'the user has been banned';
+        return __('the user has been banned');
     }
 
     /**
@@ -1375,8 +1437,12 @@ class TicketController extends Controller
         foreach ($ticket_array as $id) {
             $ticket = Tickets::where('id', '=', $id)->first();
             if ($assign_to[0] == 'team') {
-                $ticket->team_id = $assign_to[1];
-                $team_detail = Teams::where('id', '=', $assign_to[1])->first();
+                $team_detail = Teams::where('id', '=', $assign_to[1] ?? 0)->where('status', '=', 1)->first();
+                if (!$team_detail) {
+                    return 0;
+                }
+                $nouvelle_equipe = $ticket->team_id != $team_detail->id;
+                $ticket->team_id = $team_detail->id;
                 $assignee = $team_detail->name;
                 $ticket_number = $ticket->ticket_number;
                 $ticket->save();
@@ -1386,13 +1452,16 @@ class TicketController extends Controller
                 $thread->ticket_id = $ticket->id;
                 $thread->user_id = Auth::user()->id;
                 $thread->is_internal = 1;
-                $thread->body = 'This Ticket has been assigned to '.$assignee;
+                $thread->body = __('This Ticket has been assigned to ') . $assignee;
                 $thread->save();
+                if ($nouvelle_equipe) {
+                    $this->prevenirEquipe($ticket, $ticket_subject);
+                }
             } elseif ($assign_to[0] == 'user') {
                 $ticket->assigned_to = $assign_to[1];
                 if ($user_detail === null) {
                     $user_detail = User::where('id', '=', $assign_to[1])->first();
-                    $assignee = $user_detail->first_name.' '.$user_detail->last_name;
+                    $assignee = $user_detail->first_name . ' ' . $user_detail->last_name;
                 }
                 $company = $this->company();
                 $system = $this->system();
@@ -1408,16 +1477,16 @@ class TicketController extends Controller
                 $thread->ticket_id = $ticket->id;
                 $thread->user_id = Auth::user()->id;
                 $thread->is_internal = 1;
-                $thread->body = 'This Ticket has been assigned to '.$assignee;
+                $thread->body = __('This Ticket has been assigned to ') . $assignee;
                 $thread->save();
 
                 $agent = $user_detail->first_name;
                 $agent_email = $user_detail->email;
                 $ticket_link = route('ticket.thread', $id);
-                $master = Auth::user()->first_name.' '.Auth::user()->last_name;
+                $master = Auth::user()->first_name . ' ' . Auth::user()->last_name;
 
                 try {
-                    $this->PhpMailController->sendmail($from = $this->PhpMailController->mailfrom('0', $ticket->dept_id), $to = ['name' => $agent, 'email' => $agent_email], $message = ['subject' => $ticket_subject.'[#'.$ticket_number.']', 'scenario' => 'assign-ticket'], $template_variables = ['ticket_agent_name' => $agent, 'ticket_number' => $ticket_number, 'ticket_assigner' => $master, 'ticket_link' => $ticket_link]);
+                    $this->PhpMailController->sendmail($from = $this->PhpMailController->mailfrom('0', $ticket->dept_id), $to = ['name' => $agent, 'email' => $agent_email], $message = ['subject' => $ticket_subject . '[#' . $ticket_number . ']', 'scenario' => 'assign-ticket'], $template_variables = ['ticket_agent_name' => $agent, 'ticket_number' => $ticket_number, 'ticket_assigner' => $master, 'ticket_link' => $ticket_link]);
                 } catch (\Exception $e) {
                     return 0;
                 }
@@ -1425,6 +1494,37 @@ class TicketController extends Controller
         }
 
         return 1;
+    }
+
+    /**
+     * Prévient par mail les membres actifs de l'équipe du ticket, sauf l'auteur de l'affectation.
+     * Un envoi en échec n'annule pas l'affectation et n'empêche pas les suivants.
+     */
+    private function prevenirEquipe($ticket, $sujet, $deja_prevenus = [])
+    {
+        $auteur = Auth::user();
+        $membres = User::where('role', '!=', 'user')->where('active', '=', 1)->where('ban', '=', 0)
+            ->where('id', '!=', $auteur ? $auteur->id : 0)
+            ->whereNotIn('email', $deja_prevenus)
+            ->whereIn('id', \DB::table('team_assign_agent')->where('team_id', $ticket->team_id)->select('agent_id'))
+            ->get();
+        foreach ($membres as $membre) {
+            try {
+                $this->PhpMailController->sendmail(
+                    $this->PhpMailController->mailfrom('0', $ticket->dept_id),
+                    ['name' => $membre->first_name, 'email' => $membre->email],
+                    ['subject' => $sujet . '[#' . $ticket->ticket_number . ']', 'scenario' => 'team_assign_ticket'],
+                    [
+                        'ticket_agent_name' => $membre->first_name,
+                        'ticket_number' => $ticket->ticket_number,
+                        'ticket_assigner' => $auteur ? $auteur->first_name . ' ' . $auteur->last_name : $this->company(),
+                        'ticket_link' => route('ticket.thread', $ticket->id),
+                    ]
+                );
+            } catch (\Exception $e) {
+                \Log::warning('Mail d\'affectation d\'equipe non envoye, ticket ' . $ticket->id . ' : ' . $e->getMessage());
+            }
+        }
     }
 
     /**
@@ -1448,8 +1548,8 @@ class TicketController extends Controller
         $NewThread->save();
         $data = [
             'ticket_id' => $id,
-            'u_id'      => Auth::user()->first_name.' '.Auth::user()->last_name,
-            'body'      => $InternalContent,
+            'u_id' => Auth::user()->first_name . ' ' . Auth::user()->last_name,
+            'body' => $InternalContent,
         ];
         event('Reply-Ticket', [$data]);
 
@@ -1466,7 +1566,7 @@ class TicketController extends Controller
     public function surrender($id)
     {
         $ticket = Tickets::where('id', '=', $id)->first();
-        $InternalContent = Auth::user()->first_name.' '.Auth::user()->last_name.' has Surrendered the assigned Ticket';
+        $InternalContent = Auth::user()->first_name . ' ' . Auth::user()->last_name . __(' has Surrendered the assigned Ticket');
         $thread = Ticket_Thread::where('ticket_id', '=', $id)->first();
         $NewThread = new Ticket_Thread();
         $NewThread->ticket_id = $thread->ticket_id;
@@ -1497,7 +1597,7 @@ class TicketController extends Controller
 
             return $data;
         } else {
-            return 'no results';
+            return __('no results');
         }
     }
 
@@ -1512,8 +1612,8 @@ class TicketController extends Controller
     {
         $this->layout->header = $ticket_number;
         $content = View::make('themes.default1.admin.tickets.ticketsearch', with(new Tickets()))
-                ->with('header', $this->layout->header)
-                ->with('ticket_number', \App\Model\Tickets::stores($ticket_number));
+            ->with('header', $this->layout->header)
+            ->with('ticket_number', \App\Model\Tickets::stores($ticket_number));
         if (Request::header('X-PJAX')) {
             return $content;
         } else {
@@ -1631,7 +1731,7 @@ class TicketController extends Controller
     public function autosearch($id)
     {
         $term = Input::get('term');
-        $user = \App\User::where('email', 'LIKE', '%'.$term.'%')->pluck('email');
+        $user = \App\User::where('email', 'LIKE', '%' . $term . '%')->pluck('email');
         echo json_encode($user);
     }
 
@@ -1662,11 +1762,11 @@ class TicketController extends Controller
         $data = User::where('email', '=', $email)->first();
         if ($data == null) {
             return '<div id="alert11" class="alert alert-warning alert-dismissable">'
-                    .'<button id="dismiss11" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>'
-                    .'<i class="icon fa fa-ban"></i>'
-                    .Lang::get('lang.email_not_exist_system')
-                    .'</div>'
-                    .'</div>';
+                . '<button id="dismiss11" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button>'
+                . '<i class="icon fa fa-ban"></i>'
+                . Lang::get('lang.email_not_exist_system')
+                . '</div>'
+                . '</div>';
         }
         $ticket_collaborator = Ticket_Collaborator::where('ticket_id', '=', $ticket_id)->where('user_id', '=', $data->id)->first();
         if (!isset($ticket_collaborator)) {
@@ -1677,9 +1777,9 @@ class TicketController extends Controller
             $ticket_collaborator->role = 'ccc';
             $ticket_collaborator->save();
 
-            return '<div id="alert11" class="alert alert-dismissable" style="color:#60B23C;background-color:#F2F2F2;"><button id="dismiss11" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button><h4><i class="icon fa fa-check"></i>Success!</h4><h4><i class="icon fa fa-user"></i>'.$data->user_name.'</h4><div id="message-success1">'.$data->email.'</div></div>';
+            return '<div id="alert11" class="alert alert-dismissable" style="color:#60B23C;background-color:#F2F2F2;"><button id="dismiss11" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button><h4><i class="icon fa fa-check"></i>Success!</h4><h4><i class="icon fa fa-user"></i>' . $data->user_name . '</h4><div id="message-success1">' . $data->email . '</div></div>';
         } else {
-            return '<div id="alert11" class="alert alert-warning alert-dismissable"><button id="dismiss11" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button><h4><i class="icon fa fa-warning"></i>'.$data->user_name.'</h4><div id="message-success1">'.$data->email.'<br/>This user already Collaborated</div></div>';
+            return '<div id="alert11" class="alert alert-warning alert-dismissable"><button id="dismiss11" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button><h4><i class="icon fa fa-warning"></i>' . $data->user_name . '</h4><div id="message-success1">' . $data->email . '<br/>'.__('This user already Collaborated').'</div></div>';
         }
     }
 
@@ -1704,7 +1804,7 @@ class TicketController extends Controller
         $ticket_id = Input::get('ticket_id');
         $user_search = User::where('email', '=', $email)->first();
         if (isset($user_search)) {
-            return '<div id="alert11" class="alert alert-warning alert-dismissable" ><button id="dismiss11" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button><h4><i class="icon fa fa-alert"></i>'.Lang::get('lang.alert').'!</h4><div id="message-success1">'.Lang::get('lang.user_already_exist').'</div></div>';
+            return '<div id="alert11" class="alert alert-warning alert-dismissable" ><button id="dismiss11" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button><h4><i class="icon fa fa-alert"></i>' . Lang::get('lang.alert') . '!</h4><div id="message-success1">' . Lang::get('lang.user_already_exist') . '</div></div>';
         } else {
             $company = $this->company();
             $user = new User();
@@ -1727,7 +1827,7 @@ class TicketController extends Controller
             $ticket_collaborator->role = 'ccc';
             $ticket_collaborator->save();
 
-            return '<div id="alert11" class="alert alert-dismissable" style="color:#60B23C;background-color:#F2F2F2;"><button id="dismiss11" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button><h4><i class="icon fa fa-user"></i>'.$user->user_name.'</h4><div id="message-success1">'.$user->email.'</div></div>';
+            return '<div id="alert11" class="alert alert-dismissable" style="color:#60B23C;background-color:#F2F2F2;"><button id="dismiss11" type="button" class="close" data-dismiss="alert" aria-hidden="true">×</button><h4><i class="icon fa fa-user"></i>' . $user->user_name . '</h4><div id="message-success1">' . $user->email . '</div></div>';
         }
     }
 
@@ -1754,17 +1854,24 @@ class TicketController extends Controller
         if (Input::has('select_all')) {
             $selectall = Input::get('select_all');
             $value = Input::get('submit');
+            $normalizedValue = strtolower(trim((string) $value));
+            $deleteValue = strtolower(trim((string) Lang::get('lang.delete')));
+            $closeValue = strtolower(trim((string) Lang::get('lang.close')));
+            $resolveValue = strtolower(trim((string) Lang::get('lang.resolve')));
+            $openValue = strtolower(trim((string) Lang::get('lang.open')));
+            $deleteForeverValue = strtolower(trim((string) Lang::get('lang.delete_forever')));
+
             foreach ($selectall as $delete) {
                 $ticket = Tickets::whereId($delete)->first();
-                if ($value == 'Delete') {
+                if ($normalizedValue == 'delete' || $normalizedValue == $deleteValue) {
                     $this->delete($delete, new Tickets());
-                } elseif ($value == 'Close') {
+                } elseif ($normalizedValue == 'close' || $normalizedValue == $closeValue) {
                     $this->close($delete, new Tickets());
-                } elseif ($value == 'Resolve') {
+                } elseif ($normalizedValue == 'resolve' || $normalizedValue == $resolveValue) {
                     $this->resolve($delete, new Tickets());
-                } elseif ($value == 'Open') {
+                } elseif ($normalizedValue == 'open' || $normalizedValue == $openValue) {
                     $this->open($delete, new Tickets());
-                } elseif ($value == 'Delete forever') {
+                } elseif ($normalizedValue == 'delete forever' || $normalizedValue == 'deleteforever' || $normalizedValue == $deleteForeverValue) {
                     $notification = Notification::select('id')->where('model_id', '=', $ticket->id)->get();
                     foreach ($notification as $id) {
                         $user_notification = UserNotification::where(
@@ -1789,7 +1896,7 @@ class TicketController extends Controller
                             // echo "<br>";
                         }
                         $thread = Ticket_Thread::find($th_id->id);
-//                        dd($thread);
+                        //                        dd($thread);
                         $thread->delete();
                     }
                     $collaborators = Ticket_Collaborator::where('ticket_id', '=', $ticket->id)->get();
@@ -1806,18 +1913,18 @@ class TicketController extends Controller
                     event('ticket-permanent-delete', [$data]);
                 }
             }
-            if ($value == 'Delete') {
+            if ($normalizedValue == 'delete' || $normalizedValue == $deleteValue) {
                 return redirect()->back()->with('success', lang::get('lang.moved_to_trash'));
-            } elseif ($value == 'Close') {
+            } elseif ($normalizedValue == 'close' || $normalizedValue == $closeValue) {
                 return redirect()->back()->with('success', Lang::get('lang.tickets_have_been_closed'));
-            } elseif ($value == 'Open') {
+            } elseif ($normalizedValue == 'open' || $normalizedValue == $openValue) {
                 return redirect()->back()->with('success', Lang::get('lang.tickets_have_been_opened'));
             } else {
                 return redirect()->back()->with('success', Lang::get('lang.hard-delete-success-message'));
             }
         }
 
-        return redirect()->back()->with('fails', 'None Selected!');
+        return redirect()->back()->with('fails', __('None Selected!'));
     }
 
     /**
@@ -1893,10 +2000,10 @@ class TicketController extends Controller
     {
         $dept = Department::where('name', '=', $id)->first();
         if (Auth::user()->role == 'agent') {
-            if (Auth::user()->primary_dpt == $dept->id) {
+            if ($dept && in_array($dept->id, \App\Services\VisibiliteTickets::departements())) {
                 return view('themes.default1.agent.helpdesk.dept-ticket.closed', compact('id'));
             } else {
-                return redirect()->back()->with('fails', 'Unauthorised!');
+                return redirect()->back()->with('fails', __('Unauthorised!'));
             }
         } else {
             return view('themes.default1.agent.helpdesk.dept-ticket.closed', compact('id'));
@@ -1912,10 +2019,10 @@ class TicketController extends Controller
     {
         $dept = Department::where('name', '=', $id)->first();
         if (Auth::user()->role == 'agent') {
-            if (Auth::user()->primary_dpt == $dept->id) {
+            if ($dept && in_array($dept->id, \App\Services\VisibiliteTickets::departements())) {
                 return view('themes.default1.agent.helpdesk.dept-ticket.inprogress', compact('id'));
             } else {
-                return redirect()->back()->with('fails', 'Unauthorised!');
+                return redirect()->back()->with('fails', __('Unauthorised!'));
             }
         } else {
             return view('themes.default1.agent.helpdesk.dept-ticket.inprogress', compact('id'));
@@ -1957,7 +2064,7 @@ class TicketController extends Controller
             }
         }
 
-        return redirect()->back()->with('Success', 'Thank you for your rating!');
+        return redirect()->back()->with('Success', __('Thank you for your rating!'));
     }
 
     /**
@@ -1998,7 +2105,7 @@ class TicketController extends Controller
             }
         }
 
-        return redirect()->back()->with('Success', 'Thank you for your rating!');
+        return redirect()->back()->with('Success', __('Thank you for your rating!'));
     }
 
     /**
@@ -2034,12 +2141,12 @@ class TicketController extends Controller
         if ($diff < $cad && Auth::user()->id != $ticket->lock_by) {
             $user_data = User::select('user_name', 'first_name', 'last_name')->where('id', '=', $ticket->lock_by)->first();
             if ($user_data->first_name != '') {
-                $name = $user_data->first_name.' '.$user_data->last_name;
+                $name = $user_data->first_name . ' ' . $user_data->last_name;
             } else {
                 $name = $user_data->username;
             }
 
-            return Lang::get('lang.locked-ticket')." <a href='".route('user.show', $ticket->lock_by)."'>".$name.'</a>&nbsp;'.$diff.'&nbsp'.Lang::get('lang.minutes-ago');  //ticket is locked
+            return Lang::get('lang.locked-ticket') . " <a href='" . route('user.show', $ticket->lock_by) . "'>" . $name . '</a>&nbsp;' . $diff . '&nbsp' . Lang::get('lang.minutes-ago');  //ticket is locked
         } elseif ($diff < $cad && Auth::user()->id == $ticket->lock_by) {
             $ticket = Tickets::where('id', '=', $id)->first();
             $ticket->lock_at = date('Y-m-d H:i:s');
@@ -2105,7 +2212,7 @@ class TicketController extends Controller
             $thread->ticket_id = $ticket->id;
             $thread->user_id = Auth::user()->id;
             $thread->is_internal = 1;
-            $thread->body = 'This ticket now belongs to '.$user->user_name;
+            $thread->body = __('This ticket now belongs to ') . $user->user_name;
             $thread->save();
 
             //mail functionality
@@ -2115,11 +2222,11 @@ class TicketController extends Controller
             $agent = $user->first_name;
             $agent_email = $user->email;
 
-            $master = Auth::user()->first_name.' '.Auth::user()->last_name;
+            $master = Auth::user()->first_name . ' ' . Auth::user()->last_name;
             if (Alert::first()->internal_status == 1 || Alert::first()->internal_assigned_agent == 1) {
                 // ticket assigned send mail
                 Mail::send('emails.Ticket_assign', ['agent' => $agent, 'ticket_number' => $ticket_number, 'from' => $company, 'master' => $master, 'system' => $system], function ($message) use ($agent_email, $agent, $ticket_number, $ticket_subject) {
-                    $message->to($agent_email, $agent)->subject($ticket_subject.'[#'.$ticket_number.']');
+                    $message->to($agent_email, $agent)->subject($ticket_subject . '[#' . $ticket_number . ']');
                 });
             }
 
@@ -2142,9 +2249,12 @@ class TicketController extends Controller
         $email = $email;
         $ticket_id = $ticket_id;
         $validator = \Validator::make(
-            ['email'   => $email,
-                'name' => $name, ],
-            ['email'   => 'required|email',
+            [
+                'email' => $email,
+                'name' => $name,
+            ],
+            [
+                'email' => 'required|email',
             ]
         );
         $user = User::where('email', '=', $email)->first();
@@ -2179,15 +2289,15 @@ class TicketController extends Controller
             $t_id = Input::get('data1');
             foreach ($t_id as $value) {
                 $title = Ticket_Thread::select('title')->where('ticket_id', '=', $value)->first();
-                echo "<option value='$value'>".$title->title.'</option>';
+                echo "<option value='$value'>" . $title->title . '</option>';
             }
         } else {
             $ticket = Tickets::select('user_id')->where('id', '=', $id)->first();
-            $ticket_data = Tickets::select('ticket_number', 'id')
-                            ->where('user_id', '=', $ticket->user_id)->where('id', '!=', $id)->where('status', '=', 1)->get();
+            $ticket_data = \App\Services\VisibiliteTickets::tickets()->select('ticket_number', 'id')
+                ->where('user_id', '=', $ticket->user_id)->where('id', '!=', $id)->where('status', '=', 1)->get();
             foreach ($ticket_data as $value) {
                 $title = Ticket_Thread::select('title')->where('ticket_id', '=', $value->id)->first();
-                echo "<option value='$value->id'>".$title->title.'</option>';
+                echo "<option value='$value->id'>" . $title->title . '</option>';
             }
         }
     }
@@ -2216,10 +2326,10 @@ class TicketController extends Controller
             }
         } else {
             $ticket = Tickets::select('user_id')->where('id', '=', $id)->first();
-            $ticket_data = Tickets::select('ticket_number', 'id')
-                            ->where('user_id', '=', $ticket->user_id)
-                            ->where('id', '!=', $id)
-                            ->where('status', '=', 1)->get();
+            $ticket_data = \App\Services\VisibiliteTickets::tickets()->select('ticket_number', 'id')
+                ->where('user_id', '=', $ticket->user_id)
+                ->where('id', '!=', $id)
+                ->where('status', '=', 1)->get();
             if (isset($ticket_data) && count($ticket_data) >= 1) {
                 return 1;
             } else {
@@ -2257,13 +2367,13 @@ class TicketController extends Controller
             $thread = Ticket_Thread::where('ticket_id', '=', $value)->first();
             $ticket = Tickets::select('ticket_number')->where('id', '=', $value)->first();
             Ticket_Thread::where('ticket_id', '=', $value)
-                    ->update(['ticket_id' => $p_id]);
+                ->update(['ticket_id' => $p_id]);
             Ticket_Form_Data::where('ticket_id', '=', $value)
-                    ->update(['ticket_id' => $p_id]);
+                ->update(['ticket_id' => $p_id]);
             Ticket_Collaborator::where('ticket_id', '=', $value)
-                    ->update(['ticket_id' => $p_id]);
+                ->update(['ticket_id' => $p_id]);
             Tickets::where('id', '=', $value)
-                    ->update(['status' => 3]);
+                ->update(['status' => 3]);
             //event has $p_id and $value
             event('ticket.merge', [['parent' => $p_id, 'child' => $value]]);
             if (!empty(Input::get('reason'))) {
@@ -2273,7 +2383,7 @@ class TicketController extends Controller
             }
             if (!empty(Input::get('title'))) {
                 Ticket_Thread::where('ticket_id', '=', $p_id)->first()
-                        ->update(['title' => Input::get('title')]);
+                    ->update(['title' => Input::get('title')]);
             }
 
             $new_thread = new Ticket_Thread();
@@ -2281,9 +2391,9 @@ class TicketController extends Controller
             $new_thread->user_id = Auth::user()->id;
             $new_thread->is_internal = 0;
             $new_thread->title = $thread->title;
-            $new_thread->body = Lang::get('lang.get_merge_message').
-                    "&nbsp;&nbsp;<a href='".route('ticket.thread', [$p_id]).
-                    "'>#".$parent_ticket->ticket_number.'</a><br><br><b>'.Lang::get('lang.merge-reason').':</b>&nbsp;&nbsp;'.$reason;
+            $new_thread->body = Lang::get('lang.get_merge_message') .
+                "&nbsp;&nbsp;<a href='" . route('ticket.thread', [$p_id]) .
+                "'>#" . $parent_ticket->ticket_number . '</a><br><br><b>' . Lang::get('lang.merge-reason') . ':</b>&nbsp;&nbsp;' . $reason;
             $new_thread->format = $thread->format;
             $new_thread->ip_address = $thread->ip_address;
 
@@ -2292,7 +2402,7 @@ class TicketController extends Controller
             $new_parent_thread->user_id = Auth::user()->id;
             $new_parent_thread->is_internal = 1;
             $new_parent_thread->title = $thread->title;
-            $new_parent_thread->body = Lang::get('lang.ticket')."&nbsp;<a href='".route('ticket.thread', [$value])."'>#".$ticket->ticket_number.'</a>&nbsp'.Lang::get('lang.ticket_merged').'<br><br><b>'.Lang::get('lang.merge-reason').':</b>&nbsp;&nbsp;'.$reason;
+            $new_parent_thread->body = Lang::get('lang.ticket') . "&nbsp;<a href='" . route('ticket.thread', [$value]) . "'>#" . $ticket->ticket_number . '</a>&nbsp' . Lang::get('lang.ticket_merged') . '<br><br><b>' . Lang::get('lang.merge-reason') . ':</b>&nbsp;&nbsp;' . $reason;
             $new_parent_thread->format = $parent_thread->format;
             $new_parent_thread->ip_address = $parent_thread->ip_address;
             if ($new_thread->save() && $new_parent_thread->save()) {
@@ -2309,11 +2419,11 @@ class TicketController extends Controller
     public function getParentTickets($id)
     {
         $title = Ticket_Thread::select('title')->where('ticket_id', '=', $id)->first();
-        echo "<option value='$id'>".$title->title.'</option>';
+        echo "<option value='$id'>" . $title->title . '</option>';
         $tickets = Input::get('data1');
         foreach ($tickets as $value) {
             $title = Ticket_Thread::select('title')->where('ticket_id', '=', $value)->first();
-            echo "<option value='$value'>".$title->title.'</option>';
+            echo "<option value='$value'>" . $title->title . '</option>';
         }
     }
 
@@ -2328,17 +2438,17 @@ class TicketController extends Controller
     {
         return "<script>
                 var timeoutId;
-                $('#tool".$ticketid."').hover(function() {
+                $('#tool" . $ticketid . "').hover(function() {
                     if (!timeoutId) {
                         timeoutId = window.setTimeout(function() {
                         timeoutId = null; // EDIT: added this line
                                 $.ajax({
-                                url:'".url('ticket/tooltip')."',
+                                url:'" . url('ticket/tooltip') . "',
                                 dataType:'html',
                                 type:'get',
-                                data:{'ticketid':".$ticketid."},
+                                data:{'ticketid':" . $ticketid . "},
                                 success : function(html){
-                                    $('#tooltip".$ticketid."').html(html);
+                                    $('#tooltip" . $ticketid . "').html(html);
                                 },
                             });
                         }, 2000);
@@ -2364,11 +2474,11 @@ class TicketController extends Controller
             $tooltip = '';
 
             foreach ($threads as $thread) {
-                $tooltip .= '<b>'.$thread->user->user_name.' ('.$thread->poster.')</b></br>'
-                    .$thread->purify().'<br><hr>';
+                $tooltip .= '<b>' . $thread->user->user_name . ' (' . $thread->poster . ')</b></br>'
+                    . $thread->purify() . '<br><hr>';
             }
 
-            $tooltip .= 'This ticket has '.$numThreads.' threads.';
+            $tooltip .= 'This ticket has ' . $numThreads . ' threads.';
 
             return $tooltip;
         }
@@ -2389,14 +2499,14 @@ class TicketController extends Controller
                     //                $sla_plan = Sla_plan::where('id', '=', $overdue->sla)->first();
 
                     $ovadate = $overdue->created_at;
-                    $new_date = date_add($ovadate, date_interval_create_from_date_string($workflow->days.' days')).'<br/><br/>';
+                    $new_date = date_add($ovadate, date_interval_create_from_date_string($workflow->days . ' days')) . '<br/><br/>';
                     if (date('Y-m-d H:i:s') > $new_date) {
                         $i++;
                         $overdue->status = 3;
                         $overdue->closed = 1;
                         $overdue->closed_at = date('Y-m-d H:i:s');
                         $overdue->save();
-//        if($workflow->send_email == 1) {
+                        //        if($workflow->send_email == 1) {
 //             $this->PhpMailController->sendmail($from = $this->PhpMailController->mailfrom('0', $overdue->dept_id), $to = ['name' => $user_name, 'email' => $email], $message = ['subject' => $ticket_subject.'[#'.$ticket_number.']', 'scenario' => 'close-ticket'], $template_variables = ['ticket_number' => $ticket_number]);
 //        }
                     }
@@ -2422,8 +2532,8 @@ class TicketController extends Controller
     public function checkUserVerificationStatus()
     {
         $status = CommonSettings::select('status')
-                ->where('option_name', '=', 'send_otp')
-                ->first();
+            ->where('option_name', '=', 'send_otp')
+            ->first();
         if ($status->status == 0 || $status->status == '0') {
             return 1;
         } else {
@@ -2446,12 +2556,12 @@ class TicketController extends Controller
         try {
             $threads = new Ticket_Thread();
             $thread = $threads->leftJoin('tickets', 'ticket_thread.ticket_id', '=', 'tickets.id')
-                    ->leftJoin('users', 'ticket_thread.user_id', '=', 'users.id')
-                    ->where('ticket_thread.id', $threadid)
-                    ->first();
+                ->leftJoin('users', 'ticket_thread.user_id', '=', 'users.id')
+                ->where('ticket_thread.id', $threadid)
+                ->first();
             //dd($thread);
             if (!$thread) {
-                throw new Exception('Sorry we can not find your request');
+                throw new Exception(__('Sorry we can not find your request'));
             }
             $company = \App\Model\helpdesk\Settings\Company::where('id', '=', '1')->first();
             $system = \App\Model\helpdesk\Settings\System::where('id', '=', '1')->first();
@@ -2663,7 +2773,7 @@ class TicketController extends Controller
         if ($exist) {
             $content = \File::get($path);
             $type = \File::extension($path);
-            $base64 = 'data:image/'.$type.';base64,'.base64_encode($content);
+            $base64 = 'data:image/' . $type . ';base64,' . base64_encode($content);
         }
 
         return $base64;
@@ -2741,115 +2851,115 @@ class TicketController extends Controller
     public static function genreateTableJson($tickets)
     {
         return DataTables::of($tickets)
-                        ->editColumn('id', function ($tickets) {
-                            $rep = ($tickets->last_replier == 'client') ? '#F39C12'
-                                        : '#000';
+            ->editColumn('id', function ($tickets) {
+                $rep = ($tickets->last_replier == 'client') ? '#F39C12'
+                    : '#000';
 
-                            return "<center><input type='checkbox' name='select_all[]' id='".$tickets->id."' onclick='someFunction(this.id)' class='selectval icheckbox_flat-blue ".$tickets->color.' '.$rep."' value='".$tickets->id."'></input></center>";
-                        })
-                        ->editColumn('title', function ($tickets) {
-                            if (isset($tickets->ticket_title)) {
-                                $string = utfEncoding($tickets->ticket_title);
-                                if (strlen($string) > 25) {
-                                    $string = Str::limit($string, 30).'...';
-                                }
-                            } else {
-                                $string = Lang::get('lang.no-subject');
-                            }
+                return "<center><input type='checkbox' name='select_all[]' id='" . $tickets->id . "' onclick='someFunction(this.id)' class='selectval icheckbox_flat-blue " . $tickets->color . ' ' . $rep . "' value='" . $tickets->id . "'></input></center>";
+            })
+            ->editColumn('title', function ($tickets) {
+                if (isset($tickets->ticket_title)) {
+                    $string = utfEncoding($tickets->ticket_title);
+                    if (strlen($string) > 25) {
+                        $string = Str::limit($string, 30) . '...';
+                    }
+                } else {
+                    $string = Lang::get('lang.no-subject');
+                }
 
-                            $collab = $tickets->countcollaborator;
-                            if ($collab > 0) {
-                                $collabString = '&nbsp;<i class="fa fa-users" title="'.Lang::get('lang.ticket_has_collaborator').'"></i>';
-                            } else {
-                                $collabString = null;
-                            }
+                $collab = $tickets->countcollaborator;
+                if ($collab > 0) {
+                    $collabString = '&nbsp;<i class="fa fa-users" title="' . Lang::get('lang.ticket_has_collaborator') . '"></i>';
+                } else {
+                    $collabString = null;
+                }
 
-                            $attachCount = $tickets->countattachment;
-                            if ($attachCount > 0) {
-                                $attachString = '&nbsp;<i class="fa fa-paperclip" title="'.Lang::get('lang.ticket_has_attachments').'"></i>';
-                            } else {
-                                $attachString = '';
-                            }
+                $attachCount = $tickets->countattachment;
+                if ($attachCount > 0) {
+                    $attachString = '&nbsp;<i class="fa fa-paperclip" title="' . Lang::get('lang.ticket_has_attachments') . '"></i>';
+                } else {
+                    $attachString = '';
+                }
 
-                            $css = $tickets->css;
-                            $source = $tickets->source;
-                            $titles = '';
-                            if ($tickets->ticket_title) {
-                                $titles = $tickets->ticket_title;
-                            }
+                $css = $tickets->css;
+                $source = $tickets->source;
+                $titles = '';
+                if ($tickets->ticket_title) {
+                    $titles = $tickets->ticket_title;
+                }
 
-                            $due = '';
-                            if ($tickets->duedate != null) {
-                                $now = strtotime(\Carbon\Carbon::now()->tz(timezone()));
-                                $duedate = strtotime($tickets->duedate);
+                $due = '';
+                if ($tickets->duedate != null) {
+                    $now = strtotime(\Carbon\Carbon::now()->tz(timezone()));
+                    $duedate = strtotime($tickets->duedate);
 
-                                if ($duedate - $now < 0) {
-                                    $due = '&nbsp;<span style="background-color: rgba(221, 75, 57, 0.67) !important" title="'.Lang::get('lang.is_overdue').'" class="label label-danger">'.Lang::get('lang.overdue').'</span>';
-                                } else {
-                                    if (date('Ymd', $duedate) == date('Ymd', $now)) {
-                                        $due = '&nbsp;<span style="background-color: rgba(240, 173, 78, 0.67) !important" title="'.Lang::get('lang.going-overdue-today').'" class="label label-warning">'.Lang::get('lang.duetoday').'</span>';
-                                    }
-                                }
-                            }
+                    if ($duedate - $now < 0) {
+                        $due = '&nbsp;<span style="background-color: rgba(221, 75, 57, 0.67) !important" title="' . Lang::get('lang.is_overdue') . '" class="label label-danger">' . Lang::get('lang.overdue') . '</span>';
+                    } else {
+                        if (date('Ymd', $duedate) == date('Ymd', $now)) {
+                            $due = '&nbsp;<span style="background-color: rgba(240, 173, 78, 0.67) !important" title="' . Lang::get('lang.going-overdue-today') . '" class="label label-warning">' . Lang::get('lang.duetoday') . '</span>';
+                        }
+                    }
+                }
 
-                            $thread_count = '('.$tickets->countthread.')';
-                            if (Lang::getLocale() == 'ar') {
-                                $thread_count = '&rlm;('.$tickets->countthread.')';
-                            }
+                $thread_count = '(' . $tickets->countthread . ')';
+                if (Lang::getLocale() == 'ar') {
+                    $thread_count = '&rlm;(' . $tickets->countthread . ')';
+                }
 
-                            $tooltip_script = self::tooltip($tickets->id);
+                $tooltip_script = self::tooltip($tickets->id);
 
-                            return "<div class='tooltip1' id='tool".$tickets->id."'>
-                            <a href='".route('ticket.thread', [$tickets->id])."'>".$string."&nbsp;<span style='color:green'>".$thread_count."</span>
-                            </a> <span><i style='color:green' title='".Lang::get('lang.ticket_created_source', ['source' => $source])."' class='".$css."'></i></span>".$collabString.$attachString.$due.$tooltip_script.
-                                    "<span class='tooltiptext' id='tooltip".$tickets->id."' style='height:auto;width:300px;height:200px;overflow:scroll;background-color:#fff;color:black;border-radius:3px;border:2px solid gainsboro;position:absolute;z-index:1;top:150%;left:50%;margin-left:-23px;word-wrap:break-word;padding:10px;'>".Lang::get('lang.loading').'</span></div>';
-                        })
-                        ->editColumn('ticket_number', function ($tickets) {
-                            return "<a href='".route('ticket.thread', [$tickets->id])."' class='$".ucfirst($tickets->priority)."*' title='".Lang::get('lang.click-here-to-see-more-details')."'>#".$tickets->ticket_number.'</a>';
-                        })
-                        ->editColumn('c_uname', function ($tickets) {
-                            $from = $tickets->c_fname;
-                            $url = route('user.show', $tickets->c_uid);
-                            $name = $tickets->c_uname;
-                            if ($from) {
-                                $name = utfEncoding($tickets->c_fname).' '.utfEncoding($tickets->c_lname);
-                            }
+                return "<div class='tooltip1' id='tool" . $tickets->id . "'>
+                            <a href='" . route('ticket.thread', [$tickets->id]) . "'>" . $string . "&nbsp;<span style='color:green'>" . $thread_count . "</span>
+                            </a> <span><i style='color:green' title='" . Lang::get('lang.ticket_created_source', ['source' => $source]) . "' class='" . $css . "'></i></span>" . $collabString . $attachString . $due . $tooltip_script .
+                    "<span class='tooltiptext' id='tooltip" . $tickets->id . "' style='height:auto;width:300px;height:200px;overflow:scroll;background-color:#fff;color:black;border-radius:3px;border:2px solid gainsboro;position:absolute;z-index:1;top:150%;left:50%;margin-left:-23px;word-wrap:break-word;padding:10px;'>" . Lang::get('lang.loading') . '</span></div>';
+            })
+            ->editColumn('ticket_number', function ($tickets) {
+                return "<a href='" . route('ticket.thread', [$tickets->id]) . "' class='$" . ucfirst($tickets->priority) . "*' title='" . Lang::get('lang.click-here-to-see-more-details') . "'>#" . $tickets->ticket_number . '</a>';
+            })
+            ->editColumn('c_uname', function ($tickets) {
+                $from = $tickets->c_fname;
+                $url = route('user.show', $tickets->c_uid);
+                $name = $tickets->c_uname;
+                if ($from) {
+                    $name = utfEncoding($tickets->c_fname) . ' ' . utfEncoding($tickets->c_lname);
+                }
 
-                            $color = '';
-                            if ($tickets->verified == 0 || $tickets->verified == '0') {
-                                $color = "<i class='fa fa-exclamation-triangle'  title='".Lang::get('lang.accoutn-not-verified')."'></i>";
-                            }
+                $color = '';
+                if ($tickets->verified == 0 || $tickets->verified == '0') {
+                    $color = "<i class='fa fa-exclamation-triangle'  title='" . Lang::get('lang.accoutn-not-verified') . "'></i>";
+                }
 
-                            return "<a href='".$url."' title='".Lang::get('lang.see-profile1').' '.strip_tags($name).'&apos;'.Lang::get('lang.see-profile2')."'><span style='color:#508983'>".Str::limit(strip_tags($name), 30).' <span style="color:#f75959">'.$color.'</span></span></a>';
-                        })
-                        ->editColumn('a_uname', function ($tickets) {
-                            if ($tickets->assigned_to == null && $tickets->name == null) {
-                                return "<span style='color:red'>".Lang::get('lang.Unassigned').'</span>';
-                            } else {
-                                $assign = $tickets->assign_user_name;
-                                if ($tickets->assigned_to != null) {
-                                    $assign = utfEncoding($tickets->a_fname).' '.utfEncoding($tickets->a_lname);
-                                    $url = route('user.show', $tickets->assigned_to);
+                return "<a href='" . $url . "' title='" . Lang::get('lang.see-profile1') . ' ' . strip_tags($name) . '&apos;' . Lang::get('lang.see-profile2') . "'><span style='color:#508983'>" . Str::limit(strip_tags($name), 30) . ' <span style="color:#f75959">' . $color . '</span></span></a>';
+            })
+            ->editColumn('a_uname', function ($tickets) {
+                if ($tickets->assigned_to == null && $tickets->name == null) {
+                    return "<span style='color:red'>" . Lang::get('lang.Unassigned') . '</span>';
+                } else {
+                    $assign = $tickets->assign_user_name;
+                    if ($tickets->assigned_to != null) {
+                        $assign = utfEncoding($tickets->a_fname) . ' ' . utfEncoding($tickets->a_lname);
+                        $url = route('user.show', $tickets->assigned_to);
 
-                                    return "<a href='".$url."' title='".Lang::get('lang.see-profile1').' '.strip_tags($assign).'&apos;'.Lang::get('lang.see-profile2')."'><span style='color:green'>".mb_substr(strip_tags($assign), 0, 30, 'UTF-8').'</span></a>';
-                                } else {
-                                    $url1 = '#';
+                        return "<a href='" . $url . "' title='" . Lang::get('lang.see-profile1') . ' ' . strip_tags($assign) . '&apos;' . Lang::get('lang.see-profile2') . "'><span style='color:green'>" . mb_substr(strip_tags($assign), 0, 30, 'UTF-8') . '</span></a>';
+                    } else {
+                        $url1 = '#';
 
-                                    return "<a href='".$url1."' title='".Lang::get('lang.see-profile1').' '.ucfirst(strip_tags($tickets->name)).'&apos;'.Lang::get('lang.see-profile2')."'><span style='color:green'>".mb_substr(ucfirst(strip_tags($tickets->name)), 0, 30, 'UTF-8').'</span></a>';
-                                }
-                            }
-                        })
-                        ->editColumn('updated_at', function ($tickets) {
-                            $TicketDatarow = $tickets->updated_at;
-                            $updated = '--';
-                            if ($TicketDatarow) {
-                                $updated = $tickets->updated_at;
-                            }
+                        return "<a href='" . $url1 . "' title='" . Lang::get('lang.see-profile1') . ' ' . ucfirst(strip_tags($tickets->name)) . '&apos;' . Lang::get('lang.see-profile2') . "'><span style='color:green'>" . mb_substr(ucfirst(strip_tags($tickets->name)), 0, 30, 'UTF-8') . '</span></a>';
+                    }
+                }
+            })
+            ->editColumn('updated_at', function ($tickets) {
+                $TicketDatarow = $tickets->updated_at;
+                $updated = '--';
+                if ($TicketDatarow) {
+                    $updated = $tickets->updated_at;
+                }
 
-                            return '<span style="display:none">'.$updated.'</span>'.UTC::usertimezone($updated);
-                        })
-                        ->rawColumns(['id', 'title', 'ticket_number', 'c_uname', 'a_uname', 'updated_at'])
-                        ->make();
+                return '<span style="display:none">' . $updated . '</span>' . UTC::usertimezone($updated);
+            })
+            ->rawColumns(['id', 'title', 'ticket_number', 'c_uname', 'a_uname', 'updated_at'])
+            ->make();
     }
 
     /**
@@ -2870,17 +2980,17 @@ class TicketController extends Controller
     public function inbox_ticket_list()
     {
         $table = \Datatable::table()
-                ->addColumn(
-                    '',
-                    Lang::get('lang.subject'),
-                    Lang::get('lang.ticket_id'),
-                    Lang::get('lang.priority'),
-                    Lang::get('lang.from'),
-                    Lang::get('lang.assigned_to'),
-                    Lang::get('lang.last_activity'),
-                    Lang::get('lang.created-at')
-                )
-                ->noScript();
+            ->addColumn(
+                '',
+                Lang::get('lang.subject'),
+                Lang::get('lang.ticket_id'),
+                Lang::get('lang.priority'),
+                Lang::get('lang.from'),
+                Lang::get('lang.assigned_to'),
+                Lang::get('lang.last_activity'),
+                Lang::get('lang.created-at')
+            )
+            ->noScript();
 
         return view('themes.default1.agent.helpdesk.ticket.inbox', compact('table'));
     }
@@ -2893,17 +3003,17 @@ class TicketController extends Controller
     public function open_ticket_list()
     {
         $table = \Datatable::table()
-                ->addColumn(
-                    '',
-                    Lang::get('lang.subject'),
-                    Lang::get('lang.ticket_id'),
-                    Lang::get('lang.priority'),
-                    Lang::get('lang.from'),
-                    Lang::get('lang.assigned_to'),
-                    Lang::get('lang.last_activity'),
-                    Lang::get('lang.created-at')
-                )
-                ->noScript();
+            ->addColumn(
+                '',
+                Lang::get('lang.subject'),
+                Lang::get('lang.ticket_id'),
+                Lang::get('lang.priority'),
+                Lang::get('lang.from'),
+                Lang::get('lang.assigned_to'),
+                Lang::get('lang.last_activity'),
+                Lang::get('lang.created-at')
+            )
+            ->noScript();
 
         return view('themes.default1.agent.helpdesk.ticket.open', compact('table'));
     }
@@ -2916,17 +3026,17 @@ class TicketController extends Controller
     public function answered_ticket_list()
     {
         $table = \Datatable::table()
-                ->addColumn(
-                    '',
-                    Lang::get('lang.subject'),
-                    Lang::get('lang.ticket_id'),
-                    Lang::get('lang.priority'),
-                    Lang::get('lang.from'),
-                    Lang::get('lang.assigned_to'),
-                    Lang::get('lang.last_activity'),
-                    Lang::get('lang.created-at')
-                )
-                ->noScript();
+            ->addColumn(
+                '',
+                Lang::get('lang.subject'),
+                Lang::get('lang.ticket_id'),
+                Lang::get('lang.priority'),
+                Lang::get('lang.from'),
+                Lang::get('lang.assigned_to'),
+                Lang::get('lang.last_activity'),
+                Lang::get('lang.created-at')
+            )
+            ->noScript();
 
         return view('themes.default1.agent.helpdesk.ticket.answered', compact('table'));
     }
@@ -2939,17 +3049,17 @@ class TicketController extends Controller
     public function myticket_ticket_list()
     {
         $table = \Datatable::table()
-                ->addColumn(
-                    '',
-                    Lang::get('lang.subject'),
-                    Lang::get('lang.ticket_id'),
-                    Lang::get('lang.priority'),
-                    Lang::get('lang.from'),
-                    Lang::get('lang.assigned_to'),
-                    Lang::get('lang.last_activity'),
-                    Lang::get('lang.created-at')
-                )
-                ->noScript();
+            ->addColumn(
+                '',
+                Lang::get('lang.subject'),
+                Lang::get('lang.ticket_id'),
+                Lang::get('lang.priority'),
+                Lang::get('lang.from'),
+                Lang::get('lang.assigned_to'),
+                Lang::get('lang.last_activity'),
+                Lang::get('lang.created-at')
+            )
+            ->noScript();
 
         return view('themes.default1.agent.helpdesk.ticket.myticket', compact('table'));
     }
@@ -2962,17 +3072,17 @@ class TicketController extends Controller
     public function overdue_ticket_list()
     {
         $table = \Datatable::table()
-                ->addColumn(
-                    '',
-                    Lang::get('lang.subject'),
-                    Lang::get('lang.ticket_id'),
-                    Lang::get('lang.priority'),
-                    Lang::get('lang.from'),
-                    Lang::get('lang.assigned_to'),
-                    Lang::get('lang.last_activity'),
-                    Lang::get('lang.created-at')
-                )
-                ->noScript();
+            ->addColumn(
+                '',
+                Lang::get('lang.subject'),
+                Lang::get('lang.ticket_id'),
+                Lang::get('lang.priority'),
+                Lang::get('lang.from'),
+                Lang::get('lang.assigned_to'),
+                Lang::get('lang.last_activity'),
+                Lang::get('lang.created-at')
+            )
+            ->noScript();
 
         return view('themes.default1.agent.helpdesk.ticket.overdue', compact('table'));
     }
@@ -2985,17 +3095,17 @@ class TicketController extends Controller
     public function dueTodayTicketlist()
     {
         $table = \Datatable::table()
-                ->addColumn(
-                    '',
-                    Lang::get('lang.subject'),
-                    Lang::get('lang.ticket_id'),
-                    Lang::get('lang.priority'),
-                    Lang::get('lang.from'),
-                    Lang::get('lang.assigned_to'),
-                    Lang::get('lang.last_activity'),
-                    Lang::get('lang.created-at')
-                )
-                ->noScript();
+            ->addColumn(
+                '',
+                Lang::get('lang.subject'),
+                Lang::get('lang.ticket_id'),
+                Lang::get('lang.priority'),
+                Lang::get('lang.from'),
+                Lang::get('lang.assigned_to'),
+                Lang::get('lang.last_activity'),
+                Lang::get('lang.created-at')
+            )
+            ->noScript();
 
         return view('themes.default1.agent.helpdesk.ticket.duetodayticket', compact('table'));
     }
@@ -3008,17 +3118,17 @@ class TicketController extends Controller
     public function closed_ticket_list()
     {
         $table = \Datatable::table()
-                ->addColumn(
-                    '',
-                    Lang::get('lang.subject'),
-                    Lang::get('lang.ticket_id'),
-                    Lang::get('lang.priority'),
-                    Lang::get('lang.from'),
-                    Lang::get('lang.assigned_to'),
-                    Lang::get('lang.last_activity'),
-                    Lang::get('lang.created-at')
-                )
-                ->noScript();
+            ->addColumn(
+                '',
+                Lang::get('lang.subject'),
+                Lang::get('lang.ticket_id'),
+                Lang::get('lang.priority'),
+                Lang::get('lang.from'),
+                Lang::get('lang.assigned_to'),
+                Lang::get('lang.last_activity'),
+                Lang::get('lang.created-at')
+            )
+            ->noScript();
 
         return view('themes.default1.agent.helpdesk.ticket.closed', compact('table'));
     }
@@ -3031,17 +3141,17 @@ class TicketController extends Controller
     public function assigned_ticket_list()
     {
         $table = \Datatable::table()
-                ->addColumn(
-                    '',
-                    Lang::get('lang.subject'),
-                    Lang::get('lang.ticket_id'),
-                    Lang::get('lang.priority'),
-                    Lang::get('lang.from'),
-                    Lang::get('lang.assigned_to'),
-                    Lang::get('lang.last_activity'),
-                    Lang::get('lang.created-at')
-                )
-                ->noScript();
+            ->addColumn(
+                '',
+                Lang::get('lang.subject'),
+                Lang::get('lang.ticket_id'),
+                Lang::get('lang.priority'),
+                Lang::get('lang.from'),
+                Lang::get('lang.assigned_to'),
+                Lang::get('lang.last_activity'),
+                Lang::get('lang.created-at')
+            )
+            ->noScript();
 
         return view('themes.default1.agent.helpdesk.ticket.assigned', compact('table'));
     }
@@ -3055,10 +3165,10 @@ class TicketController extends Controller
     {
         $dept = Department::where('name', '=', $id)->first();
         if (Auth::user()->role == 'agent') {
-            if (Auth::user()->primary_dpt == $dept->id) {
+            if ($dept && in_array($dept->id, \App\Services\VisibiliteTickets::departements())) {
                 return view('themes.default1.agent.helpdesk.dept-ticket.tickets', compact('id'));
             } else {
-                return redirect()->back()->with('fails', 'Unauthorised!');
+                return redirect()->back()->with('fails', __('Unauthorised!'));
             }
         } else {
             return view('themes.default1.agent.helpdesk.dept-ticket.tickets', compact('id'));
@@ -3068,23 +3178,22 @@ class TicketController extends Controller
     public function deptTicket($dept, $status)
     {
         if (\Auth::user()->role === 'agent') {
-            $dept2 = Department::where('id', '=', \Auth::user()->primary_dpt)->first();
-            if ($dept !== $dept2->name) {
+            if (!Department::where('name', $dept)->whereIn('id', \App\Services\VisibiliteTickets::departements())->exists()) {
                 return redirect()->back()->with('fails', Lang::get('lang.unauthorized_access'));
             }
         }
         $table = \Datatable::table()
-                ->addColumn(
-                    '',
-                    Lang::get('lang.subject'),
-                    Lang::get('lang.ticket_id'),
-                    Lang::get('lang.priority'),
-                    Lang::get('lang.from'),
-                    Lang::get('lang.assigned_to'),
-                    Lang::get('lang.last_activity'),
-                    Lang::get('lang.created-at')
-                )
-                ->noScript();
+            ->addColumn(
+                '',
+                Lang::get('lang.subject'),
+                Lang::get('lang.ticket_id'),
+                Lang::get('lang.priority'),
+                Lang::get('lang.from'),
+                Lang::get('lang.assigned_to'),
+                Lang::get('lang.last_activity'),
+                Lang::get('lang.created-at')
+            )
+            ->noScript();
 
         return view('themes.default1.agent.helpdesk.dept-ticket.tickets', compact('dept', 'status', 'table'));
     }
@@ -3097,17 +3206,17 @@ class TicketController extends Controller
     public function trash()
     {
         $table = \Datatable::table()
-                ->addColumn(
-                    '',
-                    Lang::get('lang.subject'),
-                    Lang::get('lang.ticket_id'),
-                    Lang::get('lang.priority'),
-                    Lang::get('lang.from'),
-                    Lang::get('lang.assigned_to'),
-                    Lang::get('lang.last_activity'),
-                    Lang::get('lang.created-at')
-                )
-                ->noScript();
+            ->addColumn(
+                '',
+                Lang::get('lang.subject'),
+                Lang::get('lang.ticket_id'),
+                Lang::get('lang.priority'),
+                Lang::get('lang.from'),
+                Lang::get('lang.assigned_to'),
+                Lang::get('lang.last_activity'),
+                Lang::get('lang.created-at')
+            )
+            ->noScript();
 
         return view('themes.default1.agent.helpdesk.ticket.trash', compact('table'));
     }
@@ -3120,17 +3229,17 @@ class TicketController extends Controller
     public function unassigned()
     {
         $table = \Datatable::table()
-                ->addColumn(
-                    '',
-                    Lang::get('lang.subject'),
-                    Lang::get('lang.ticket_id'),
-                    Lang::get('lang.priority'),
-                    Lang::get('lang.from'),
-                    Lang::get('lang.assigned_to'),
-                    Lang::get('lang.last_activity'),
-                    Lang::get('lang.created-at')
-                )
-                ->noScript();
+            ->addColumn(
+                '',
+                Lang::get('lang.subject'),
+                Lang::get('lang.ticket_id'),
+                Lang::get('lang.priority'),
+                Lang::get('lang.from'),
+                Lang::get('lang.assigned_to'),
+                Lang::get('lang.last_activity'),
+                Lang::get('lang.created-at')
+            )
+            ->noScript();
 
         return view('themes.default1.agent.helpdesk.ticket.unassigned', compact('table'));
     }
@@ -3143,17 +3252,17 @@ class TicketController extends Controller
     public function myticket()
     {
         $table = \Datatable::table()
-                ->addColumn(
-                    '',
-                    Lang::get('lang.subject'),
-                    Lang::get('lang.ticket_id'),
-                    Lang::get('lang.priority'),
-                    Lang::get('lang.from'),
-                    Lang::get('lang.assigned_to'),
-                    Lang::get('lang.last_activity'),
-                    Lang::get('lang.created-at')
-                )
-                ->noScript();
+            ->addColumn(
+                '',
+                Lang::get('lang.subject'),
+                Lang::get('lang.ticket_id'),
+                Lang::get('lang.priority'),
+                Lang::get('lang.from'),
+                Lang::get('lang.assigned_to'),
+                Lang::get('lang.last_activity'),
+                Lang::get('lang.created-at')
+            )
+            ->noScript();
 
         return view('themes.default1.agent.helpdesk.ticket.myticket', compact('table'));
     }
@@ -3165,17 +3274,17 @@ class TicketController extends Controller
     {
         try {
             $table = \Datatable::table()
-                    ->addColumn(
-                        '',
-                        Lang::get('lang.subject'),
-                        Lang::get('lang.ticket_id'),
-                        Lang::get('lang.priority'),
-                        Lang::get('lang.from'),
-                        Lang::get('lang.assigned_to'),
-                        Lang::get('lang.last_activity'),
-                        Lang::get('lang.created-at')
-                    )
-                    ->noScript();
+                ->addColumn(
+                    '',
+                    Lang::get('lang.subject'),
+                    Lang::get('lang.ticket_id'),
+                    Lang::get('lang.priority'),
+                    Lang::get('lang.from'),
+                    Lang::get('lang.assigned_to'),
+                    Lang::get('lang.last_activity'),
+                    Lang::get('lang.created-at')
+                )
+                ->noScript();
 
             return view('themes.default1.agent.helpdesk.followup.followup', compact('table'));
         } catch (Exception $e) {
@@ -3194,13 +3303,13 @@ class TicketController extends Controller
     {
         return DataTables::of($tickets)
             ->addColumn('id', function ($tickets) {
-                return "<input type='checkbox' name='select_all[]' id='".$tickets->id."' onclick='someFunction(this.id)' class='selectval icheckbox_flat-blue' value='".$tickets->id."'></input>";
+                return "<input type='checkbox' name='select_all[]' id='" . $tickets->id . "' onclick='someFunction(this.id)' class='selectval icheckbox_flat-blue' value='" . $tickets->id . "'></input>";
             })
             ->addColumn('title', function ($tickets) {
                 if (isset($tickets->ticket_title)) {
                     $string = Str::limit($tickets->ticket_title, 20);
                 } else {
-                    $string = '(no subject)';
+                    $string = __('(no subject)');
                 }
                 $collab = $tickets->countcollaborator;
                 if ($collab > 0) {
@@ -3221,19 +3330,19 @@ class TicketController extends Controller
                 }
                 $tooltip_script = self::tooltip($tickets->id);
 
-                return "<div class='tooltip1' id='tool".$tickets->id."'>
-                            <a href='".route('ticket.thread', [$tickets->id])."'>".ucfirst($string)."&nbsp;<span style='color:green'>(".$tickets->countthread.") <i class='".$css."'></i></span>
-                            </a>".$collabString.$attachString.$tooltip_script.
-                            "<span class='tooltiptext'  id='tooltip".$tickets->id."'>Loading...</span></div>";
+                return "<div class='tooltip1' id='tool" . $tickets->id . "'>
+                            <a href='" . route('ticket.thread', [$tickets->id]) . "'>" . ucfirst($string) . "&nbsp;<span style='color:green'>(" . $tickets->countthread . ") <i class='" . $css . "'></i></span>
+                            </a>" . $collabString . $attachString . $tooltip_script .
+                    "<span class='tooltiptext'  id='tooltip" . $tickets->id . "'>Loading...</span></div>";
             })
             ->addColumn('ticket_number', function ($tickets) {
-                return "<a href='".route('ticket.thread', [$tickets->id])."' title='".$tickets->ticket_number."'>#".$tickets->ticket_number.'</a>';
+                return "<a href='" . route('ticket.thread', [$tickets->id]) . "' title='" . $tickets->ticket_number . "'>#" . $tickets->ticket_number . '</a>';
             })
             ->addColumn('priority', function ($tickets) {
                 $rep = ($tickets->last_replier == 'client') ? '#F39C12' : '#000';
                 $priority = $tickets->priority;
                 if ($priority != null) {
-                    $prio = '<button class="btn btn-xs '.$rep.'" style="background-color: '.$tickets->priority_color.'; color:#F7FBCB">'.ucfirst($tickets->priority).'</button>';
+                    $prio = '<button class="btn btn-xs ' . $rep . '" style="background-color: ' . $tickets->priority_color . '; color:#F7FBCB">' . ucfirst($tickets->priority) . '</button>';
                 } else {
                     $prio = $tickets->last_relier_role;
                 }
@@ -3245,46 +3354,68 @@ class TicketController extends Controller
                 $url = route('user.show', $tickets->user_id);
                 $name = '';
                 if ($from) {
-                    $name = $tickets->first_name.' '.$tickets->last_name;
+                    $name = $tickets->first_name . ' ' . $tickets->last_name;
                 } else {
                     $name = $tickets->user_name;
                 }
                 $color = '';
                 if ($tickets->verified == 0 || $tickets->verified == '0') {
-                    $color = "<i class='fa fa-exclamation-triangle'  title='".Lang::get('lang.accoutn-not-verified')."'></i>";
+                    $color = "<i class='fa fa-exclamation-triangle'  title='" . Lang::get('lang.accoutn-not-verified') . "'></i>";
                 }
 
-                return "<a href='".$url."' title='".Lang::get('lang.see-profile1').' '.ucfirst($tickets->user_name).'&apos;'.Lang::get('lang.see-profile2')."'><span style='color:#508983'>".ucfirst(Str::limit($name, 30)).' <span style="color:#f75959">'.$color.'</span></span></a>';
+                return "<a href='" . $url . "' title='" . Lang::get('lang.see-profile1') . ' ' . ucfirst($tickets->user_name) . '&apos;' . Lang::get('lang.see-profile2') . "'><span style='color:#508983'>" . ucfirst(Str::limit($name, 30)) . ' <span style="color:#f75959">' . $color . '</span></span></a>';
             })
             ->addColumn('assign_user_name', function ($tickets) {
                 if ($tickets->assigned_to == null) {
-                    return "<span style='color:red'>".Lang::get('lang.Unassigned').'</span>';
+                    return "<span style='color:red'>" . Lang::get('lang.Unassigned') . '</span>';
                 } else {
                     $assign = $tickets->assign_user_name;
                     $url = route('user.show', $tickets->assigned_to);
 
-                    return "<a href='".$url."' title='".Lang::get('lang.see-profile1').' '.ucfirst($tickets->assign_first_name).'&apos;'.Lang::get('lang.see-profile2')."'><span style='color:green'>".ucfirst($tickets->assign_first_name).' '.ucfirst($tickets->assign_last_name).'</span></a>';
+                    return "<a href='" . $url . "' title='" . Lang::get('lang.see-profile1') . ' ' . ucfirst($tickets->assign_first_name) . '&apos;' . Lang::get('lang.see-profile2') . "'><span style='color:green'>" . ucfirst($tickets->assign_first_name) . ' ' . ucfirst($tickets->assign_last_name) . '</span></a>';
                 }
             })
-                ->addColumn('updated_at', function ($tickets) {
-                    $TicketDatarow = $tickets->updated_at;
-                    $updated = '--';
-                    if ($TicketDatarow) {
-                        $updated = $tickets->updated_at;
-                    }
+            ->addColumn('updated_at', function ($tickets) {
+                $TicketDatarow = $tickets->updated_at;
+                $updated = '--';
+                if ($TicketDatarow) {
+                    $updated = $tickets->updated_at;
+                }
 
-                    return '<span style="display:none">'.$updated.'</span>'.UTC::usertimezone($updated);
-                })
-                ->addColumn('created_at', function ($tickets) {
-                    $TicketDatarow = $tickets->created_at;
-                    $updated = '--';
-                    if ($TicketDatarow) {
-                        $updated = $tickets->created_at;
-                    }
+                return '<span style="display:none">' . $updated . '</span>' . UTC::usertimezone($updated);
+            })
+            ->addColumn('created_at', function ($tickets) {
+                $TicketDatarow = $tickets->created_at;
+                $updated = '--';
+                if ($TicketDatarow) {
+                    $updated = $tickets->created_at;
+                }
 
-                    return '<span style="display:none">'.$updated.'</span>'.UTC::usertimezone($updated);
-                })
-                ->rawColumns(['id', 'title', 'ticket_number', 'priority', 'user_name', 'assign_user_name', 'updated_at', 'created_at'])
-                ->make();
+                return '<span style="display:none">' . $updated . '</span>' . UTC::usertimezone($updated);
+            })
+            ->rawColumns(['id', 'title', 'ticket_number', 'priority', 'user_name', 'assign_user_name', 'updated_at', 'created_at'])
+            ->make();
+    }
+
+    public function updateSubject(Request $request, $id)
+    {
+        $thread = Ticket_Thread::where('ticket_id', '=', $id)->first();
+        if (!$thread) {
+            return response()->json(['error' => __('Thread not found')], 404);
+        }
+
+        // Check permissions: only agents/admins can edit
+        if (!in_array(Auth::user()->role, ['admin', 'agent'])) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $request->validate([
+            'subject' => 'required|string|max:255',
+        ]);
+
+        $thread->title = $request->subject;
+        $thread->save();
+
+        return response()->json(['success' => __('Subject updated successfully')]);
     }
 }

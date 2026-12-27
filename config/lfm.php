@@ -8,10 +8,10 @@ return [
     // true : filter filename characters which are not alphanumeric, and replace them with '_'
     'alphanumeric_filename' => true,
 
-    'use_package_routes' => true,
+    'use_package_routes' => false, // declarees dans routes/web.php, reservees aux agents
     // set this to false to customize route for file manager
 
-    'middlewares' => ['web', 'auth'],
+    'middlewares' => ['web', 'auth', 'role.agent'],
     // determine middlewares that apply to all file manager routes
     // NOTE: for laravel 5.2, please use ['web', 'auth']
 

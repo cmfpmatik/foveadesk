@@ -186,7 +186,7 @@
 
                                             <img id="user_avatar" src="{{Auth::user()->profile_pic}}"class="avatar" alt="User Image" height="70" width="70"/>
 
-                                            <div><strong>Hello</strong></div>
+                                            <div><strong>{{ __('Hello') }}</strong></div>
 
                                             <p class="banner-title ellipsize_first_name h4">{{Auth::user()->first_name." ".Auth::user()->last_name}}</p>
 
@@ -218,7 +218,7 @@
                 <div class="form-border" style="z-index: 0;width: 95%;">
                     <div class="form-inline">
                         <div  class="form-group input-group" style="width: 100%;">
-                            <input  type="text" name="s" class="search-field form-control input-lg mr-3" title="Enter search term" placeholder="{{trans('lang.have_a_question?_type_your_search_term_here')}}"  required>
+                            <input  type="text" name="s" class="search-field form-control input-lg mr-3" title="{{ __('Enter search term') }}" placeholder="{{trans('lang.have_a_question?_type_your_search_term_here')}}"  required>
                             <span class="input-group-btn">
                                         <button type="submit" class="btn btn-custom btn-md" style="border-color: rgb(0, 192, 239); background-color: rgb(0, 154, 186);">{{trans('lang.search')}}</button>
                                     </span>

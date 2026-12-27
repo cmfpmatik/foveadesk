@@ -29,6 +29,7 @@ class DepartmentUpdate extends Request
     public function rules()
     {
         return [
+            'template_set' => 'nullable|exists:template_sets,id',
             'name' => 'required|max:30',
         ];
     }

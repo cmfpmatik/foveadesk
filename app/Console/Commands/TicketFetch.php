@@ -47,8 +47,6 @@ class TicketFetch extends Command
             $ticket = new \App\Model\helpdesk\Settings\Ticket();
             $controller->readmails($emails, $settings_email, $system, $ticket);
             event('ticket.fetch', ['event' => '']);
-            loging('fetching-ticket', 'Ticket has read', 'info');
-            //\Log::info('Ticket has read');
             $this->info('Ticket has read');
         }
     }

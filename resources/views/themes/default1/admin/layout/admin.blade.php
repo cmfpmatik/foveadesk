@@ -5,7 +5,7 @@
         <title>{{ strip_tags(optional(App\Model\helpdesk\Settings\System::where('id', '=', '1')->first())->name ?: 'SUPPORT CENTER') }}</title>
         <meta content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' name='viewport'>
         <!-- faveo favicon -->
-        <link href="{{asset("lb-faveo/media/images/favicon.ico")}}" rel="shortcut icon">
+        <link href="{{asset(config('foveadesk.icone'))}}" rel="shortcut icon">
                <!-- Bootstrap 4.3.1 -->
 {{--        <link href="{{asset("lb-faveo/css/bootstrap4.min.css")}}" rel="stylesheet" type="text/css" />--}}
 

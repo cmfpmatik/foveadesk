@@ -15,15 +15,14 @@ active
 </div>
     
 <div id="form-content">
-<center><h1>Environment Test</h1></center>
+<center><h1>Vérification du serveur</h1></center>
          @if (Session::has('fail_to_change'))
            <div class="woocommerce-message woocommerce-tracker" >
                 <p id="fail">{!!Session::get('fail_to_change')!!}</p>
             </div>
          @endif
 <?php
-define('PROBE_VERSION', '1.0');
-define('PROBE_FOR', 'FoveaDesk '. Config::get('app.version').' and Newer');
+$libelles = ['Ok' => 'OK', 'Warning' => 'Attention', 'Error' => 'Erreur'];
 define('STATUS_OK', 'Ok');
 define('STATUS_WARNING', 'Warning');
 define('STATUS_ERROR', 'Error');
@@ -39,27 +38,16 @@ class TestResult {
 ?>
 
 <div id="wrapper">
-    <h1>Probe</h1>
-
-        <b>Probe Version:</b>
-        <?php echo PROBE_VERSION?>
-        <br>
-        <b>Testing For:</b>
-        <?php echo PROBE_FOR?>
-        <br/>
-        <br/>
-    This test will check prerequisites required to install Faveo
-    
-    <br/><br/>
-    <p>NOTE:&nbsp;FAVEO doesn't work properly without JavaScript.  In order to install and run FAVEO to its full extent please make sure JavaScript is enabled in your browser.</p>
+    <p>Cette page vérifie que le serveur peut faire fonctionner FoveaDesk.</p>
+    <p>JavaScript doit être activé dans votre navigateur.</p>
      <?php
 
 function validate_php(&$results) {
     if (version_compare(PHP_VERSION, '8.1') != 1) {
-        $results[] = new TestResult('PHP version required in order to run FoveaDesk is PHP 7.1.* PHP version greater or lesser than 7.1 are not supported yet. Your PHP version: ' . PHP_VERSION, STATUS_ERROR);
+        $results[] = new TestResult('FoveaDesk demande PHP 8.1 ou plus récent (8.2 conseillé). Version actuelle : ' . PHP_VERSION, STATUS_ERROR);
         return false;
     } else {
-        $results[] = new TestResult('Your PHP version is ' . PHP_VERSION, STATUS_OK);
+        $results[] = new TestResult('Version de PHP : ' . PHP_VERSION, STATUS_OK);
         return true;
     } // if
 } // validate_php
@@ -105,13 +93,13 @@ function checkFilePermission(&$results)
         $f1 = '644';
     }
     if( $f1 >= '644' && $f2 >= '755') {
-        $results[] = new TestResult('File permission looks fine', STATUS_OK);
+        $results[] = new TestResult('Droits des fichiers corrects', STATUS_OK);
         return true;
     } else {
         if(isset($path1)){
-        $results[] = new TestResult('File permissions needed.<ul><b>Change file permission for following files</b><li>'.$path1.'%nbsp: \'644\'</li><li>'.$path2.'%nbsp: \'755\'</li></ul></br>Change the permission manually on your server or <a href="change-file-permission">click here.</a>', STATUS_ERROR);
+        $results[] = new TestResult('Droits insuffisants.<ul><b>Droits à donner sur ces fichiers</b><li>'.$path1.'&nbsp;: 644</li><li>'.$path2.'&nbsp;: 755</li></ul><br/>Changez-les sur le serveur, ou <a href="change-file-permission">essayez automatiquement</a>.', STATUS_ERROR);
         } else {
-            $results[] = new TestResult('File permissions needed.<ul><b>Change file permission to "755" for following files</b><li>'.$path2.'</li></ul></br>Change the permission manually on your server or <a href="change-file-permission">click here.</a>', STATUS_ERROR);
+            $results[] = new TestResult('Droits insuffisants.<ul><b>Droits à donner : 755</b><li>'.$path2.'</li></ul><br/>Changez-les sur le serveur, ou <a href="change-file-permission">essayez automatiquement</a>.', STATUS_ERROR);
         }
         return false;
     }
@@ -125,13 +113,13 @@ function checkFilePermission(&$results)
 function validate_memory_limit(&$results) {
     $memory_limit = php_config_value_to_bytes(ini_get('memory_limit'));
 
-    $formatted_memory_limit = $memory_limit === -1 ? 'unlimited' : format_file_size($memory_limit);
+    $formatted_memory_limit = $memory_limit === -1 ? 'illimitée' : format_file_size($memory_limit);
 
     if ($memory_limit === -1 || $memory_limit >= 67108864) {
-        $results[] = new TestResult('Your memory limit is: ' . $formatted_memory_limit, STATUS_OK);
+        $results[] = new TestResult('Mémoire autorisée pour PHP : ' . $formatted_memory_limit, STATUS_OK);
         return true;
     } else {
-        $results[] = new TestResult('Your memory is too low to complete the installation. Minimal value is 64MB, and you have it set to ' . $formatted_memory_limit, STATUS_ERROR);
+        $results[] = new TestResult('Mémoire insuffisante : il faut au moins 64 Mo, le réglage actuel est ' . $formatted_memory_limit, STATUS_ERROR);
         return false;
     } // if
 } // validate_memory_limit
@@ -144,10 +132,10 @@ function validate_memory_limit(&$results) {
  */
 function format_file_size($value) {
     $data = [
-        'TB' => 1099511627776,
-        'GB' => 1073741824,
-        'MB' => 1048576,
-        'kb' => 1024,
+        ' To' => 1099511627776,
+        ' Go' => 1073741824,
+        ' Mo' => 1048576,
+        ' ko' => 1024,
     ];
 
     // commented because of integer overflow on 32bit sistems
@@ -156,11 +144,11 @@ function format_file_size($value) {
     foreach ($data as $unit => $bytes) {
         $in_unit = $value / $bytes;
         if ($in_unit > 0.9) {
-            return trim(trim(number_format($in_unit, 2), '0'), '.') . $unit;
+            return rtrim(rtrim(number_format($in_unit, 2, ',', ''), '0'), ',') . $unit;
         } // if
     } // foreach
 
-    return $value . 'b';
+    return $value . ' octets';
 } // format_file_size
 
 function validate_zend_compatibility_mode(&$results) {
@@ -187,22 +175,22 @@ function validate_extensions(&$results) {
 
     foreach ($required_extensions as $required_extension) {
         if (extension_loaded($required_extension)) {
-            $results[] = new TestResult("Required extension '$required_extension' found", STATUS_OK);
+            $results[] = new TestResult("Extension « $required_extension » présente", STATUS_OK);
         } else {
-            $results[] = new TestResult("Extension '$required_extension' is required in order to run FoveaDesk ", STATUS_ERROR);
+            $results[] = new TestResult("Extension « $required_extension » absente : elle est indispensable", STATUS_ERROR);
             $ok = false;
         } // if
     } // foreach
 
     // Check for eAccelerator
     if (extension_loaded('eAccelerator') && ini_get('eaccelerator.enable')) {
-        $results[] = new TestResult("eAccelerator opcode cache enabled. <span class=\"details\">eAccelerator opcode cache causes FoveaDesk to crash. <a href=\"https://eaccelerator.net/wiki/Settings\">Disable it</a> for folder where Faveo Helpdesk is installed, or use APC instead: <a href=\"http://www.php.net/apc\">http://www.php.net/apc</a>.</span>", STATUS_ERROR);
+        $results[] = new TestResult("Le cache eAccelerator est actif et fait planter FoveaDesk : désactivez-le pour ce dossier.", STATUS_ERROR);
         $ok = false;
     } // if
 
     // Check for XCache
     if (extension_loaded('XCache') && ini_get('xcache.cacher')) {
-        $results[] = new TestResult("XCache opcode cache enabled. <span class=\"details\">XCache opcode cache causes FoveaDesk to crash. <a href=\"http://xcache.lighttpd.net/wiki/XcacheIni\">Disable it</a> for folder where Faveo Helpdesk is installed, or use APC instead: <a href=\"http://www.php.net/apc\">http://www.php.net/apc</a>.</span>", STATUS_ERROR);
+        $results[] = new TestResult("Le cache XCache est actif et fait planter FoveaDesk : désactivez-le pour ce dossier.", STATUS_ERROR);
         $ok = false;
     } // if
 
@@ -220,9 +208,9 @@ function validate_extensions(&$results) {
 
     foreach ($recommended_extensions as $recommended_extension => $recommended_extension_desc) {
         if (extension_loaded($recommended_extension)) {
-            $results[] = new TestResult("Recommended extension '$recommended_extension' found", STATUS_OK);
+            $results[] = new TestResult("Extension conseillée « $recommended_extension » présente", STATUS_OK);
         } else {
-            $results[] = new TestResult("Extension '$recommended_extension' was not found. <span class=\"details\">$recommended_extension_desc</span>", STATUS_WARNING);
+            $results[] = new TestResult("Extension « $recommended_extension » absente. <span class=\"details\">$recommended_extension_desc</span>", STATUS_WARNING);
         } // if
     } // foreach
 
@@ -242,10 +230,10 @@ function checkDisabledFunctions(&$results) {
         foreach ($required_functions as $value) {
             if($key == $value) {
                 if (strpos(ini_get('disable_functions'), $key) !== false) {
-                    $results[] = new TestResult("Function '$value' is required in order to run FoveaDesk. Please check php.ini to enable this function or contact your server administrator", STATUS_ERROR);
+                    $results[] = new TestResult("La fonction « $value » est indispensable : activez-la dans php.ini ou demandez-le à l’administrateur du serveur", STATUS_ERROR);
                     $ok = false;
                 } else {
-                    $results[] = new TestResult("All required functions found", STATUS_OK);
+                    $results[] = new TestResult("Toutes les fonctions nécessaires sont présentes", STATUS_OK);
                 }
             }
         }
@@ -257,9 +245,9 @@ function checkMaxExecutiontime(&$results)
 {
     $ok = true;
     if ((int)ini_get('max_execution_time') >=  120) {
-        $results[] = new TestResult("Maximum execution time is as per requirement.", STATUS_OK);
+        $results[] = new TestResult("Durée d’exécution autorisée suffisante", STATUS_OK);
     } else {
-        $results[] = new TestResult("Maximum execution time is too low. Recommneded execution time is 120 seconds ", STATUS_WARNING);
+        $results[] = new TestResult("Durée d’exécution autorisée trop courte : 120 secondes conseillées", STATUS_WARNING);
     }
     return $ok;
 }
@@ -280,7 +268,7 @@ $check_execution_time = checkMaxExecutiontime($results);
 <p class="setup-actions step">
 <?php 
 foreach ($results as $result) {
-    print '<span class="' . strtolower($result->status) . '">' . $result->status . '</span> &mdash; ' . $result->message . '<br/>';
+    print '<span class="' . strtolower($result->status) . '">' . $libelles[$result->status] . '</span> &mdash; ' . $result->message . '<br/>';
 } // foreach
 ?>
 </p>
@@ -290,15 +278,15 @@ if ($php_ok && $memory_ok && $extensions_ok && $file_permission && $required_fun
 </div>  
 
             <div class="woocommerce-message woocommerce-tracker" >
-                <p id="pass">OK, this system can run FoveaDesk</p>
+                <p id="pass">Ce serveur peut faire fonctionner FoveaDesk</p>
             </div>
 
 
     <form action="{{URL::route('postprerequisites')}}" method="post"  class="border-line">
         {{ csrf_field() }}
         <p class="setup-actions step">
-            <input type="submit" id="submitme" class="button-primary button button-large button-next" value="Continue">
-            <a href="{!! route('licence') !!}" class="button button-large button-next" style="float: left">Previous</a>
+            <input type="submit" id="submitme" class="button-primary button button-large button-next" value="Continuer">
+            <a href="{!! route('licence') !!}" class="button button-large button-next" style="float: left">Précédent</a>
         </p>
     </form>
 </br>
@@ -308,20 +296,20 @@ if ($php_ok && $memory_ok && $extensions_ok && $file_permission && $required_fun
     ?></div><br>
             
             <div class="woocommerce-message woocommerce-tracker" >
-                <p id="fail">This system does not meet FoveaDesk system requirements</p>
+                <p id="fail">Ce serveur ne remplit pas les conditions pour FoveaDesk</p>
             </div>
 <p class="setup-actions step">
-    <a href="{{URL::route('licence')}}" style="float: left"><button value="prev" class="button-primary button button-large">Previous</button></a>
-    <button disabled="" class="button-primary button button-large button-next" style="float: right">Continue</button>
+    <a href="{{URL::route('licence')}}" style="float: left"><button value="prev" class="button-primary button button-large">Précédent</button></a>
+    <button disabled="" class="button-primary button button-large button-next" style="float: right">Continuer</button>
 </p> <?php
 }
 ?>
 
 <div id="legend">
         {{-- <ul> --}}
-          <p><span class="ok">Ok</span> &mdash; All Ok<br/>
-          <span class="warning">Warning</span> &mdash; Not a deal breaker, but it's recommended to have this installed for some features to work<br/>
-          <span class="error">Error</span> &mdash; FoveaDesk require this feature and can't work without it</p>
+          <p><span class="ok">OK</span> &mdash; Tout va bien<br/>
+          <span class="warning">Attention</span> &mdash; Pas bloquant, mais conseillé pour certaines fonctions<br/>
+          <span class="error">Erreur</span> &mdash; Indispensable : FoveaDesk ne peut pas fonctionner sans</p>
         {{-- </ul> --}}
       </div>
 </div>

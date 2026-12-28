@@ -3,9 +3,6 @@
 use App\Http\Controllers\Installer;
 use Illuminate\Support\Facades\Route;
 
-Route::get('serial', [Installer\helpdesk\InstallController::class, 'serialkey'])->name('serialkey');
-Route::post('/post-serial', [Installer\helpdesk\InstallController::class, 'postSerialKeyToFaveo'])->name('post.serialkey');
-Route::post('/post-bill', [Installer\helpdesk\InstallController::class, 'returnFormBilling'])->name('return.bill');
 
 Route::get('/JavaScript-disabled', [Installer\helpdesk\InstallController::class, 'jsDisabled'])->name('js-disabled');
 Route::get('/step2', [Installer\helpdesk\InstallController::class, 'licence'])->name('licence');
@@ -19,7 +16,6 @@ Route::get('/step5', [Installer\helpdesk\InstallController::class, 'account'])->
 Route::post('/step6post', [Installer\helpdesk\InstallController::class, 'accountcheck'])->name('postaccount');
 Route::get('/final', [Installer\helpdesk\InstallController::class, 'finalize'])->name('final');
 Route::post('/finalpost', [Installer\helpdesk\InstallController::class, 'finalcheck'])->name('postfinal');
-Route::post('/postconnection', [Installer\helpdesk\InstallController::class, 'postconnection'])->name('postconnection');
 Route::get('/change-file-permission', [Installer\helpdesk\InstallController::class, 'changeFilePermission'])->name('change-permission');
 
 Route::get('create/env', [Installer\helpdesk\InstallController::class, 'createEnv'])->name('create.env');

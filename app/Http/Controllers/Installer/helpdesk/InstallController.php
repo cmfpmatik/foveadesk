@@ -66,7 +66,7 @@ class InstallController extends Controller
 
             return Redirect::route('configuration');
         } else {
-            return Redirect::route('licence')->with('fails', 'Failed! first accept the licence agreeement');
+            return Redirect::route('licence')->with('fails', 'Acceptez d’abord la licence');
         }
     }
 
@@ -232,6 +232,13 @@ class InstallController extends Controller
             'username'        => 'required|max:50|min:3',
             'password'        => 'required|min:6',
             'confirmpassword' => 'required|same:password',
+        ], [], [
+            'firstname'       => 'Prénom',
+            'Lastname'        => 'Nom',
+            'email'           => 'Adresse e-mail',
+            'username'        => 'Identifiant',
+            'password'        => 'Mot de passe',
+            'confirmpassword' => 'Confirmer le mot de passe',
         ]);
 
         if ($validator->fails()) {
@@ -251,12 +258,12 @@ class InstallController extends Controller
         // checking requested timezone for the admin and system
         $timezones = Timezones::where('name', '=', $request->input('timezone'))->first();
         if ($timezones == null) {
-            return redirect()->back()->with('fails', 'Invalid time-zone');
+            return redirect()->back()->with('fails', 'Fuseau horaire inconnu');
         }
         // checking requested date time format for the admin and system
         $date_time_format = Date_time_format::where('format', '=', $request->input('datetime'))->first();
         if ($date_time_format == null) {
-            return redirect()->back()->with('fails', 'invalid date-time format');
+            return redirect()->back()->with('fails', 'Format de date inconnu');
         }
 
         $lang_path = base_path('lang');
@@ -265,12 +272,12 @@ class InstallController extends Controller
         if (array_key_exists($language, \Config::get('languages')) && in_array($language, scandir($lang_path))) {
             // do something here
         } else {
-            return \Redirect::back()->with('fails', 'Invalid language');
+            return \Redirect::back()->with('fails', 'Langue inconnue');
         }
 
         $changed = UnAuth::changeLanguage($language);
         if (!$changed) {
-            return \Redirect::back()->with('fails', 'Invalid language');
+            return \Redirect::back()->with('fails', 'Langue inconnue');
         }
 
         $system = System::where('id', '=', 1)->first();
@@ -361,13 +368,13 @@ class InstallController extends Controller
             } else {
                 return Redirect::back()->with(
                     'fail_to_change',
-                    'We are unable to change file permission on your server please try to change permission manually.'
+                    'Les droits n’ont pas pu être changés : faites-le directement sur le serveur.'
                 );
             }
         } else {
             return Redirect::back()->with(
                 'fail_to_change',
-                'We are unable to change file permission on your server please try to change permission manually.'
+                'Les droits n’ont pas pu être changés : faites-le directement sur le serveur.'
             );
         }
     }
@@ -418,7 +425,7 @@ class InstallController extends Controller
         }
         if ($api) {
             $url = url('preinstall/check');
-            $result = ['success' => 'Environment configuration file has been created successfully', 'next' => 'Running pre migration test', 'api' => $url];
+            $result = ['success' => 'Fichier de réglages créé', 'next' => 'Vérification de la base', 'api' => $url];
 
             return response()->json(compact('result'));
         }
@@ -474,7 +481,7 @@ class InstallController extends Controller
         try {
             $check_for_pre_installation = System::select('id')->first();
             if ($check_for_pre_installation) {
-                throw new Exception('This database already has tables and data. Please provide fresh database', 100);
+                throw new Exception('Cette base contient déjà des données : indiquez une base vide', 100);
             }
         } catch (Exception $ex) {
             if ($ex->getCode() == 100) {
@@ -485,7 +492,7 @@ class InstallController extends Controller
         Artisan::call('key:generate', ['--force' => true]);
 
         $url = url('migrate');
-        $result = ['success' => 'Pre migration test has run successfully', 'next' => 'Migrating tables in database', 'api' => $url];
+        $result = ['success' => 'Base vérifiée', 'next' => 'Création des tables, cela peut prendre quelques minutes', 'api' => $url];
 
         return response()->json(compact('result'));
     }
@@ -502,13 +509,12 @@ class InstallController extends Controller
                 }
             }
         } catch (Exception $ex) {
-            dd($ex);
             $this->rollBackMigration();
             $result = ['error' => $ex->getMessage()];
 
             return response()->json(compact('result'), 500);
         }
-        $result = ['success' => 'Database has been setup successfully.'];
+        $result = ['success' => 'Base de données prête'];
 
         return response()->json(compact('result'));
     }
@@ -548,7 +554,7 @@ class InstallController extends Controller
 
             return response()->json(compact('result'), 500);
         }
-        $result = ['success' => 'Database has been setup successfully.'];
+        $result = ['success' => 'Base de données prête'];
 
         return response()->json(compact('result'));
     }

@@ -19,7 +19,7 @@ active
 @section('content')
  <div id="form-content">
 <div ng-app="myApp">
-        <h1 style="text-align: center;">Locale Information</h1>
+        <h1 style="text-align: center;">Compte et langue</h1>
         {!! Form::open(['url'=>route('postaccount'), 'id' => 'postaccount']) !!}
         
 
@@ -60,13 +60,13 @@ active
 
     <div ng-controller="MainController">
             <table>                
-                <p>Welcome to the five-minute FoveaDesk installation process! Just fill in the information below.</p>
-                <h1 style="border-top:1px solid #dedede; border-bottom:1px solid #dedede; padding: 10px 0px 10px 0px;">Personal Information</h1>
-                <p>Please provide the following information. Don’t worry, you can always change these settings later.</p>
+                <p>Dernière étape : créez le compte administrateur.</p>
+                <h1 style="border-top:1px solid #dedede; border-bottom:1px solid #dedede; padding: 10px 0px 10px 0px;">Administrateur</h1>
+                <p>Vous pourrez modifier ces informations plus tard.</p>
                 <div>
                     <tr>
                         <td>
-                            <label for="box1">{!! Lang::get('lang.name') !!}<span style="color
+                            <label for="box1">Prénom<span style="color
                                 : red;font-size:12px;">*</span></label>
                         </td>
                         <td>
@@ -79,7 +79,7 @@ active
                     </tr>
                     <tr>
                         <td>
-                            <label for="box2">Last Name<span style="color
+                            <label for="box2">Nom<span style="color
                                 : red;font-size:12px;">*</span></label>
                         </td>
                         <td>
@@ -92,7 +92,7 @@ active
                     </tr>
                     <tr>
                         <td>
-                            <label for="box2">Email<span style="color
+                            <label for="box2">Adresse e-mail<span style="color
                                 : red;font-size:12px;">*</span></label>
                         </td>
                         <td>
@@ -107,12 +107,12 @@ active
                 </div>
             </table>
             <table>
-                <h1>Login Information</h1>
+                <h1>Connexion</h1>
                 <div>
 
                     <tr>
                         <td>
-                            <label for="box4">User Name <span style="color
+                            <label for="box4">Identifiant <span style="color
                                     : red;font-size:12px;">*</span>
                             </label>
                         </td>
@@ -126,7 +126,7 @@ active
                     </tr>
                     <tr>
                         <td>
-                            <label for="box4">Password <span style="color
+                            <label for="box4">Mot de passe <span style="color
                                     : red;font-size:12px;">*</span>
                             </label>
                         </td>
@@ -140,7 +140,7 @@ active
                     </tr>
                     <tr>
                         <td>
-                            <label for="box5">Confirm Password<span style="color
+                            <label for="box5">Confirmer le mot de passe<span style="color
                                     : red;font-size:12px;">*</span>
                             </label>
                         </td>
@@ -155,7 +155,7 @@ active
                 </div>
             </table>
             <table>
-                <h1>Locale Information</h1>
+                <h1>Langue et heure</h1>
                 <div>
                     <tr>
                         <td>
@@ -164,10 +164,10 @@ active
                         <td>
                             <div class="side-by-side clearfix moveleft">
                                 <div>
-                                    <select name="datetime" data-placeholder="Choose a date format..." class="chosen-select" style="width:295px;" tabindex="2">
-                                        <option value="d/m/Y H:i:s">DD/MM/YYYY H:i:s</option>
-                                        <option value="m/d/Y H:i:s">MM/DD/YYYY H:i:s</option>
-                                        <option value="Y/m/d H:i:s">YYYY/MM/DD H:i:s</option>
+                                    <select name="datetime" data-placeholder="Choisir un format…" class="chosen-select" style="width:295px;" tabindex="2">
+                                        <option value="d/m/Y H:i:s">JJ/MM/AAAA HH:MM:SS</option>
+                                        <option value="m/d/Y H:i:s">MM/JJ/AAAA HH:MM:SS</option>
+                                        <option value="Y/m/d H:i:s">AAAA/MM/JJ HH:MM:SS</option>
                                     </select>
                                 </div>
                             </div>
@@ -201,7 +201,7 @@ active
                             <div class="side-by-side clearfix moveleft">
                                 <div>
 
-                     {!! Form::select('timezone', [Lang::get('lang.choose')=>$timezones],null,['class' => 'selectpicker chosen-select','required','data-live-search'=>'true','data-live-search-placeholder'=>'Search','style'=>'width:295px;']) !!}
+                     {!! Form::select('timezone', [Lang::get('lang.choose')=>$timezones],'Europe/Paris',['class' => 'selectpicker chosen-select','required','data-live-search'=>'true','data-live-search-placeholder'=>'Rechercher','style'=>'width:295px;']) !!}
                                </div>
                             </div>                
                         </td>
@@ -225,7 +225,7 @@ active
                                 $show[$value] = Config::get('languages.' . $value)[0]."&nbsp;(".Config::get('languages.' . $value)[1].")";
                             }
                             ?>  
-                                {!! Form::select('language', $show, 'en', ["class"=> "chosen-select", "style"=>"width:295px;", "tabindex"=>"2"]); !!}
+                                {!! Form::select('language', $show, 'fr', ["class"=> "chosen-select", "style"=>"width:295px;", "tabindex"=>"2"]); !!}
                                 
                            </div>
                         </td>
@@ -238,8 +238,8 @@ active
             </table>
             <br><br>
             <p class="setup-actions step">
-                <input type="submit" id="submitme" class="button-primary button button-large button-next" value="Install">
-                <a href="{{url('step4')}}" class="button button-large button-next" style="float: left">Previous</a>
+                <input type="submit" id="submitme" class="button-primary button button-large button-next" value="Installer">
+                <a href="{{url('step4')}}" class="button button-large button-next" style="float: left">Précédent</a>
             </p>
         </form>
     </div>
@@ -271,7 +271,7 @@ active
 
         $('#postaccount').on('submit', function(e) {
             $('#submitme').attr('disabled', true);
-            $('#submitme').val('Installing, please wait...');
+            $('#submitme').val('Installation en cours…');
             $empty_field = 0;
             $("#postaccount input").each(function() {
                 if($(this).attr('name') == 'firstname' ||
@@ -290,10 +290,10 @@ active
                 }
             });
             if ($empty_field !=0 ) {
-                alert('Please fill all required values.');
+                alert('Remplissez tous les champs obligatoires.');
                 e.preventDefault();
                 $('#submitme').attr('disabled', false);
-                $('#submitme').val('Install');
+                $('#submitme').val('Installer');
             }
         });
 

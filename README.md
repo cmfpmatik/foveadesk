@@ -1,4 +1,7 @@
+<img src="public/lb-faveo/media/images/foveadesk.png" alt="FoveaDesk" width="360">
+
 # FoveaDesk
+
 
 Outil de tickets de support open source, en français, pour les petites équipes informatiques.
 
@@ -39,6 +42,7 @@ PHP 8.2, MySQL 8, Apache ou nginx, et une tâche planifiée qui lance `php artis
 | `FOVEADESK_ALERT_EMAIL` | Adresse prévenue quand un e-mail reçu n'a pas pu être enregistré |
 | `FOVEADESK_ALERT_DEPARTMENT` | Numéro du département des alertes de supervision |
 | `FOVEADESK_MAIL_LOGO` | Logo joint aux e-mails, dans le dossier `public` |
+| `FOVEADESK_ICON` | Icône de l'onglet du navigateur, dans le dossier `public` |
 
 ## Licence
 

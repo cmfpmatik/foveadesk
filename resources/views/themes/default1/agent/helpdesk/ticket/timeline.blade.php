@@ -204,13 +204,6 @@ if ($thread->title != "") {
                 <div class="dropdown-menu">
                     <a href="#" id="open" class="dropdown-item"><i class="fas fa-folder-open" style="color:red;"> </i> {!! Lang::get('lang.open') !!}</a>
 
-                    <?php if ( $tickets_approval->status==7) {?>
-                  @if(Auth::user()->role == 'admin')
-                     <a href="#" id="approval_close" class="dropdown-item"><i class="fas fa-thumbs-up" style="color:red;"> </i> {!! Lang::get('lang.approval') !!}</a>
-                     @endif
-                    
-                    <?php } ?>
-
                      <?php if ( $tickets_approval->status==3) {?>
                     <?php if ($group->can_edit_ticket == 1) {?>
                     <a href="#"  id="close" class="dropdown-item"><i class="fas fa-check" style="color:green;"> </i> {!! Lang::get('lang.close') !!}</a>
@@ -1505,30 +1498,6 @@ if ($thread->title != "") {
                     source: 'auto/<?php echo $tickets->id; ?>'
                 });
             });
-            jQuery(document).ready(function() {
-    $("#cc_page").on('click', '.search_r', function(){
-    var search_r = $('a', this).attr('id');
-            $.ajax({
-            type: "GET",
-                    url: "../ticket/status/{{$tickets->id}}/" + search_r,
-                    beforeSend: function () {
-                    $("#refresh").hide();
-                            $("#loader").show();
-                    },
-                    success: function (response) {
-
-                    $("#refresh").load("../thread/{{$tickets->id}}  #refresh");
-                            $("#refresh").show();
-                            $("#loader").hide();
-                            var message = response;
-                            $("#alert11").show();
-                            $('#message-success1').html(message);
-                            setInterval(function(){$("#alert11").hide(); }, 4000);
-                    }
-            });
-            return false;
-    });
-    });
             $(document).ready(function () {
 
     //Initialize Select2 Elements
@@ -1571,40 +1540,6 @@ if ($thread->title != "") {
             return false;
     });
     
-    // approval close ticket
- $('#approval_close').on('click', function(e) {
-     
-    $.ajax({
-    type: "POST",
-            url: "../ticket/close/get-approval/{{$tickets->id}}",//route 600
-            beforeSend: function() {
-            $("#hidespin").hide();
-                    $("#spin").show();
-                    $("#hide2").hide();
-                    $("#show2").show();
-            },
-
-            success: function(response) {
-           
-            $("#refresh").load("../thread/{{$tickets->id}}   #refresh");
-             
-                    $("#show2").hide();
-                    $("#spin").hide();
-                    $("#hide2").show();
-                    $("#hidespin").show();
-                    $("#d1").trigger("click");
-                    var message = "successfull approval";
-                    $("#alert10").css('display','block');
-                    $('#message-success0').html(message);
-                    setInterval(function(){
-                    $("#alert10").css('display','none');
-                    }, 2000);
-                    location.reload();
-            }
-    })
-            return false;
-    });
-
             // Resolved  a ticket
             $('#resolved').on('click', function(e) {
     $.ajax({

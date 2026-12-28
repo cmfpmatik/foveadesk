@@ -12,7 +12,7 @@
         <meta name="_token" content="{!! csrf_token() !!}"/>
     
         <!-- faveo favicon -->
-        <link href="{{asset("lb-faveo/media/images/favicon.ico")}}" rel="shortcut icon">
+        <link href="{{asset(config('foveadesk.icone'))}}" rel="shortcut icon">
     
        <!-- Bootstrap 4.3.1 -->
         <link href="{{asset("lb-faveo/css/bootstrap4.min.css")}}" rel="stylesheet" type="text/css" />

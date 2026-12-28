@@ -7,55 +7,55 @@ myApp.controller('MainController', ['$http', '$scope',
         //        });
 
         //titile and content for page 3
-        $scope.Databasetitle = 'Database Type';
-        $scope.Databasecontent = 'Choose the type of your database';
+        $scope.Databasetitle = 'Type de base';
+        $scope.Databasecontent = 'Seul MySQL est pris en charge';
 
-        $scope.Hosttitle = 'Database Host';
-        $scope.Hostcontent = 'You should be able to get this info from your web host, if localhost doesn’t work';
+        $scope.Hosttitle = 'Serveur de base de données';
+        $scope.Hostcontent = 'Souvent localhost ou 127.0.0.1. Sinon, demandez l’adresse à votre hébergeur.';
 
-        $scope.Porttitle = 'Database Port number';
-        $scope.Portcontent = 'This is an optional field, by default port no wil be default port no of the database choosen, enter this field only if your database is not running on default port no';
+        $scope.Porttitle = 'Port';
+        $scope.Portcontent = 'Facultatif : à remplir seulement si la base n’utilise pas le port habituel (3306)';
 
-        $scope.Databasenametitle = 'Database Name';
-        $scope.Databasenamecontent = 'The name of the database you want to run Faveo in';
+        $scope.Databasenametitle = 'Nom de la base';
+        $scope.Databasenamecontent = 'Une base vide, réservée à FoveaDesk';
 
-        $scope.Usertitle = 'Database Username';
-        $scope.Usercontent = 'Your Database username';
+        $scope.Usertitle = 'Utilisateur de la base';
+        $scope.Usercontent = 'De préférence un compte limité à cette base';
 
-        $scope.Passwordtitle = 'Database Password';
-        $scope.Passwordcontent = 'Your Database user password';
+        $scope.Passwordtitle = 'Mot de passe de la base';
+        $scope.Passwordcontent = 'Le mot de passe de cet utilisateur';
         
         //titile and content for page 4
 
-        $scope.Nametitle = 'First Name';
-        $scope.Namecontent = 'System administrator first name';
+        $scope.Nametitle = 'Prénom';
+        $scope.Namecontent = 'Prénom de l’administrateur';
         
-        $scope.Lasttitle = 'Last Name';
-        $scope.Lastcontent = 'System administrator last name';
+        $scope.Lasttitle = 'Nom';
+        $scope.Lastcontent = 'Nom de l’administrateur';
         
-        $scope.Emailtitle = 'Email';
-        $scope.Emailcontent = 'Email Double-check your email address before continuing';
+        $scope.Emailtitle = 'Adresse e-mail';
+        $scope.Emailcontent = 'Vérifiez bien cette adresse avant de continuer';
         
-        $scope.UserNametitle = 'User Name';
-        $scope.UserNamecontent = 'Usernames can have only alphanumeric characters, spaces, underscores, hyphens, periods, and the @ symbol.';
+        $scope.UserNametitle = 'Identifiant';
+        $scope.UserNamecontent = 'Au moins 3 caractères : lettres, chiffres, espace, tiret, point ou @';
         
-        $scope.Passtitle = 'Password';
-        $scope.Passcontent = 'Important: You will need this password to log in. Please store it in a secure location.';
+        $scope.Passtitle = 'Mot de passe';
+        $scope.Passcontent = 'Au moins 6 caractères. Conservez-le en lieu sûr : il sert à vous connecter.';
         
-        $scope.Confirmtitle = 'Confirm Password';
-        $scope.Confirmcontent = 'Type the same password as above';
+        $scope.Confirmtitle = 'Confirmation';
+        $scope.Confirmcontent = 'Saisissez le même mot de passe';
         
-        $scope.Languagetitle = 'Faveo Language';
-        $scope.Languagecontent = 'The language you want to run Faveo in';
+        $scope.Languagetitle = 'Langue';
+        $scope.Languagecontent = 'Langue de l’interface';
         
-        $scope.Timezonetitle = 'Time Zone';
-        $scope.Timezonecontent = 'Faveo default time zone';
+        $scope.Timezonetitle = 'Fuseau horaire';
+        $scope.Timezonecontent = 'Fuseau horaire par défaut';
 
-        $scope.Datetimetitle = 'Faveo Date & Time format';
-        $scope.Datetimecontent = 'What format you want to display date & time in Faveo';
+        $scope.Datetimetitle = 'Date et heure';
+        $scope.Datetimecontent = 'Format d’affichage de la date et de l’heure';
 
-        $scope.DummyDataTitle = 'Faveo Dummy Data';
-        $scope.DummyDataContent = 'Check this chekbox if you want to install and test Faveo with dummy data. You can clear dummy data and start using Faveo in production anytime.';
+        $scope.DummyDataTitle = 'Données de démonstration';
+        $scope.DummyDataContent = 'Pour essayer FoveaDesk avec des tickets fictifs. Vous pourrez les supprimer ensuite.';
                 
     }
 ]);

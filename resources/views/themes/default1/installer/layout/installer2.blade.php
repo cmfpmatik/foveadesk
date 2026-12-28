@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en-US">
+<html lang="fr">
     <head>
         <meta name="viewport" content="width=device-width">
         <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
         <title>FoveaDesk</title>
-        <link rel="shortcut icon" href="{{asset("lb-faveo/media/images/favicon.ico")}}">
+        <link rel="shortcut icon" href="{{asset(config('foveadesk.icone'))}}">
         <link rel="stylesheet" href="//code.jquery.com/ui/1.11.4/themes/smoothness/jquery-ui.css">
         <link rel="stylesheet" href="{{asset("lb-faveo/css/load-styles.css")}}" type="text/css" media="all">
         <link rel="stylesheet" href="{{asset("lb-faveo/css/css.css")}}" type="text/css" media="all">
@@ -18,16 +18,14 @@
         <link rel="stylesheet" href="{{asset("lb-faveo/css/chosen.css")}}">
     </head>
     <body class="wc-setup wp-core-ui">
-        <center><h1 id="wc-logo"><a href="http://www.faveohelpdesk.com">
-            <img src="{{asset("lb-faveo/media/installer/faveo.png")}}" alt="faveo" width="
-            250px"></a></h1></center>
+        <center><h1 id="wc-logo"><img src="{{asset("lb-faveo/media/images/foveadesk.png")}}" alt="FoveaDesk" width="300"></h1></center>
    
     <div class="wc-setup-content">
         @yield('content')
     </div>
     
     
-    <p style="text-align: center;"> Copyright &copy; 2015 - <?php echo date('Y')?> · Ladybird Web Solution Pvt Ltd. All Rights Reserved. Based on <a target="_blank" href="http://www.faveohelpdesk.com">Faveo </a></p>
+    <p style="text-align: center;">FoveaDesk, basé sur <a target="_blank" href="https://github.com/faveosuite/faveo-helpdesk">Faveo Helpdesk Community</a>.<br>Copyright &copy; Ladybird Web Solution Pvt Ltd et contributeurs, licence OSL 3.0.</p>
     
 
 
@@ -49,7 +47,7 @@
                 disable_search_threshold: 10
             },
             '.chosen-select-no-results': {
-                no_results_text: 'Oops, nothing found!'
+                no_results_text: 'Aucun résultat pour'
             },
             '.chosen-select-width': {
                 width: "95%"

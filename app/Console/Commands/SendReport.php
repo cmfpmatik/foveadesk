@@ -41,7 +41,7 @@ class SendReport extends Command
     public function handle()
     {
         try {
-            if (env('DB_INSTALL') == 1) {
+            if (isInstall()) {
                 $mail = new PhpMailController();
                 $mail->setQueue();
                 $this_report = new NotificationController($mail);

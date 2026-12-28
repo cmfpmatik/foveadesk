@@ -95,9 +95,9 @@ Route::middleware('web')->group(function () {
         Route::get('delete-read-notification', [Admin\helpdesk\SettingsController::class, 'deleteReadNoti']);
         Route::post('delete-notification-log', [Admin\helpdesk\SettingsController::class, 'deleteNotificationLog']);
         // resource is a function to process create,edit,read and delete
-        Route::resource('groups', Admin\helpdesk\GroupController::class); // for group module, for CRUD
+        Route::resource('groups', Admin\helpdesk\GroupController::class)->except('show'); // for group module, for CRUD
 
-        Route::resource('departments', Admin\helpdesk\DepartmentController::class); // for departments module, for CRUD
+        Route::resource('departments', Admin\helpdesk\DepartmentController::class)->except('show'); // for departments module, for CRUD
 
         Route::resource('teams', Admin\helpdesk\TeamController::class); // in teams module, for CRUD
         Route::get('/teams/show/{id}', [Admin\helpdesk\TeamController::class, 'show'])->name('teams.show'); /*  Get Team View */
@@ -106,11 +106,11 @@ Route::middleware('web')->group(function () {
             $breadcrumbs->push(Lang::get('lang.show'), url('teams/{teams}/show'));
         });
         Route::get('getshow/{id}', [Admin\helpdesk\TeamController::class, 'getshow'])->name('teams.getshow.list');
-        Route::resource('agents', Admin\helpdesk\AgentController::class); // in agents module, for CRUD
+        Route::resource('agents', Admin\helpdesk\AgentController::class)->except('show'); // in agents module, for CRUD
 
-        Route::resource('emails', Admin\helpdesk\EmailsController::class); // in emails module, for CRUD
+        Route::resource('emails', Admin\helpdesk\EmailsController::class)->except('show'); // in emails module, for CRUD
 
-        Route::resource('banlist', Admin\helpdesk\BanlistController::class); // in banlist module, for CRUD
+        Route::resource('banlist', Admin\helpdesk\BanlistController::class)->except(['show', 'destroy']); // in banlist module, for CRUD
 
         Route::get('banlist/delete/{id}', [Admin\helpdesk\BanlistController::class, 'delete'])->name('banlist.delete'); // in banlist module, for CRUD
         /*
@@ -120,8 +120,7 @@ Route::middleware('web')->group(function () {
         Route::resource('templates', Common\TemplateController::class);
         Route::get('get-templates', [Common\TemplateController::class, 'GetTemplates']);
         Route::get('templates-delete', [Common\TemplateController::class, 'destroy']);
-        Route::get('testmail/{id}', [Common\TemplateController::class, 'mailtest']);
-        Route::resource('template-sets', Common\TemplateSetController::class); // in template module, for CRUD
+        Route::resource('template-sets', Common\TemplateSetController::class)->except('edit'); // in template module, for CRUD
         Route::get('delete-sets/{id}', [Common\TemplateSetController::class, 'deleteSet'])->name('sets.delete');
         Route::get('show-template/{id}', [Common\TemplateController::class, 'showTemplate'])->name('show.templates');
         Route::get('activate-templateset/{name}', [Common\TemplateSetController::class, 'activateSet'])->name('active.template-set');
@@ -136,11 +135,11 @@ Route::middleware('web')->group(function () {
         Route::get('getdiagno', [Admin\helpdesk\TemplateController::class, 'formDiagno'])->name('getdiagno'); // for getting form for diagnostic
 
         Route::post('postdiagno', [Admin\helpdesk\TemplateController::class, 'postDiagno'])->name('postdiagno'); // for getting form for diagnostic
-        Route::resource('helptopic', Admin\helpdesk\HelptopicController::class); // in helptopics module, for CRUD
+        Route::resource('helptopic', Admin\helpdesk\HelptopicController::class)->except('show'); // in helptopics module, for CRUD
 
-        Route::resource('sla', Admin\helpdesk\SlaController::class); // in SLA Plan module, for CRUD
+        Route::resource('sla', Admin\helpdesk\SlaController::class)->except('show'); // in SLA Plan module, for CRUD
 
-        Route::resource('forms', Admin\helpdesk\FormController::class);
+        Route::resource('forms', Admin\helpdesk\FormController::class)->except('destroy');
         Route::get('forms/add-child/{formid}', [Admin\helpdesk\FormController::class, 'addChildForm'])->name('forms.add.child');
         Route::post('forms/field/{fieldid}/child', [Admin\helpdesk\FormController::class, 'addChild'])->name('forms.field.child');
         Route::get('forms/render/child', [Admin\helpdesk\FormController::class, 'renderChild'])->name('forms.field.child');
@@ -150,7 +149,6 @@ Route::middleware('web')->group(function () {
         Route::get('job-scheduler', [Admin\helpdesk\SettingsController::class, 'getSchedular'])->name('get.job.scheder'); //to get ob scheduler form page
 
         Route::patch('post-scheduler', [Admin\helpdesk\SettingsController::class, 'postSchedular'])->name('post.job.scheduler'); //to update job scheduler
-        Route::get('agent-profile-page/{id}', [Admin\helpdesk\AgentController::class, 'agent_profile'])->name('agent.profile.page');
         Route::get('getcompany', [Admin\helpdesk\SettingsController::class, 'getcompany'])->name('getcompany'); // direct to company setting page
 
         Route::patch('postcompany/{id}', [Admin\helpdesk\SettingsController::class, 'postcompany']); // Updating the Company table with requests
@@ -177,9 +175,8 @@ Route::middleware('web')->group(function () {
         // Templates
 
         Route::get('security', [Admin\helpdesk\SecurityController::class, 'index'])->name('security.index'); // direct to security setting page
-        Route::resource('close-workflow', Admin\helpdesk\CloseWrokflowController::class); // direct to security setting page
+        Route::resource('close-workflow', Admin\helpdesk\CloseWrokflowController::class)->only(['index', 'update']); // direct to security setting page
 
-        Route::resource('close-workflow', Admin\helpdesk\CloseWrokflowController::class); // direct to security setting page
         Route::patch('security/{id}', [Admin\helpdesk\SecurityController::class, 'update'])->name('securitys.update'); // direct to security setting page
         Route::get('setting-status', [Admin\helpdesk\SettingsController::class, 'getStatuses'])->name('statuss.index'); // direct to status setting page
 
@@ -188,7 +185,6 @@ Route::middleware('web')->group(function () {
         Route::get('status/edit/{id}', [Admin\helpdesk\SettingsController::class, 'getEditStatuses'])->name('status.edit');
         Route::post('status-create', [Admin\helpdesk\SettingsController::class, 'createStatuses'])->name('statuss.create');
         Route::get('status-delete/{id}', [Admin\helpdesk\SettingsController::class, 'deleteStatuses'])->name('statuss.delete');
-        Route::get('ticket/status/{id}/{state}', [Agent\helpdesk\TicketController::class, 'updateStatuses'])->name('statuss.state');
         Route::get('getratings', [Admin\helpdesk\SettingsController::class, 'RatingSettings'])->name('ratings.index');
 
         Route::get('deleter/{rating}', [Admin\helpdesk\SettingsController::class, 'RatingDelete'])->name('ratings.delete');
@@ -202,7 +198,6 @@ Route::middleware('web')->group(function () {
         Route::get('admin-profile', [Admin\helpdesk\ProfileController::class, 'getProfile'])->name('admin-profile'); /*  User profile edit get  */
 
         Route::get('admin-profile-edit', [Admin\helpdesk\ProfileController::class, 'getProfileedit']); /*  Admin profile get  */
-        Route::patch('admin-profile', [Admin\helpdesk\ProfileController::class, 'postProfileedit']); /* Admin Profile Post */
         Route::patch('admin-profile-password', [Admin\helpdesk\ProfileController::class, 'postProfilePassword']); /*  Admin Profile Password Post */
         Route::get('widgets', [Common\SettingsController::class, 'widgets'])->name('widgets'); /* get the create footer page for admin */
 
@@ -212,8 +207,6 @@ Route::middleware('web')->group(function () {
 
         Route::get('list-social-buttons', [Common\SettingsController::class, 'list_social_buttons'])->name('list.social.buttons'); /* get the list widget page for admin */
         Route::post('edit-widget/{id}', [Common\SettingsController::class, 'edit_social_buttons']); /* get the create footer page for admin */
-        Route::get('version-check', [Common\SettingsController::class, 'version_check'])->name('version-check'); /* Check version  */
-        Route::post('post-version-check', [Common\SettingsController::class, 'post_version_check'])->name('post-version-check'); /* post Check version */
         Route::get('admin', [Admin\helpdesk\SettingsController::class, 'settings'])->name('setting');
 
         Route::get('plugins', [Common\SettingsController::class, 'Plugins'])->name('plugins');
@@ -268,17 +261,6 @@ Route::middleware('web')->group(function () {
         Route::get('show-error-logs', [Admin\helpdesk\ErrorAndDebuggingController::class, 'showErrorLogs'])->name('error.logs');
 
         /*
-         * Approval
-         */
-        Route::get('approval/settings', [Agent\helpdesk\TicketController::class, 'settingsApproval'])->name('approval.settings');
-        Route::post('settingsUpdateApproval/settings', [Agent\helpdesk\TicketController::class, 'settingsUpdateApproval'])->name('settingsUpdateApproval.settings');
-
-        Route::get('/ticket/approval/closed', [Agent\helpdesk\TicketController::class, 'approverClosedTicketList'])->name('closed.approvel.ticket'); /*  Get Closed Ticket */
-
-        Route::get('/ticket/get-approval', [Agent\helpdesk\TicketController::class, 'getApproval'])->name('get.approval.ticket');  /* Get tickets in datatable */
-        Route::get('/ticket/close/get-approval/{id}', [Agent\helpdesk\TicketController::class, 'getCloseapproval'])->name('get.close.approval.ticket');  /* Get tickets in datatable */
-
-        /*
          * Labels
          */
 
@@ -319,7 +301,7 @@ Route::middleware('web')->group(function () {
         Route::get('user-agen/{id}', [Agent\helpdesk\DashboardController::class, 'userChartData']);
         Route::get('user-agen1', [Agent\helpdesk\DashboardController::class, 'userChartData']);
         Route::post('user-chart-range', [Agent\helpdesk\DashboardController::class, 'userChartData'])->name('post.user.chart');
-        Route::resource('user', Agent\helpdesk\UserController::class); /* User router is used to control the CRUD of user */
+        Route::resource('user', Agent\helpdesk\UserController::class)->except('destroy'); /* User router is used to control the CRUD of user */
         Route::get('user-export', [Agent\helpdesk\UserController::class, 'getExportUser'])->name('user.export'); /* User router is used to control the CRUD of user */
         Route::post('user-export', [Agent\helpdesk\UserController::class, 'exportUser'])->name('user.export.post'); /* User router is used to control the CRUD of user */
 
@@ -352,10 +334,7 @@ Route::middleware('web')->group(function () {
         Route::get('canned/edit/{id}', [Agent\helpdesk\CannedController::class, 'edit'])->name('canned.edit'); /* Canned edit */
 
         Route::patch('canned/update/{id}', [Agent\helpdesk\CannedController::class, 'update'])->name('canned.update'); /* Canned update */
-        Route::get('canned/show/{id}', [Agent\helpdesk\CannedController::class, 'show'])->name('canned.show'); /* Canned show */
         Route::delete('canned/destroy/{id}', [Agent\helpdesk\CannedController::class, 'destroy'])->name('canned.destroy'); /* Canned delete */
-        Route::get('/test', [Agent\helpdesk\MailController::class, 'fetchdata'])->name('thr'); /*  Fetch Emails */
-        Route::get('/ticket', [Agent\helpdesk\TicketController::class, 'ticket_list'])->name('ticket'); /*  Get Ticket */
         Route::get('/newticket', [Agent\helpdesk\TicketController::class, 'newticket'])->name('newticket'); /*  Get Create New Ticket */
 
         Route::get('/newticket/autofill', [Agent\helpdesk\TicketController::class, 'autofill'])->name('post.newticket.autofill');
@@ -373,7 +352,6 @@ Route::middleware('web')->group(function () {
         Route::post('/ticket/delete/{id}', [Agent\helpdesk\TicketController::class, 'delete'])->name('ticket.delete'); /*  Get Ticket Delete */
         Route::get('/email/ban/{id}', [Agent\helpdesk\TicketController::class, 'ban'])->name('ban.email'); /*  Get Ban Email */
         Route::get('/ticket/surrender/{id}', [Agent\helpdesk\TicketController::class, 'surrender'])->name('ticket.surrender'); /*  Get Ticket Surrender */
-        Route::get('/aaaa', [Client\helpdesk\GuestController::class, 'ticket_number']);
         Route::get('dashboard', [Agent\helpdesk\DashboardController::class, 'index'])->name('dashboard'); /* To show dashboard pages */
 
         Route::get('agen', [Agent\helpdesk\DashboardController::class, 'ChartData']);
@@ -448,37 +426,27 @@ Route::middleware('web')->group(function () {
          */
         Route::get('/ticket/inbox', [Agent\helpdesk\TicketController::class, 'inbox_ticket_list'])->name('inbox.ticket'); /*  Get Inbox Ticket */
 
-        Route::get('/ticket/get-inbox', [Agent\helpdesk\TicketController::class, 'get_inbox'])->name('get.inbox.ticket');  /* Get tickets in datatable */
         Route::get('/ticket/open', [Agent\helpdesk\TicketController::class, 'open_ticket_list'])->name('open.ticket'); /*  Get Open Ticket */
 
-        Route::get('/ticket/get-open', [Agent\helpdesk\TicketController::class, 'get_open'])->name('get.open.ticket');  /* Get tickets in datatable */
         Route::get('/ticket/answered', [Agent\helpdesk\TicketController::class, 'answered_ticket_list'])->name('answered.ticket'); /*  Get Answered Ticket */
 
-        Route::get('/ticket/get-answered', [Agent\helpdesk\TicketController::class, 'get_answered'])->name('get.answered.ticket');  /* Get tickets in datatable */
         Route::get('/ticket/myticket', [Agent\helpdesk\TicketController::class, 'myticket_ticket_list'])->name('myticket.ticket'); /*  Get Tickets Assigned to logged user */
 
-        Route::get('/ticket/get-myticket', [Agent\helpdesk\TicketController::class, 'get_myticket'])->name('get.myticket.ticket');  /* Get tickets in datatable */
         Route::get('/ticket/overdue', [Agent\helpdesk\TicketController::class, 'overdue_ticket_list'])->name('overdue.ticket'); /*  Get Overdue Ticket */
 
-        Route::get('/ticket/get-overdue', [Agent\helpdesk\TicketController::class, 'getOverdueTickets'])->name('get.overdue.ticket'); /*  Get Overdue Ticket */
         Route::get('/ticket/closed', [Agent\helpdesk\TicketController::class, 'closed_ticket_list'])->name('closed.ticket'); /*  Get Closed Ticket */
 
-        Route::get('/ticket/get-closed', [Agent\helpdesk\TicketController::class, 'get_closed'])->name('get.closed.ticket');  /* Get tickets in datatable */
         Route::get('/ticket/assigned', [Agent\helpdesk\TicketController::class, 'assigned_ticket_list'])->name('assigned.ticket'); /*  Get Assigned Ticket */
 
-        Route::get('/ticket/get-assigned', [Agent\helpdesk\TicketController::class, 'get_assigned'])->name('get.assigned.ticket');  /* Get tickets in datatable */
 
         //due today ticket
         Route::get('duetoday', [Agent\helpdesk\TicketController::class, 'dueTodayTicketlist'])->name('ticket.duetoday');
 
         // Route::post('duetoday/list/ticket', ['as' => 'ticket.post.duetoday',  'uses' =>'Agent\helpdesk\TicketController@getDueToday']);
-        Route::get('duetoday/list/ticket', [Agent\helpdesk\TicketController::class, 'getDueToday'])->name('ticket.post.duetoday'); /*  Get Open Ticket */
         Route::get('trash', [Agent\helpdesk\TicketController::class, 'trash'])->name('get-trash'); /* To show Deleted Tickets */
 
-        Route::get('/ticket/trash', [Agent\helpdesk\TicketController::class, 'get_trash'])->name('get.trash.ticket');  /* Get tickets in datatable */
         Route::get('unassigned', [Agent\helpdesk\TicketController::class, 'unassigned'])->name('unassigned'); /* To show Unassigned Tickets */
 
-        Route::get('/ticket/unassigned', [Agent\helpdesk\TicketController::class, 'get_unassigned'])->name('get.unassigned.ticket');  /* Get tickets in datatable */
         // Department ticket
         Route::get('/{dept}/open', [Agent\helpdesk\TicketController::class, 'deptopen'])->name('dept.open.ticket'); // Open
         Route::get('tickets/{dept}/{status}', [Agent\helpdesk\TicketController::class, 'deptTicket'])->name('dept.ticket'); // Open
@@ -491,8 +459,6 @@ Route::middleware('web')->group(function () {
          */
         Route::get('/ticket/followup', [Agent\helpdesk\TicketController::class, 'followupTicketList'])->name('followup.ticket'); //  Get Closed Ticket /
 
-        Route::get('/ticket/get-followup', [Agent\helpdesk\TicketController::class, 'getFollowup'])->name('get.followup.ticket');  // Get tickets in datatable /
-        Route::get('/ticket/close/get-approval/{id}', [Agent\helpdesk\TicketController::class, 'getCloseapproval'])->name('get.close.approval.ticket');  // Get tickets in datatable /
         Route::get('filter', [Agent\helpdesk\Filter\FilterControllerOld::class, 'getFilter'])->name('filter')->middleware('roles');
 
         /*
@@ -538,7 +504,6 @@ Route::middleware('web')->group(function () {
     Route::get('/', [Client\helpdesk\WelcomepageController::class, 'index'])->name('/');
 
     Route::get('create-ticket', [Client\helpdesk\FormController::class, 'getForm'])->name('form'); //getform
-    Route::get('mytickets/{id}', [Client\helpdesk\GuestController::class, 'singleThread'])->name('ticketinfo'); //detail ticket information
     Route::post('checkmyticket', [Client\helpdesk\UnAuthController::class, 'PostCheckTicket']); //ticket ckeck
 
     Route::get('check_ticket/{id}', [Client\helpdesk\GuestController::class, 'get_ticket_email'])->name('check_ticket'); //detail ticket information
@@ -576,32 +541,6 @@ Route::middleware('web')->group(function () {
     Route::get('postcheck', [Client\helpdesk\GuestController::class, 'PostCheckTicket']);
     Route::post('post-ticket-reply/{id}', [Client\helpdesk\FormController::class, 'post_ticket_reply']);
     /*
-      |============================================================
-      |  Installer Routes
-      |============================================================
-      |  These routes are for installer
-      |
-     */
-    Route::get('/serial', [Installer\helpdesk\InstallController::class, 'serialkey'])->name('serialkey');
-    Route::post('/post-serial', [Installer\helpdesk\InstallController::class, 'postSerialKeyToFaveo'])->name('post.serialkey');
-    Route::post('/CheckSerial', [Installer\helpdesk\InstallController::class, 'PostSerialKey'])->name('CheckSerial');
-    Route::get('/JavaScript-disabled', [Installer\helpdesk\InstallController::class, 'jsDisabled'])->name('js-disabled');
-    Route::get('/step1', [Installer\helpdesk\InstallController::class, 'licence'])->name('licence');
-    Route::post('/step1post', [Installer\helpdesk\InstallController::class, 'licencecheck'])->name('postlicence');
-    Route::get('/step2', [Installer\helpdesk\InstallController::class, 'prerequisites'])->name('prerequisites');
-    Route::post('/step2post', [Installer\helpdesk\InstallController::class, 'prerequisitescheck'])->name('postprerequisites');
-    // Route::get('/step3', ['as' => 'localization', 'uses' => 'Installer\helpdesk\InstallController@localization']);
-    // Route::post('/step3post', ['as' => 'postlocalization', 'uses' => 'Installer\helpdesk\InstallController@localizationcheck']);
-    Route::get('/step3', [Installer\helpdesk\InstallController::class, 'configuration'])->name('configuration');
-    Route::post('/step4post', [Installer\helpdesk\InstallController::class, 'configurationcheck'])->name('postconfiguration');
-    Route::get('/step4', [Installer\helpdesk\InstallController::class, 'database'])->name('database');
-    Route::get('/step5', [Installer\helpdesk\InstallController::class, 'account'])->name('account');
-    Route::post('/step6post', [Installer\helpdesk\InstallController::class, 'accountcheck'])->name('postaccount');
-    Route::get('/final', [Installer\helpdesk\InstallController::class, 'finalize'])->name('final');
-    Route::post('/finalpost', [Installer\helpdesk\InstallController::class, 'finalcheck'])->name('postfinal');
-    Route::post('/postconnection', [Installer\helpdesk\InstallController::class, 'postconnection'])->name('postconnection');
-    Route::get('/change-file-permission', [Installer\helpdesk\InstallController::class, 'changeFilePermission'])->name('change-permission');
-    /*
       |=============================================================
       |  Cron Job links
       |=============================================================
@@ -611,30 +550,6 @@ Route::middleware('web')->group(function () {
     Route::get('readmails', [Agent\helpdesk\MailController::class, 'readmails'])->name('readmails');
     Route::get('notification', [Agent\helpdesk\NotificationController::class, 'send_notification'])->name('notification');
     Route::get('auto-close-tickets', [Client\helpdesk\UnAuthController::class, 'autoCloseTickets'])->name('auto.close');
-    /*
-      |=============================================================
-      |  View all the Routes
-      |=============================================================
-     */
-    Route::get('/aaa', function () {
-        $routeCollection = Route::getRoutes();
-        echo "<table style='width:100%'>";
-        echo '<tr>';
-        echo "<td width='10%'><h4>HTTP Method</h4></td>";
-        echo "<td width='10%'><h4>Route</h4></td>";
-        echo "<td width='10%'><h4>Url</h4></td>";
-        echo "<td width='80%'><h4>Corresponding Action</h4></td>";
-        echo '</tr>';
-        foreach ($routeCollection as $value) {
-            echo '<tr>';
-            echo '<td>'.$value->getMethods()[0].'</td>';
-            echo '<td>'.$value->getName().'</td>';
-            echo '<td>'.$value->getPath().'</td>';
-            echo '<td>'.$value->getActionName().'</td>';
-            echo '</tr>';
-        }
-        echo '</table>';
-    });
     /*
       |=============================================================
       |  Error Routes
@@ -673,11 +588,11 @@ Route::middleware('web')->group(function () {
 //        });
 //    });
     /*  For the crud of catogory  */
-    Route::resource('category', Agent\kb\CategoryController::class);
+    Route::resource('category', Agent\kb\CategoryController::class)->except('show');
 
     Route::get('category/delete/{id}', [Agent\kb\CategoryController::class, 'destroy']);
     /*  For the crud of article  */
-    Route::resource('article', Agent\kb\ArticleController::class);
+    Route::resource('article', Agent\kb\ArticleController::class)->except('show');
 
     Route::get('article/delete/{id}', [Agent\kb\ArticleController::class, 'destroy']);
     /* get settings */
@@ -692,11 +607,7 @@ Route::middleware('web')->group(function () {
     Route::get('published/{id}', [Agent\kb\SettingsController::class, 'publish'])->name('published');
     /* Route for deleting comments */
     Route::delete('deleted/{id}', [Agent\kb\SettingsController::class, 'delete'])->name('deleted');
-    /* delete Logo */
-    Route::get('delete-logo/{id}', [Agent\kb\SettingsController::class, 'deleteLogo'])->name('delete-logo');
-    /* delete Background */
-    Route::get('delete-background/{id}', [Agent\kb\SettingsController::class, 'deleteBackground'])->name('delete-background');
-    Route::resource('page', Agent\kb\PageController::class);
+    Route::resource('page', Agent\kb\PageController::class)->except('show');
 
     Route::get('get-pages', [Agent\kb\PageController::class, 'getData'])->name('api.page');
     Route::get('page/delete/{id}', [Agent\kb\PageController::class, 'destroy'])->name('pagedelete');
@@ -705,7 +616,6 @@ Route::middleware('web')->group(function () {
     Route::get('get-categorys', [Agent\kb\CategoryController::class, 'getData'])->name('api.category');
     Route::get('get-comment', [Agent\kb\SettingsController::class, 'getData'])->name('api.comment');
 
-    Route::post('image', [Agent\kb\SettingsController::class, 'image']);
     Route::get('direct', function () {
         return view('direct');
     });
@@ -745,7 +655,6 @@ Route::middleware('web')->group(function () {
     //to get the value for page content
     Route::get('pages/{id}', [Client\kb\UserController::class, 'getPage'])->name('pages');
 
-    Route::get('/inbox/data', [Agent\helpdesk\TicketController::class, 'get_inbox'])->name('api.inbox');
 //    Route::get('/report', 'HomeController@getreport');
 //    Route::get('/reportdata', 'HomeController@pushdata');
 

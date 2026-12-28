@@ -525,30 +525,6 @@ $thread = App\Model\helpdesk\Ticket\Ticket_Thread::where('ticket_id', '=', \Cryp
         };
     }
 
-    $("#cc_page").on('click', '.search_r', function () {
-        var search_r = $('a', this).attr('id');
-        $.ajax({
-            type: "GET",
-            url: "../ticket/status/{{$tickets->id}}/" + search_r,
-            beforeSend: function () {
-                $("#refresh").hide();
-                $("#loader").show();
-            },
-            success: function (response) {
-                $("#refresh").load("../check_ticket/{!! $id !!}  #refresh");
-                $("#refresh").show();
-                $("#loader").hide();
-                var message = response;
-                $("#alert11").show();
-                $('#message-success1').html(message);
-                setInterval(function () {
-                    $("#alert11").hide();
-                }, 4000);
-            }
-        });
-        return false;
-    });
-
     $(document).ready(function () {
         var Data = $('input[name="rating"]:checked').val();
         var Data2 = $('input[name="rating2"]:checked').val();

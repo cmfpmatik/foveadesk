@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en-US">
+<html lang="fr">
     <head>
         <meta name="viewport" content="width=device-width">
         <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
         <title>FoveaDesk</title>
-        <link href="{{asset("lb-faveo/media/images/favicon.ico")}}"  rel="shortcut icon" />
+        <link href="{{asset(config('foveadesk.icone'))}}"  rel="shortcut icon" />
         <link href="//code.jquery.com/ui/1.11.4/themes/smoothness/jquery.ui.css" rel="stylesheet" />
         <link href="{{asset("lb-faveo/css/load-styles.css")}}" rel="stylesheet" type="text/css" />
         <link href="{{asset("lb-faveo/css/css.css")}}" rel="stylesheet" type="text/css" />
@@ -18,19 +18,18 @@
         <link href="{{asset("lb-faveo/css/chosen.css")}}" rel="stylesheet" type="text/css" />
     </head>
     <body class="setup wp-core-ui">
-        <center><a href="http://www.faveohelpdesk.com">
-            <img src="{{asset("lb-faveo/media/installer/faveo.png")}}" alt="faveo" width="250px"></a></center>
+        <center><img src="{{asset("lb-faveo/media/images/foveadesk.png")}}" alt="FoveaDesk" width="300" style="margin-bottom: 24px;"></center>
     <ol class="setup-steps">
-        <li class="@yield('environment')">Environment Test</li>
-        <li class="@yield('license')">License Agreement</li>
-        <li class="@yield('database')">Database Setup</li>
-        <li class="@yield('locale')">Locale Information</li>
-        <li class="@yield('ready')">Ready</li>
+        <li class="@yield('environment')">Vérification du serveur</li>
+        <li class="@yield('license')">Licence</li>
+        <li class="@yield('database')">Base de données</li>
+        <li class="@yield('locale')">Compte et langue</li>
+        <li class="@yield('ready')">Terminé</li>
     </ol>
     <div class="setup-content">
         @yield('content')
     </div>
-    <p style="text-align: center;"> Copyright &copy; 2015 - <?php echo date('Y')?> · Ladybird Web Solution Pvt Ltd. All Rights Reserved. Based on <a target="_blank" href="http://www.faveohelpdesk.com">Faveo </a></p>
+    <p style="text-align: center;">FoveaDesk, basé sur <a target="_blank" href="https://github.com/faveosuite/faveo-helpdesk">Faveo Helpdesk Community</a>.<br>Copyright &copy; Ladybird Web Solution Pvt Ltd et contributeurs, licence OSL 3.0.</p>
 
     <script src="{{asset("lb-faveo/js/ggpopover.js")}}" type="text/javascript"></script>
 
@@ -52,7 +51,7 @@
                 disable_search_threshold: 10
             },
             '.chosen-select-no-results': {
-                no_results_text: 'Oops, nothing found!'
+                no_results_text: 'Aucun résultat pour'
             },
             '.chosen-select-width': {
                 width: "95%"

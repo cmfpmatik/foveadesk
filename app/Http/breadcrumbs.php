@@ -304,10 +304,6 @@ Breadcrumbs::register('err.debug.settings', function ($breadcrumbs) {
     $breadcrumbs->push(Lang::get('lang.error-debug-settings'), route('err.debug.settings'));
 });
 
-Breadcrumbs::register('closed.approvel.ticket', function ($breadcrumbs) {
-    $breadcrumbs->parent('dashboard');
-    $breadcrumbs->push(Lang::get('lang.approvel_ticket_list'), route('closed.approvel.ticket'));
-});
 Breadcrumbs::register('user.index', function ($breadcrumbs) {
     $breadcrumbs->parent('dashboard');
     $breadcrumbs->push(Lang::get('lang.user_directory'), route('user.index'));
@@ -484,10 +480,6 @@ Breadcrumbs::register('category.edit', function ($breadcrumbs) {
     $breadcrumbs->parent('category.index');
     $breadcrumbs->push(Lang::get('lang.edit'), url('category/{category}/edit'));
 });
-Breadcrumbs::register('category.show', function ($breadcrumbs) {
-    $breadcrumbs->parent('category.index');
-    $breadcrumbs->push(Lang::get('lang.view'), url('category/{category}'));
-});
 
 Breadcrumbs::register('article.index', function ($breadcrumbs) {
     $breadcrumbs->parent('dashboard');
@@ -500,10 +492,6 @@ Breadcrumbs::register('article.create', function ($breadcrumbs) {
 Breadcrumbs::register('article.edit', function ($breadcrumbs) {
     $breadcrumbs->parent('article.index');
     $breadcrumbs->push(Lang::get('lang.edit'), url('article/{article}/edit'));
-});
-Breadcrumbs::register('article.show', function ($breadcrumbs) {
-    $breadcrumbs->parent('article.index');
-    $breadcrumbs->push(Lang::get('lang.view'), url('article/{article}'));
 });
 
 Breadcrumbs::register('settings', function ($breadcrumbs) {
@@ -525,10 +513,6 @@ Breadcrumbs::register('page.create', function ($breadcrumbs) {
 Breadcrumbs::register('page.edit', function ($breadcrumbs) {
     $breadcrumbs->parent('page.index');
     $breadcrumbs->push(Lang::get('lang.edit'), url('page/{page}/edit'));
-});
-Breadcrumbs::register('page.show', function ($breadcrumbs) {
-    $breadcrumbs->parent('page.index');
-    $breadcrumbs->push(Lang::get('lang.view'), url('page/{page}'));
 });
 Breadcrumbs::register('article-list', function ($breadcrumbs) {
     $breadcrumbs->push(__('Article List'), route('article-list'));

@@ -14,14 +14,14 @@ active
 
 @section('content')
 <div ng-app="myApp">
-    <h1 style="text-align: center;">Database Setup</h1>
-    <p class="wc-setup-content">Below you should enter your database connection details. If you’re not sure about these, contact your host.</p>
+    <h1 style="text-align: center;">Base de données</h1>
+    <p class="wc-setup-content">Indiquez les accès à une base de données MySQL vide. En cas de doute, demandez-les à votre hébergeur.</p>
 
     @if(Cache::has('fails'))
     <div class="wc-setup-content">
         <div class="woocommerce-message woocommerce-tracker">
             <div class="fail">
-                <span id="fail">{!! Lang::get('lang.fails') !!}! {{Cache::get('fails')}}</span><br/><br/>
+                <span id="fail">Échec : {{Cache::get('fails')}}</span><br/><br/>
             </div>
         </div>        
     </div>  
@@ -48,12 +48,12 @@ active
     <table ng-controller="MainController">
         <tr>
             <td>
-                <label for="selectbox1">Database <span style="color: red;font-size:12px;">*</span></label>
+                <label for="selectbox1">Type de base <span style="color: red;font-size:12px;">*</span></label>
             </td>
             <td>
                 <div class="side-by-side clearfix moveleftthre">
                     <div>
-                        <select name="default" data-placeholder="Choose a SQL format..." class="chosen-select" style="width:288px;" tabindex="2">
+                        <select name="default" data-placeholder="Choisir…" class="chosen-select" style="width:288px;" tabindex="2">
                             <option value="mysql">MySQL</option>
                         </select>
                     </div>
@@ -66,7 +66,7 @@ active
         </tr>
         <tr>
             <td>
-                <label for="box1">Host<span style="color: red;font-size:12px;">*</span></label>
+                <label for="box1">Serveur<span style="color: red;font-size:12px;">*</span></label>
             </td>
             <td>
                 {!! Form::text('host', null, ['required' => true]) !!}
@@ -90,7 +90,7 @@ active
         </tr>
         <tr>
             <td>
-                <label for="box3">Database Name<span style="color: red;font-size:12px;">*</span></label>
+                <label for="box3">Nom de la base<span style="color: red;font-size:12px;">*</span></label>
             </td>
             <td>
                 {!! Form::text('databasename', null, ['required' => true]) !!}
@@ -102,7 +102,7 @@ active
         </tr>
         <tr>
             <td>
-                <label for="box4">User Name<span style="color: red; font-size: 12px;">*</span></label>
+                <label for="box4">Utilisateur<span style="color: red; font-size: 12px;">*</span></label>
             </td>
             <td>
                 {!! Form::text('username', null, ['required' => true]) !!}
@@ -114,7 +114,7 @@ active
         </tr>
         <tr>
             <td>
-                <label for="box5">Password</label>
+                <label for="box5">Mot de passe</label>
             </td>
             <td>
                 <input type="text" name="password"> 
@@ -128,13 +128,13 @@ active
     <br>
     <p ng-controller="MainController">
         <input id="dummy-data" class="input-checkbox" type="checkbox" name="dummy-data">
-            <label for="dummy-data" style="color:#3AA7D9">Install dummy data</label>
+            <label for="dummy-data" style="color:#3AA7D9">Installer des données de démonstration</label>
             <button type="button" data-toggle="popover" data-placement="right" data-arrowcolor="#eeeeee" data-bordercolor="#bbbbbb" data-title-backcolor="#cccccc" data-title-bordercolor="#bbbbbb" data-title-textcolor="#444444" data-content-backcolor="#eeeeee" data-content-textcolor="#888888" title="@{{DummyDataTitle}}" data-content="@{{DummyDataContent}}" style="padding: 0px;border: 0px; border-radius: 5px;"><i class="fa fa-question-circle" style="padding: 0px;"></i>
                             </button>
     </p>
     <p class="setup-actions step">
-        <input type="submit" id="submitme" class="button-primary button button-large button-next" value="Continue">
-        <a href="{!! route('licence') !!}" class="button button-large button-next" style="float: left">Previous</a>
+        <input type="submit" id="submitme" class="button-primary button button-large button-next" value="Continuer">
+        <a href="{!! route('licence') !!}" class="button button-large button-next" style="float: left">Précédent</a>
     </p>
     <br>
 </form>
@@ -189,7 +189,7 @@ active
         });
         if (empty_field != 0) {
             e.preventDefault();
-            alert('Please fill all required values.');
+            alert('Remplissez tous les champs obligatoires.');
         }
     });
 

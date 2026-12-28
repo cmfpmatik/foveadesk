@@ -5,7 +5,7 @@
     <title>SUPPORT CENTER</title>
     <meta content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no' name='viewport'>
     
-    <link rel="shortcut icon" href="{{asset("lb-faveo/media/images/favicon.ico")}}">
+    <link rel="shortcut icon" href="{{asset(config('foveadesk.icone'))}}">
     
     <link href="{{asset("lb-faveo/css/bootstrap4.min.css")}}" rel="stylesheet" type="text/css" />
     <!-- Font Awesome Icons -->

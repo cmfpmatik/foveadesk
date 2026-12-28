@@ -7,30 +7,29 @@ active
 @stop
 @section('content')
     <div id="form-content">
-        <center><h1>License Agreement</h1></center>
+        <center><h1>Licence</h1></center>
 
-        <p>Please read this software license agreement carefully before downloading or using the software. By clicking on the "accept" button, opening the package, or downloading the product, you are consenting to be bound by this agreement. If you do not agree to all of the terms of this agreement, stop the installation process and exit.</p>
+        <p>FoveaDesk est distribué gratuitement sous licence Open Software License 3.0, sans garantie. Lisez cette licence avant de continuer. Si vous n’êtes pas d’accord, arrêtez l’installation. Seul le texte anglais fait foi.</p>
         <form action="{{URL::route('postlicence')}}" method="post">
             {{ csrf_field() }}
             <div>
                 
                 <div id="openModal" class="modalDialog">
                     <div>
-                        <a href="#close" title="Close" class="close">X</a>
+                        <a href="#close" title="Fermer" class="close">X</a>
                         <div div class="modal-body">
                             <h1>Open Software License 3.0</h1><p>FoveaDesk est basé sur Faveo Helpdesk Community. Copyright Ladybird Web Solution Pvt Ltd et contributeurs.</p>{!! nl2br(e(file_get_contents(base_path('LICENSE')))) !!}</div>
-                            <a style="float: right;" href="#" title="Close" class="button-primary button button-large button-next">Close</a>
-                        </p>
+                            <a style="float: right;" href="#" title="Fermer" class="button-primary button button-large button-next">Fermer</a>
 
                     </div>
                 </div>
                 <input id="Acceptme" class="input-checkbox" name="acceptme" type="checkbox">
-            <label for="Acceptme">I accept the <a href="#openModal">License Agreement</a></label>
+            <label for="Acceptme">J’accepte la <a href="#openModal">licence</a></label>
             </div>
             <br>
             <p class="setup-actions step">
-                <input type="submit" id="submitme" class="button-primary button button-large button-next" value="Continue" name="accept1">
-                <a href="{!! route('prerequisites') !!}" class="button button-large button-next" style="float: left">Previous</a>
+                <input type="submit" id="submitme" class="button-primary button button-large button-next" value="Continuer" name="accept1">
+                <a href="{!! route('prerequisites') !!}" class="button button-large button-next" style="float: left">Précédent</a>
             </p>
             <br>
         </form>

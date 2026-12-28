@@ -14,8 +14,8 @@ active
 
 @section('content') 
 
-<h1 style="text-align: center;">Database Setup</h1>
-This test will check prerequisites required to install Faveo<br/>
+<h1 style="text-align: center;">Base de données</h1>
+Cette page vérifie la connexion à la base, puis crée les tables. Ne la fermez pas pendant l’opération.<br/>
 <?php
 /**
  * FoveaDesk Probe
@@ -36,8 +36,7 @@ define('DB_USER', $username); // Username that is used to connect to the server
 define('DB_PASS', $password); // User's password
 define('DB_NAME', $databasename); // Name of the database you are connecting to
 define('DB_PORT', $port); // Name of the database you are connecting to
-define('PROBE_VERSION', '4.2');
-define('PROBE_FOR', '<b>FoveaDesk</b> 1.0 and Newer');
+$libelles = ['Ok' => 'OK', 'Warning' => 'Attention', 'Error' => 'Erreur'];
 define('STATUS_OK', 'Ok');
 define('STATUS_WARNING', 'Warning');
 define('STATUS_ERROR', 'Error');
@@ -70,37 +69,37 @@ try {
             $connection = mysqli_connect(DB_HOST, DB_USER, DB_PASS, DB_NAME);
         }
         if ($connection) {
-            $results[] = new TestResult('Connected to database as ' . DB_USER . '@' . DB_HOST . DB_PORT, STATUS_OK);
+            $results[] = new TestResult('Connecté à la base : ' . e(DB_USER . '@' . DB_HOST . (DB_PORT != '' ? ':' . DB_PORT : '')), STATUS_OK);
             if (mysqli_select_db($connection, DB_NAME)) {
-                $results[] = new TestResult('Database "' . DB_NAME . '" selected', STATUS_OK);
+                $results[] = new TestResult('Base « ' . e(DB_NAME) . ' » trouvée', STATUS_OK);
                 $mysqli_version = mysqli_get_server_info($connection);
                 if (version_compare($mysqli_version, '8') >= 0) {
-                    $results[] = new TestResult('MySQL version is ' . $mysqli_version, STATUS_OK);
+                    $results[] = new TestResult('Version de MySQL : ' . $mysqli_version, STATUS_OK);
                     // $have_inno = check_have_inno($connection);
                     $sql = "SHOW TABLES FROM " . DB_NAME;
                     $res = mysqli_query($connection, $sql);
                     if (mysqli_fetch_array($res) === null) {
-                        $results[] = new TestResult('Database is empty');
+                        $results[] = new TestResult('La base est vide');
                         $mysqli_ok = true;
                     } else {
-                        $results[] = new TestResult('Faveo installation requires an empty database, your database already has tables and data in it.', STATUS_ERROR);
+                        $results[] = new TestResult('L’installation demande une base vide, mais celle-ci contient déjà des tables.', STATUS_ERROR);
                         $mysqli_ok = false;
                     }
                 } else {
-                    $results[] = new TestResult('Your MySQL version is ' . $mysqli_version . '. We recommend upgrading to at least MySQL8!', STATUS_ERROR);
+                    $results[] = new TestResult('Version de MySQL : ' . $mysqli_version . '. Il faut MySQL 8 ou plus récent.', STATUS_ERROR);
                     $mysqli_ok = false;
                 } // if
             } else {
-                $results[] = new TestResult('Failed to select database. ' . mysqli_connect_error(), STATUS_ERROR);
+                $results[] = new TestResult('Base introuvable. ' . e(mysqli_connect_error()), STATUS_ERROR);
                 $mysqli_ok = false;
             } // if
         } else {
-            $results[] = new TestResult('Failed to connect to database. ' . mysqli_connect_error(), STATUS_ERROR);
+            $results[] = new TestResult('Connexion à la base impossible. ' . e(mysqli_connect_error()), STATUS_ERROR);
             $mysqli_ok = false;
         } // if
     }
 }catch (\Exception $exception) {
-    $results[] = new TestResult('Failed to connect to database. ' . $exception->getMessage(), STATUS_ERROR);
+    $results[] = new TestResult('Connexion à la base impossible. ' . e($exception->getMessage()), STATUS_ERROR);
     $mysqli_ok = false;
 }
 
@@ -119,16 +118,16 @@ try {
 // dd($results);
     ?><p class="setup-actions step"><?php
     foreach ($results as $result) {
-        print '<br><span class="' . strtolower($result->status) . '">' . $result->status . '</span> &mdash; ' . $result->message . '';
+        print '<br><span class="' . strtolower($result->status) . '">' . $libelles[$result->status] . '</span> &mdash; ' . $result->message . '';
     } // foreach
     ?> </p>
     <!-- </ul> -->
 <?php } else { ?>
     <br/>
     <ul>
-        <li><p>Unable to test database connection. Please make sure your database server is up and running and PHP is working with session.</p></li>
+        <li><p>La connexion n’a pas pu être testée. Vérifiez que le serveur de base de données est lancé et que PHP gère les sessions.</p></li>
     </ul>
-    <p>If you have fixed all the errors. <a href="{{ URL::route('configuration') }}">Click here</a> to continue the installation process.</p>
+    <p>Une fois le problème corrigé, <a href="{{ URL::route('configuration') }}">reprenez l’installation</a>.</p>
     <?php $mysqli_ok = null; ?>
 <?php } ?>
 
@@ -136,7 +135,7 @@ try {
     <?php if ($mysqli_ok) { ?>
 
         <div class="woocommerce-message woocommerce-tracker" >
-            <p id="pass">Database connection successful. This system can run FoveaDesk</p>
+            <p id="pass">Connexion à la base réussie</p>
         </div>
 
         <script src="{{asset("lb-faveo/js/ajax-jquery.min.js")}}"></script>
@@ -176,8 +175,8 @@ try {
 
         <div style="border-bottom: 1px solid #eee;">
             <p class="setup-actions step" id="retry">
-                <a href="{{ URL::route('account') }}" class="pull-right" id="next" style="text-color:black"><input type="submit" id="submitme" class="button-primary button button-large button-next" value="Continue"> </a>
-                <a href="{{ URL::route('configuration') }}" class="button button-large button-next" style="float: left">Previous</a>
+                <a href="{{ URL::route('account') }}" class="pull-right" id="next" style="text-color:black"><input type="submit" id="submitme" class="button-primary button button-large button-next" value="Continuer"> </a>
+                <a href="{{ URL::route('configuration') }}" class="button button-large button-next" style="float: left">Précédent</a>
             </p>
         </div>
 
@@ -215,7 +214,7 @@ try {
                     $('#wait').append('<ul><li style="color:red">'+data.error+'</li></ul>');
                     $('#loader').hide();
                     $('#next').find('#submitme').hide();
-                    $('#retry').append('<input type="button" id="submitm" class="button-primary button button-large button-next" value="Retry" onclick="reload()">');
+                    $('#retry').append('<input type="button" id="submitm" class="button-primary button button-large button-next" value="Réessayer" onclick="reload()">');
                     
                 }
             })
@@ -236,7 +235,7 @@ try {
                     var api = data.api;
                     $("#wait").find('.seco').remove();
                     $('#wait ul').append('<li>'+message+'</li><li class="seco">'+next+'...</li>');
-                    if (message == 'Database has been setup successfully.') {
+                    if (!api) {
                         $('#loader').hide();
                         $('#next').find('#submitme').show();
                         $('#submitme').removeAttr('disabled');
@@ -248,10 +247,10 @@ try {
                 error: function(response){
                     console.log(response);
                     var data=response.responseJSON.result;
-                    $('#seco').append('<p style="color:red">'+data.error+'</p>');
+                    $('#wait').append('<p style="color:red">'+data.error+'</p>');
                     $('#loader').hide();
                     $('#next').find('#submitme').hide();
-                    $('#retry').append('<input type="button" id="submitm" class="button-primary button button-large button-next" value="Retry" onclick="reload()">');
+                    $('#retry').append('<input type="button" id="submitm" class="button-primary button button-large button-next" value="Réessayer" onclick="reload()">');
                 }
             });
         }
@@ -284,7 +283,7 @@ try {
                     $('#wait').append('<ul><li style="color:red">'+data.error+'</li></ul>');
                     $('#loader').hide();
                     $('#next').find('#submitme').hide();
-                    $('#retry').append('<input type="button" id="submitm" class="button-primary button button-large button-next" value="Retry" onclick="reload()">');
+                    $('#retry').append('<input type="button" id="submitm" class="button-primary button button-large button-next" value="Réessayer" onclick="reload()">');
                     
                 }
             })
@@ -294,22 +293,22 @@ try {
 
     <?php } else { ?>
         <div class="woocommerce-message woocommerce-tracker" >
-            <p id="fail">Database connection unsuccessful. This system does not meet FoveaDesk system requirements</p>
+            <p id="fail">La base ne convient pas ou ne répond pas</p>
         </div>
-        <p>This either means that the username and password information is incorrect or we can&rsquo;t contact the database server. This could mean your host&rsquo;s database server is down.</p>
+        <p>Le détail est indiqué plus haut. Points à vérifier :</p>
         <ul>
-            <li>Are you sure you have the correct username and password?</li>
-            <li>Are you sure that you have typed the correct hostname?</li>
-            <li>Are you sure that the database server is running?</li>
+            <li>le nom d’utilisateur et le mot de passe ;</li>
+            <li>l’adresse du serveur et le port ;</li>
+            <li>que le serveur de base de données est bien lancé et que la base est vide.</li>
         </ul>
-        <p>If you&rsquo;re unsure what these terms mean you should probably contact your host. If you still need help you can always visit the <a href="http://www.ladybirdweb.com/support">Faveo Support </a>.</p>
+        <p>En cas de doute, demandez ces informations à votre hébergeur.</p>
 
 
         <div  style="border-bottom: 1px solid #eee;">
             @if(Cache::has('step4')) <?php Cache::forget('step4') ?> @endif
             <p class="setup-actions step">
-                <input type="button" id="submitme" class="button-danger button button-large button-next" style="background-color: #d43f3a;color:#fff;" value="continue" disabled>
-                <a href="{{URL::route('configuration')}}" class="button button-large button-next" style="float: left;">Previous</a>
+                <input type="button" id="submitme" class="button-danger button button-large button-next" style="background-color: #d43f3a;color:#fff;" value="Continuer" disabled>
+                <a href="{{URL::route('configuration')}}" class="button button-large button-next" style="float: left;">Précédent</a>
             </p>
         </div>
         <br/><br/>
@@ -317,9 +316,9 @@ try {
     <div id="legend">
         {{-- <ul> --}}
         <p class="setup-actions step">
-            <span class="ok">Ok</span> &mdash; All Ok <br/>
-            <span class="warning">Warning</span> &mdash; Not a deal breaker, but it's recommended to have this installed for some features to work<br/>
-            <span class="error">Error</span> &mdash; FoveaDesk require this feature and can't work without it<br/>
+            <span class="ok">OK</span> &mdash; Tout va bien<br/>
+            <span class="warning">Attention</span> &mdash; Pas bloquant, mais conseillé pour certaines fonctions<br/>
+            <span class="error">Erreur</span> &mdash; Indispensable : FoveaDesk ne peut pas fonctionner sans<br/>
         </p>
         {{-- </ul> --}}
     </div>

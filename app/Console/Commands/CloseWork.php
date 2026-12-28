@@ -38,7 +38,7 @@ class CloseWork extends Command
      */
     public function handle()
     {
-        if (env('DB_INSTALL') == 1) {
+        if (isInstall()) {
             $PhpMailController = new \App\Http\Controllers\Common\PhpMailController();
             $controller = new UnAuthController($PhpMailController);
             $controller->autoCloseTickets();

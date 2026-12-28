@@ -232,7 +232,7 @@ installer() {
     dire "1/5 Site en maintenance"
     fermer || { annuler "mise en maintenance impossible"; }
     # Laisse finir une relève de mails ou un rapport déjà lancé.
-    for _ in $(seq 30); do pgrep -u "$(id -u)" -f 'artisan (schedule:run|ticket|report|ia:)' >/dev/null || break; sleep 2; done
+    for _ in $(seq 30); do pgrep -f 'artisan (schedule:run|ticket|report|ia:)' >/dev/null || break; sleep 2; done
 
     dire "2/5 Sauvegarde dans $SAUVE"
     sauvegarder || annuler "sauvegarde incomplète"

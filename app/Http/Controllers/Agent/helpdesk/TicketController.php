@@ -2852,6 +2852,29 @@ class TicketController extends Controller
     public static function genreateTableJson($tickets)
     {
         return DataTables::of($tickets)
+            // Les colonnes affichées viennent de plusieurs tables : la recherche automatique ne les trouve pas.
+            ->filter(function ($query) {
+                $texte = trim((string) request()->input('search.value'));
+                if ($texte === '') {
+                    return;
+                }
+                $motif = '%' . addcslashes(ltrim($texte, '#'), '%_\\') . '%';
+                $query->where(function ($q) use ($motif) {
+                    $q->where('tickets.ticket_number', 'like', $motif)
+                        ->orWhere('dpt.name', 'like', $motif)
+                        ->orWhere('teams.name', 'like', $motif);
+                    foreach (['u1', 'u2'] as $u) {
+                        $q->orWhere($u . '.user_name', 'like', $motif)
+                            ->orWhere($u . '.email', 'like', $motif)
+                            ->orWhereRaw("concat_ws(' ', `$u`.`first_name`, `$u`.`last_name`) like ?", [$motif]);
+                    }
+                    $q->orWhereExists(function ($s) use ($motif) {
+                        $s->selectRaw('1')->from('ticket_thread as rech')
+                            ->whereColumn('rech.ticket_id', 'tickets.id')
+                            ->where('rech.title', 'like', $motif);
+                    });
+                });
+            })
             ->editColumn('id', function ($tickets) {
                 $rep = ($tickets->last_replier == 'client') ? '#F39C12'
                     : '#000';

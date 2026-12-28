@@ -96,7 +96,11 @@ class Charte
         }
         // La même couleur sert de texte sur fond blanc et de fond sous un texte blanc.
         $c = self::lisible($p);
-        $html = str_ireplace(['#337ab7', '#158cca', '#3ab4ff', '#0a8cce'], $c, $html);
+        $html = str_ireplace(['#337ab7', '#158cca', '#3ab4ff', '#0a8cce'], $c, $html, $accents);
+        if (!$accents) {
+            // Modèle sans mise en forme : un fin bandeau porte la couleur.
+            $html = '<div style="height:4px;line-height:4px;font-size:1px;background-color:'.$c.';margin:0 0 16px;">&nbsp;</div>'.$html;
+        }
 
         return preg_replace('/<a\b(?=\s)(?![^>]*\sstyle\s*=)/i', '<a style="color:'.$c.'"', $html) ?? $html;
     }

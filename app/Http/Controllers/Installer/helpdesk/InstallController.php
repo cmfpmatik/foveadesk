@@ -436,6 +436,7 @@ class InstallController extends Controller
         $ENV['APP_DEBUG'] = 'false';
         $ENV['APP_BUGSNAG'] = 'true';
         $ENV['APP_URL'] = url('/');
+        $ENV['FOVEADESK_HTTPS'] = adresseSecurisee() ? 'true' : 'false';
         $ENV['APP_KEY'] = 'base64:h3KjrHeVxyE+j6c8whTAs2YI+7goylGZ/e2vElgXT6I=';
         $ENV['DB_TYPE'] = $default;
         $ENV['DB_HOST'] = '"'.$host.'"';

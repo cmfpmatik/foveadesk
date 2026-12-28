@@ -34,7 +34,7 @@ active
                 <h2>{!! Lang::get('lang.next_step') !!}</h2>
                 <ul>
 
-                    <li class="setup-product"><a class="button button-primary button-large" href="{!! url('auth/login') !!}" style="float: none; text-align: center; font-size: 24px;    padding: 15px;     line-height: 1;">{!! Lang::get('lang.login_to_faveo') !!}</a>
+                    <li class="setup-product"><a class="button button-primary button-large" href="{!! url('auth/login') !!}" style="float: none; text-align: center; font-size: 18px;    padding: 15px 8px;     line-height: 1;">{!! Lang::get('lang.login_to_faveo') !!}</a>
                     </li>
 {{--                @if(\Illuminate\Support\Facades\Event::dispatch('helpdesk.apply.whitelabel'))--}}
 {{--         <li class="setup-product"><a class="button button-primary button-large" href="{!! url('auth/login') !!}" style="float: none; text-align: center; font-size: 24px;    padding: 15px;     line-height: 1;">{!! Lang::get('lang.login_to_helpdesk') !!}</a>--}}
@@ -58,11 +58,10 @@ active
                     </li>
                     <li class="newsletter"><a target="_blank" href="{{ config('foveadesk.depot') }}/issues">Signaler un problème</a>
                     </li>
-                    <li>Pour recevoir les e-mails, lancez <code>php artisan schedule:run</code> chaque minute avec une tâche planifiée.</li>
                 </ul>
             </div>
         </div>
-
+        <p style="clear: both; padding: 24px 0;">Pour recevoir les e-mails, le serveur doit lancer chaque minute la commande <code>php artisan schedule:run</code>.</p>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/2.0.2/jquery.min.js"></script>
     <script src="{{asset("lb-faveo/js/index.js")}}"></script>

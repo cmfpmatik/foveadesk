@@ -122,6 +122,11 @@ function deletePopUp($id, $url, $title = 'Delete', $class = 'btn btn-sm btn-dang
                 </div>';
 }
 
+function adresseSecurisee()
+{
+    return request()->isSecure() || strtolower((string) request()->header('X-Forwarded-Proto')) === 'https';
+}
+
 function isInstall()
 {
     $check = false;

@@ -42,7 +42,10 @@ class AppServiceProvider extends ServiceProvider
         Route::singularResourceParameters(false);
         $this->loadJsonTranslationsFrom(resource_path('traductions'));
         $this->composer();
-        URL::forceScheme('https');
+        // Pendant l'installation, on suit l'adresse utilisée ; ensuite, le réglage FOVEADESK_HTTPS.
+        if (isInstall() ? config('foveadesk.https') : adresseSecurisee()) {
+            URL::forceScheme('https');
+        }
         \App\Model\helpdesk\Ticket\Tickets::saved(function ($ticket) {
             \App\Services\AssistantIa::surEnregistrement($ticket);
         });

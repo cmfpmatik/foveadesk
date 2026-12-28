@@ -24,7 +24,7 @@ active
         
 
         <!-- checking if the form submit fails -->
-        @if($errors->first('firstname')||$errors->first('Lastname')||$errors->first('email')||$errors->first('username')||$errors->first('password')||$errors->first('confirm_password'))
+        @if($errors->first('firstname')||$errors->first('Lastname')||$errors->first('email')||$errors->first('username')||$errors->first('password')||$errors->first('confirmpassword'))
             <div class="woocommerce-message woocommerce-tracker">
                 <div class="fail">
                     @if($errors->first('firstname'))
@@ -42,8 +42,8 @@ active
                     @if($errors->first('password'))
                         <span id="fail">{!! $errors->first('password', ':message') !!}</span><br/>
                     @endif
-                    @if($errors->first('confirm_password'))
-                        <span id="fail">{!! $errors->first('confirm_password', ':message') !!}</span><br/><br/>
+                    @if($errors->first('confirmpassword'))
+                        <span id="fail">{!! $errors->first('confirmpassword', ':message') !!}</span><br/><br/>
                     @endif
                 </div>
             </div>        

@@ -246,25 +246,25 @@ if (Request::has('assigned'))
             $('.select2-selection').css('border-color', '#D2D6DE')
             $('.select2-container').children().css('border-radius', '0px');
             @if (array_key_exists('assigned', $inputs))
-            assign_dropdown.val(JSON.parse('<?= json_encode($inputs["assigned"]) ?>')).trigger("change");
-            if (JSON.parse('<?= json_encode($inputs["assigned"]) ?>') == '1' || JSON.parse('<?= json_encode($inputs["assigned"]) ?>') == 1) {
+            assign_dropdown.val(JSON.parse('<?= json_encode($inputs["assigned"], JSON_HEX_APOS) ?>')).trigger("change");
+            if (JSON.parse('<?= json_encode($inputs["assigned"], JSON_HEX_APOS) ?>') == '1' || JSON.parse('<?= json_encode($inputs["assigned"], JSON_HEX_APOS) ?>') == 1) {
     }
     @endif
 
             @if (array_key_exists('created', $inputs))
-            create_dropdown.val(JSON.parse('<?= json_encode($inputs["created"]) ?>')).trigger("change");
+            create_dropdown.val(JSON.parse('<?= json_encode($inputs["created"], JSON_HEX_APOS) ?>')).trigger("change");
             @endif
 
             @if (array_key_exists('updated', $inputs))
-            update_dropdown.val(JSON.parse('<?= json_encode($inputs["updated"]) ?>')).trigger("change");
+            update_dropdown.val(JSON.parse('<?= json_encode($inputs["updated"], JSON_HEX_APOS) ?>')).trigger("change");
             @endif
 
             @if (array_key_exists('due-on', $inputs))
-            due_dropdown.val(JSON.parse('<?= json_encode($inputs["due-on"]) ?>')).trigger("change");
+            due_dropdown.val(JSON.parse('<?= json_encode($inputs["due-on"], JSON_HEX_APOS) ?>')).trigger("change");
             @endif
 
             @if (array_key_exists('last-response-by', $inputs))
-            response_dropdown.val(JSON.parse('<?= json_encode($inputs["last-response-by"]) ?>')).trigger("change");
+            response_dropdown.val(JSON.parse('<?= json_encode($inputs["last-response-by"], JSON_HEX_APOS) ?>')).trigger("change");
             @endif
 
             $('#resetFilter').on("click", function (){
@@ -296,31 +296,31 @@ if (Request::has('assigned'))
     var $dept_list = $("#departments-filter").addSelectlist({maximumSelectionLength : 5});
             valueSelected($dept_list);
             @if (array_key_exists('departments', $inputs))
-            addFilters($dept_list, '<?= json_encode($inputs["departments"]) ?>');
+            addFilters($dept_list, '<?= json_encode($inputs["departments"], JSON_HEX_APOS) ?>');
             @endif
 
             var $sla_list = $("#sla-filter").addSelectlist({maximumSelectionLength : 5});
             valueSelected($sla_list);
             @if (array_key_exists('sla', $inputs))
-            addFilters($sla_list, '<?= json_encode($inputs["sla"]) ?>');
+            addFilters($sla_list, '<?= json_encode($inputs["sla"], JSON_HEX_APOS) ?>');
             @endif
 
             var $priority_list = $("#priority-filter").addSelectlist({maximumSelectionLength : 5});
             valueSelected($priority_list);
             @if (array_key_exists('priority', $inputs))
-            addFilters($priority_list, '<?= json_encode($inputs["priority"]) ?>');
+            addFilters($priority_list, '<?= json_encode($inputs["priority"], JSON_HEX_APOS) ?>');
             @endif
 
             var $labels_list = $("#labels-filter").addSelectlist({maximumSelectionLength : 5});
             valueSelected($labels_list);
             @if (array_key_exists('labels', $inputs))
-            addFilters($labels_list, '<?= json_encode($inputs["labels"]) ?>');
+            addFilters($labels_list, '<?= json_encode($inputs["labels"], JSON_HEX_APOS) ?>');
             @endif
 
             var $tags_list = $("#tags-filter").addSelectlist({maximumSelectionLength : 5});
             valueSelected($tags_list);
             @if (array_key_exists('tags', $inputs))
-            addFilters($tags_list, '<?= json_encode($inputs["tags"]) ?>');
+            addFilters($tags_list, '<?= json_encode($inputs["tags"], JSON_HEX_APOS) ?>');
             @endif
 
             var $owner_list = $("#owner-filter").addSelectlist({maximumSelectionLength : 5});
@@ -338,51 +338,31 @@ if (Request::has('assigned'))
             var $status_list = $("#status-filter").addSelectlist({maximumSelectionLength : 5});
             valueSelected($status_list);
             @if (array_key_exists('status', $inputs))
-            addFilters($status_list, '<?= json_encode($inputs["status"]) ?>');
+            addFilters($status_list, '<?= json_encode($inputs["status"], JSON_HEX_APOS) ?>');
             @endif
 
             var $source_list = $("#source-filter").addSelectlist({maximumSelectionLength : 5});
             valueSelected($source_list);
             @if (array_key_exists('source', $inputs))
-            addFilters($source_list, '<?= json_encode($inputs["source"]) ?>');
+            addFilters($source_list, '<?= json_encode($inputs["source"], JSON_HEX_APOS) ?>');
             @endif
 
             var $type_list = $("#type-filter").addSelectlist({maximumSelectionLength : 5});
             valueSelected($type_list);
             @if (array_key_exists('types', $inputs))
-            addFilters($type_list, '<?= json_encode($inputs["types"]) ?>');
+            addFilters($type_list, '<?= json_encode($inputs["types"], JSON_HEX_APOS) ?>');
             @endif
 
             var $number_list = $("#ticket-number").addSelectlist({maximumSelectionLength : 5});
             valueSelected($number_list);
             @if (array_key_exists('ticket-number', $inputs))
-            var input = JSON.parse('<?= json_encode($inputs["ticket-number"]) ?>');
-            var $request = $.ajax({
-            url: "{{URL::route('get-filtered-ticket-numbers')}}",
-                    dataType: 'html',
-                    data: {name:input},
-                    type: "GET",
-            });
-            $request.then(function (data) {
-            data = JSON.parse(data);
-                    // This assumes that the data comes back as an array of data objects
-                    // The idea is that you are using the same callback as the old `initSelection`
-                    for (var d = 0; d < data.length; d++) {
-            var item = data[d];
-                    // Create the DOM option that is pre-selected by default
-                    var option = new Option(item.text, item.id, true, true);
-                    // Append it to the select
-                    $number_list.append(option);
-            }
-            // Update the selected options that are displayed
-            $number_list.trigger('change');
-            });
+            addFilters($number_list, '<?= json_encode($inputs["ticket-number"], JSON_HEX_APOS) ?>');
             @endif
 
             var $help_topic_list = $('#help-topic-filter').addSelectlist({maximumSelectionLength : 5});
             valueSelected($help_topic_list);
             @if (array_key_exists('help-topic', $inputs))
-            addFilters($help_topic_list, '<?= json_encode($inputs["help-topic"]) ?>');
+            addFilters($help_topic_list, '<?= json_encode($inputs["help-topic"], JSON_HEX_APOS) ?>');
             @endif
 
             function addFilters($element, $data){

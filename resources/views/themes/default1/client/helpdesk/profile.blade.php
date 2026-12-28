@@ -161,7 +161,7 @@ class="nav-item active"
                                 <div class="form-group" style="padding-bottom: 10px;">
 
 
-                                    <button type="submit" class="btn btn-primary float-right" style="background-color: #337ab7 !important; border-color: #337ab7 !important; color: white;">
+                                    <button type="submit" class="btn btn-primary float-right" style="background-color: var(--charte-principale, #337ab7) !important; border-color: var(--charte-principale, #337ab7) !important; color: white;">
                                         <i class="fas fa-sync"></i> {{ Lang::get('lang.update') }}
                                     </button>                                </div>
                             </div>
@@ -205,7 +205,7 @@ class="nav-item active"
 
                                 <div class="form-group" style="padding-bottom: 10px;">
 
-                                    <button type="submit" class="btn btn-primary float-right" style="background-color: #337ab7 !important; border-color: #337ab7 !important; color: white;">
+                                    <button type="submit" class="btn btn-primary float-right" style="background-color: var(--charte-principale, #337ab7) !important; border-color: var(--charte-principale, #337ab7) !important; color: white;">
                                         <i class="fas fa-sync"></i> {{ Lang::get('lang.update') }}
                                     </button>
                                 </div>

@@ -26,7 +26,7 @@ $couleurs = [
     </div>
     @endforeach
 </div>
-<div id="charte-avis" class="text-danger mb-2" role="status"></div>
+<div id="charte-avis" class="mb-2" role="status"></div>
 
 <label>{{ __('Preview') }}</label>
 <div id="charte-apercu" style="display: flex; border: 1px solid #ced4da; border-radius: 4px; overflow: hidden; max-width: 720px;">
@@ -67,14 +67,16 @@ $(function () {
     function zone(nom, fond, couleur) { $('#charte-apercu [data-zone=' + nom + ']').css({backgroundColor: fond || 'transparent', color: couleur}); }
 
     function montrer() {
-        var principale = lire('couleur_principale'), secondaire = lire('couleur_secondaire'), menu = lire('couleur_menu'), avis = [];
+        var principale = lire('couleur_principale'), secondaire = lire('couleur_secondaire'), menu = lire('couleur_menu'), avis = [], faux = false;
         var p = principale || '#009aba', s = secondaire || (principale ? assombrir(p, 0.15) : '#007c96'), m = menu || '#343a40';
         zone('bandeau', p, texte(p));
         zone('bouton', p, texte(p));
         zone('survol', s, texte(s));
         zone('lien', null, lisible(p));
         zone('menu', m, texte(m));
-        if (contraste(p, m) < 1.25) {
+        if (!principale) {
+            zone('actif', '#fd7e14', '#212529');
+        } else if (contraste(p, m) < 1.25) {
             zone('actif', texte(m) === '#ffffff' ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.25)', texte(m));
         } else {
             zone('actif', p, texte(p));
@@ -83,12 +85,12 @@ $(function () {
             var v = $.trim($(this).val()), c = lire(this.id);
             $(this).css('border-color', v && !c ? '#dd4b39' : '');
             $('.charte-palette[data-champ=' + this.id + ']').val(c || $(this).data('origine'));
-            if (v && !c) { avis.push(@json(__('A color is written with # and six characters, for example #009aba.'))); }
+            if (v && !c) { faux = true; avis.push(@json(__('A color is written with # and six characters, for example #009aba.'))); }
         });
         if ((principale && contraste(principale, '#ffffff') < 3) || (secondaire && contraste(secondaire, '#ffffff') < 3)) {
             avis.push(@json(__('This color is too light to be read on white: links will be darkened.')));
         }
-        $('#charte-avis').text(avis.filter(function (a, i) { return avis.indexOf(a) === i; }).join(' '));
+        $('#charte-avis').toggleClass('text-danger', faux).toggleClass('text-muted', !faux).text(avis.filter(function (a, i) { return avis.indexOf(a) === i; }).join(' '));
     }
 
     $('.charte-palette').on('input change', function () { $('#' + $(this).data('champ')).val(this.value); montrer(); });

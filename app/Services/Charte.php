@@ -91,7 +91,8 @@ class Charte
         if ($p) {
             $tp = self::texteSur($p);
             $lien = self::lisible($p);
-            $r['html body .btn-primary, html body .btn-custom'] = "background-color:$p!important;border-color:$p!important;color:$tp!important";
+            $r[':root'] = "--charte-principale:$p;--charte-texte:$tp";
+            $r['html body .btn-primary, html body .btn-custom, html body .btn-info'] = "background-color:$p!important;border-color:$p!important;color:$tp!important";
             $r['html body a'] = "color:$lien";
             $r['html body .page-item.active .page-link, html body .pagination > .active > a, html body .pagination > .active > span'] = "background-color:$p!important;border-color:$p!important;color:$tp!important";
             if ($espace === 'client') {
@@ -99,7 +100,9 @@ class Charte
                 $r['html body .site-hero, html body .site-hero a, html body .site-hero li, html body .site-hero .breadcrumb-item::before'] = "color:$tp!important";
                 $r['html body .site-navigation li.active > a, html body .site-navigation li:hover > a, html body .site-navigation li > a:hover, html body .site-navigation li > a:focus, html body .site-navigation .navbar-login a:not(.collapsed)'] = "color:$lien!important";
                 $r['html body .site-navigation li > .btn:hover, html body .site-navigation li > .btn'] = "color:$tp!important";
-                $r['html body .section-title > i.line'] = "border-color:$p";
+                $r['html body .widgetitemtitle'] = "color:$lien!important";
+                $r['html body i.line, html body #ban_ner'] = "border-color:$p!important";
+                $r['html body .badge-pill'] = "background:$p!important;color:$tp!important";
                 $r['html body .btn .submit-btn'] = 'color:inherit!important';
             } else {
                 $r['html body .bg-primary, html body .badge-primary, html body .card-primary:not(.card-outline) > .card-header, html body .nav-pills .nav-link.active'] = "background-color:$p!important;color:$tp!important";
@@ -110,7 +113,7 @@ class Charte
         }
         if ($s) {
             $ts = self::texteSur($s);
-            $r['html body .btn-primary:hover, html body .btn-primary:focus, html body .btn-primary:active, html body .btn-custom:hover, html body .btn-custom:focus, html body .btn-custom:active'] = "background-color:$s!important;border-color:$s!important;color:$ts!important";
+            $r['html body .btn-primary:hover, html body .btn-primary:focus, html body .btn-primary:active, html body .btn-custom:hover, html body .btn-custom:focus, html body .btn-custom:active, html body .btn-info:hover, html body .btn-info:focus, html body .btn-info:active'] = "--charte-principale:$s;background-color:$s!important;border-color:$s!important;color:$ts!important";
             $r['html body a:hover, html body a:focus'] = 'color:'.self::lisible($s);
             if ($espace === 'client') {
                 $r['html body .nav-categories li .badge'] = "background:$s;color:$ts";

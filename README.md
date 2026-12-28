@@ -2,7 +2,6 @@
 
 # FoveaDesk
 
-
 Outil de tickets de support open source, en français, pour les petites équipes informatiques.
 
 FoveaDesk est un **fork indépendant basé sur [Faveo Helpdesk Community](https://github.com/faveosuite/faveo-helpdesk) 2.0.3**. Il n'est ni édité, ni approuvé, ni soutenu par Ladybird Web Solution, éditeur de Faveo. « Faveo » appartient à son propriétaire et n'est cité ici que pour indiquer l'origine du code.
@@ -27,9 +26,9 @@ PHP 8.2, MySQL 8, Apache ou nginx, et une tâche planifiée qui lance `php artis
 
 ## Installation
 
-1. Copier `.env.example` en `.env`, puis renseigner la base de données et la messagerie.
-2. Lancer `php artisan key:generate` et `php artisan jwt:secret`.
-3. Ouvrir le site et suivre l'assistant d'installation.
+1. Créer une base MySQL vide et rendre le dossier du site accessible en écriture au serveur web.
+2. Ouvrir `/step1` sur le site, sans créer de fichier `.env` : l'assistant le crée, prépare la base et le compte administrateur.
+3. Configurer la messagerie dans le panneau d'administration et, si besoin, ajouter à `.env` les réglages ci-dessous.
 
 ## Mise à jour
 

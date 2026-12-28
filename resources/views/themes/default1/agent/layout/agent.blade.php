@@ -414,7 +414,7 @@
                             @if($replaceside==0)
                             @yield('sidebar')
                             {{-- Knowledge Base block: shown above Tickets; hidden on KB routes to avoid duplication --}}
-                            @php $isKb = Request::is('category*') || Request::is('article*') || Request::is('page*') || Request::is('comment*') || Request::is('kb*'); @endphp
+                            @php $isKb = Request::is('category*') || Request::is('article*') || Request::is('page*') || Request::is('comment*') || Request::is('kb*') || Request::is('liens-utiles*'); @endphp
                             @if(!$isKb)
                                 <li class="nav-header">{{strtoupper(trans('lang.knowledge_base'))}}</li>
 
@@ -436,6 +436,13 @@
                                     <a href="{{url('page')}}" @yield('all-pages') class="nav-link">
                                         <i class="nav-icon far fa-file-code"></i>
                                         <p>{{Lang::get('lang.pages')}}</p>
+                                    </a>
+                                </li>
+
+                                <li class="nav-item">
+                                    <a href="{{url('liens-utiles')}}" class="nav-link">
+                                        <i class="nav-icon fas fa-link"></i>
+                                        <p>{{Lang::get('lang.liens_utiles')}}</p>
                                     </a>
                                 </li>
 

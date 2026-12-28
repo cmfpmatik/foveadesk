@@ -514,6 +514,18 @@ Breadcrumbs::register('page.edit', function ($breadcrumbs) {
     $breadcrumbs->parent('page.index');
     $breadcrumbs->push(Lang::get('lang.edit'), url('page/{page}/edit'));
 });
+Breadcrumbs::register('liens-utiles.index', function ($breadcrumbs) {
+    $breadcrumbs->parent('dashboard');
+    $breadcrumbs->push(Lang::get('lang.liens_utiles'), route('liens-utiles.index'));
+});
+Breadcrumbs::register('liens-utiles.create', function ($breadcrumbs) {
+    $breadcrumbs->parent('liens-utiles.index');
+    $breadcrumbs->push(Lang::get('lang.add'), route('liens-utiles.create'));
+});
+Breadcrumbs::register('liens-utiles.edit', function ($breadcrumbs) {
+    $breadcrumbs->parent('liens-utiles.index');
+    $breadcrumbs->push(Lang::get('lang.edit'));
+});
 Breadcrumbs::register('article-list', function ($breadcrumbs) {
     $breadcrumbs->push(__('Article List'), route('article-list'));
 });

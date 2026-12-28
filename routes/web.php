@@ -609,6 +609,9 @@ Route::middleware('web')->group(function () {
     Route::delete('deleted/{id}', [Agent\kb\SettingsController::class, 'delete'])->name('deleted');
     Route::resource('page', Agent\kb\PageController::class)->except('show');
 
+    /* Liens utiles de l'équipe */
+    Route::resource('liens-utiles', Agent\kb\LienController::class)->except('show');
+
     Route::get('get-pages', [Agent\kb\PageController::class, 'getData'])->name('api.page');
     Route::get('page/delete/{id}', [Agent\kb\PageController::class, 'destroy'])->name('pagedelete');
     Route::get('comment/delete/{id}', [Agent\kb\SettingsController::class, 'delete'])->name('commentdelete');

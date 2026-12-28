@@ -87,6 +87,13 @@
 </li>
 
 <li class="nav-item">
+    <a href="{{url('liens-utiles')}}" @yield('liens') class="nav-link">
+        <i class="nav-icon fas fa-link"></i>
+        <p>{{Lang::get('lang.liens_utiles')}}</p>
+    </a>
+</li>
+
+<li class="nav-item">
     <a href="{{url('comment')}}" @yield('comment')  class="nav-link">
         <i class="fas fa-comment"></i>
         <p>{{Lang::get('lang.comments')}}</p>

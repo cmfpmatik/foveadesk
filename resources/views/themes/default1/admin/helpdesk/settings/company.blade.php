@@ -130,6 +130,7 @@ class="nav-link active"
                 </div>
             </div>
         </div>
+        @include('themes.default1.admin.helpdesk.settings.charte')
     </div>
     <div class="card-footer">
         {!! Form::submit(Lang::get('lang.submit'),['class'=>'btn btn-primary'])!!}
@@ -165,16 +166,11 @@ class="nav-link active"
             $('#myModal').modal('hide');
         });
         $('.yes').on('click', function() {
-            var src = $('#company-logo').attr('src').split('/');
-            var file = src[src.length - 1];
-
-            var path = "uploads/company/" + file;
-            // alert(path); 
             $.ajax({
-                type: "GET",
+                type: "POST",
                 url: "{{route('delete.logo')}}",
                 dataType: "html",
-                data: {data1: path},
+                data: {_token: "{{ csrf_token() }}"},
                 success: function(data) {
                     if (data == "true") {
                         var msg = "{!! addslashes(__('Logo deleted succesfully.')) !!}"

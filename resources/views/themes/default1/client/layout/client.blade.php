@@ -51,6 +51,7 @@
                 box-sizing: content-box;
             }
         </style>
+    {!! \App\Services\Charte::style('client') !!}
     </head>
     <body>
 

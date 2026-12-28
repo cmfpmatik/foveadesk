@@ -37,6 +37,7 @@
         <script type="text/javascript" src="{{asset('lb-faveo/dist/js/nicEdit.js')}}"></script>
 
         @yield('HeadInclude')
+    {!! \App\Services\Charte::style('equipe') !!}
     </head>
     <body class="skin-blue">
         <div class="wrapper" id="RefreshAssign">

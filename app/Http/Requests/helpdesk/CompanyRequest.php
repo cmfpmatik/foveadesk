@@ -33,6 +33,31 @@ class CompanyRequest extends Request
             'website'      => 'url',
             'phone'        => 'numeric',
             'logo'         => 'image',
+
+            'couleur_principale' => ['nullable', 'regex:/\A#[0-9a-fA-F]{6}\z/'],
+            'couleur_secondaire' => ['nullable', 'regex:/\A#[0-9a-fA-F]{6}\z/'],
+            'couleur_menu'       => ['nullable', 'regex:/\A#[0-9a-fA-F]{6}\z/'],
+        ];
+    }
+
+    /** Un champ de couleur vidé revient à la couleur d'origine. */
+    protected function prepareForValidation()
+    {
+        foreach (['couleur_principale', 'couleur_secondaire', 'couleur_menu'] as $champ) {
+            if ($this->has($champ)) {
+                $this->merge([$champ => trim((string) $this->input($champ)) ?: null]);
+            }
+        }
+    }
+
+    public function messages()
+    {
+        $couleur = __('A color is written with # and six characters, for example #009aba.');
+
+        return [
+            'couleur_principale.regex' => $couleur,
+            'couleur_secondaire.regex' => $couleur,
+            'couleur_menu.regex'       => $couleur,
         ];
     }
 }

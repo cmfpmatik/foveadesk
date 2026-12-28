@@ -15,7 +15,8 @@
 
     <link href="{{asset("lb-faveo/css/widgetbox.min.css")}}" rel="stylesheet" type="text/css" />
     
-  </head>
+  {!! \App\Services\Charte::style('client') !!}
+    </head>
   <body>
 
      <style type="text/css">

@@ -96,9 +96,9 @@ class SettingsController extends Controller
         /* fetch the values of company request  */
         $companys = $company->whereId('1')->first();
         if (Input::file('logo')) {
-            $name = Input::file('logo')->getClientOriginalName();
             $destinationPath = 'uploads/company/';
-            $fileName = rand(0000, 9999).'.'.$name;
+            // Nom choisi ici, extension tirée du contenu : le nom envoyé n'est pas repris.
+            $fileName = 'logo-'.bin2hex(random_bytes(6)).'.'.Input::file('logo')->extension();
             Input::file('logo')->move($destinationPath, $fileName);
             $companys->logo = $fileName;
         }
@@ -125,18 +125,18 @@ class SettingsController extends Controller
      */
     public function deleteLogo()
     {
-        $path = $_GET['data1']; //get file path of logo image
-        if (!unlink($path)) {
+        // Seul le logo enregistré est supprimé, quel que soit le contenu de la demande.
+        $companys = Company::where('id', '=', 1)->first();
+        $nom = basename((string) $companys->logo);
+        $fichier = public_path('uploads/company/'.$nom);
+        if ($nom !== '' && is_file($fichier) && !@unlink($fichier)) {
             return 'false';
-        } else {
-            $companys = Company::where('id', '=', 1)->first();
-            $companys->logo = null;
-            $companys->use_logo = '0';
-            $companys->save();
-
-            return 'true';
         }
-        // return $res;
+        $companys->logo = null;
+        $companys->use_logo = '0';
+        $companys->save();
+
+        return 'true';
     }
 
     /**

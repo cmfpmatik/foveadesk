@@ -39,7 +39,8 @@
     <script src="{{asset("lb-faveo/js/jquery-3.6.3.min.js")}}" type="text/javascript"></script>
 
     @yield('HeadInclude')
-</head>
+{!! \App\Services\Charte::style('client') !!}
+    </head>
 <body>
 
 <style>

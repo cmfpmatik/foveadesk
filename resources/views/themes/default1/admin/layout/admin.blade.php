@@ -94,6 +94,7 @@
                 pointer-events: none;
             }
         </style>
+    {!! \App\Services\Charte::style('equipe') !!}
     </head>
     <body class="skin-yellow sidebar-mini layout-fixed layout-navbar-fixed text-sm">
 

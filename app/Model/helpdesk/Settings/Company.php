@@ -10,6 +10,6 @@ class Company extends BaseModel
 
     protected $fillable = [
         'company_name', 'website', 'phone', 'address', 'landing_page', 'offline_page',
-        'thank_page', 'logo', 'use_logo',
+        'thank_page', 'logo', 'use_logo', 'couleur_principale', 'couleur_secondaire', 'couleur_menu',
     ];
 }

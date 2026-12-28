@@ -41,7 +41,9 @@ class LienController extends Controller
 
     public function edit($id)
     {
-        $lien = Lien::findOrFail($id);
+        if (!$lien = Lien::find($id)) {
+            return $this->absent();
+        }
         $rubriques = $this->rubriques();
 
         return view('themes.default1.agent.kb.liens.form', compact('lien', 'rubriques'));
@@ -49,16 +51,28 @@ class LienController extends Controller
 
     public function update(Request $request, $id)
     {
-        Lien::findOrFail($id)->update($this->valider($request));
+        if (!$lien = Lien::find($id)) {
+            return $this->absent();
+        }
+        $lien->update($this->valider($request));
 
         return redirect()->route('liens-utiles.index')->with('success', Lang::get('lang.lien_enregistre'));
     }
 
     public function destroy($id)
     {
-        Lien::findOrFail($id)->delete();
+        if (!$lien = Lien::find($id)) {
+            return $this->absent();
+        }
+        $lien->delete();
 
         return redirect()->route('liens-utiles.index')->with('success', Lang::get('lang.lien_supprime'));
+    }
+
+    /** Lien supprimé entre-temps par un collègue. */
+    private function absent()
+    {
+        return redirect()->route('liens-utiles.index')->with('fails', Lang::get('lang.lien_absent'));
     }
 
     /** Rubriques proposées d'office, puis celles ajoutées par l'équipe. */
@@ -82,9 +96,12 @@ class LienController extends Controller
             'rubrique'    => 'required|string|max:100',
             'nom'         => 'required|string|max:150',
             // Seules les adresses web : pas de javascript: ni de file:
-            'url'         => ['required', 'string', 'max:1000', 'url', 'regex:#^https?://#i'],
+            'url'         => ['required', 'string', 'max:1000', 'bail', 'url', 'regex:#^https?://#i'],
             'description' => 'nullable|string|max:500',
-        ], [], [
+        ], [
+            'url.url'   => Lang::get('lang.lien_adresse_invalide'),
+            'url.regex' => Lang::get('lang.lien_adresse_invalide'),
+        ], [
             'rubrique' => Lang::get('lang.lien_rubrique'),
             'nom'      => Lang::get('lang.name'),
             'url'      => Lang::get('lang.lien_adresse'),

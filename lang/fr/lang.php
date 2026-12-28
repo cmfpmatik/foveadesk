@@ -1768,5 +1768,7 @@ return [
     'lien_rubrique_aide' => 'Choisissez une rubrique proposée ou écrivez-en une nouvelle.',
     'lien_enregistre' => 'Le lien est enregistré.',
     'lien_supprime' => 'Le lien est supprimé.',
+    'lien_absent' => 'Ce lien n\'existe plus.',
+    'lien_adresse_invalide' => 'Saisissez une adresse web, par exemple https://exemple.fr.',
     'lien_confirmer' => 'Supprimer le lien « :nom » ?',
 ];

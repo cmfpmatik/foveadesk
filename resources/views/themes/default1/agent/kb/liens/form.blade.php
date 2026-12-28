@@ -2,6 +2,10 @@
 
 @extends('themes.default1.agent.layout.sidebar')
 
+@section('Tools')
+class="nav-link active"
+@stop
+
 @section('liens')
 class="nav-link active"
 @stop

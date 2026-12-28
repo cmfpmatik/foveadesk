@@ -2,6 +2,10 @@
 
 @extends('themes.default1.agent.layout.sidebar')
 
+@section('Tools')
+class="nav-link active"
+@stop
+
 @section('liens')
 class="nav-link active"
 @stop
@@ -16,6 +20,13 @@ class="nav-link active"
     <i class="fas fa-check-circle"></i>
     <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
     {{ Session::get('success') }}
+</div>
+@endif
+@if(Session::has('fails'))
+<div class="alert alert-danger alert-dismissable">
+    <i class="fas fa-ban"></i>
+    <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+    {{ Session::get('fails') }}
 </div>
 @endif
 <p>

@@ -1741,5 +1741,7 @@ return [
     'lien_rubrique_aide' => 'Pick a suggested section or type a new one.',
     'lien_enregistre' => 'The link has been saved.',
     'lien_supprime' => 'The link has been deleted.',
+    'lien_absent' => 'This link no longer exists.',
+    'lien_adresse_invalide' => 'Enter a web address, for example https://example.com.',
     'lien_confirmer' => 'Delete the link ":nom"?',
 ];

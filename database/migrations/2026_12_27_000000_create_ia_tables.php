@@ -10,7 +10,8 @@ return new class extends Migration
     {
         if (!Schema::hasTable('ia_settings')) {
             Schema::create('ia_settings', function (Blueprint $table) {
-                $table->string('nom', 60)->primary();
+                $table->increments('id');
+                $table->string('nom', 60)->unique();
                 $table->longText('valeur')->nullable();
                 $table->timestamp('updated_at')->nullable();
             });

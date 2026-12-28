@@ -28,6 +28,10 @@ PHP 8.2, MySQL 8, Apache ou nginx, et une tâche planifiée qui lance `php artis
 2. Lancer `php artisan key:generate` et `php artisan jwt:secret`.
 3. Ouvrir le site et suivre l'assistant d'installation.
 
+## Mise à jour
+
+`bin/foveadesk-maj` sauvegarde le site, installe la dernière version publiée, contrôle le résultat et revient en arrière en cas d’échec. Voir [le mode d’emploi](docs/MISE-A-JOUR.md).
+
 ## Réglages propres à FoveaDesk
 
 | Variable de `.env` | Rôle |

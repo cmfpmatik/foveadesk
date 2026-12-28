@@ -749,13 +749,7 @@ Route::middleware('web')->group(function () {
 //    Route::get('/report', 'HomeController@getreport');
 //    Route::get('/reportdata', 'HomeController@pushdata');
 
-    /*reg
-     * Update module
-     */
-    Route::get('database-update', [Update\UpgradeController::class, 'databaseUpdate'])->name('database.update');
-    Route::get('database-upgrade', [Update\UpgradeController::class, 'databaseUpgrade'])->name('database.upgrade');
-    Route::get('file-update', [Update\UpgradeController::class, 'fileUpdate'])->name('file.update');
-    Route::get('file-upgrade', [Update\UpgradeController::class, 'fileUpgrading'])->name('file.upgrade');
+    // Mise à jour par le navigateur retirée : elle était ouverte à tous et écrasait les fichiers du site.
     /*
      * Webhook
      */

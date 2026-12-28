@@ -1,0 +1,334 @@
+#!/usr/bin/env bash
+# Mise à jour de FoveaDesk depuis son dépôt Git : sauvegarde, copie, base, contrôle,
+# et retour à la version précédente si une étape échoue. Mode d'emploi : docs/MISE-A-JOUR.md
+set -uo pipefail
+umask 002
+export LC_ALL=C.UTF-8 GIT_TERMINAL_PROMPT=0
+
+usage() {
+    cat <<'EOF'
+Usage : bin/foveadesk-maj <action> [options]
+  etat                     version installée et dernière version publiée
+  essai [version]          montre ce qui changerait, sans rien modifier
+  installer [version]      sauvegarde puis met à jour (sans version : la dernière étiquette v…)
+  raccorder <version>      déclare la version installée, si les fichiers lui correspondent
+Options :
+  --depot <adresse>        dépôt Git (enregistré par « raccorder »)
+  --url <adresse>          adresse du site pour le contrôle (enregistrée par « raccorder »)
+  --oui                    ne pas demander de confirmation
+EOF
+}
+
+dire() { printf '%s\n' "$*"; }
+stop() { printf 'ARRÊT : %s\n' "$*" >&2; exit 1; }
+
+main() {
+    ACTION=${1:-}; [ $# -gt 0 ] && shift
+    VERSION=''; DEPOT=''; URL=''; OUI=0
+    while [ $# -gt 0 ]; do
+        case $1 in
+            --depot) DEPOT=${2:?}; shift 2 ;;
+            --url) URL=${2:?}; shift 2 ;;
+            --oui) OUI=1; shift ;;
+            -*) usage; exit 2 ;;
+            *) VERSION=$1; shift ;;
+        esac
+    done
+    case $ACTION in etat|essai|installer|raccorder) ;; *) usage; exit 2 ;; esac
+
+    SITE=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+    [ -f "$SITE/artisan" ] && [ -f "$SITE/.env" ] || stop "$SITE n'est pas une installation."
+    for c in git php mysql mysqldump curl flock tar gzip; do command -v $c >/dev/null || stop "commande absente : $c"; done
+
+    CONF="$SITE/storage/app/foveadesk-maj.conf"
+    BASE="${FOVEADESK_MAJ_DOSSIER:-$HOME/.foveadesk}"
+    MIROIR="$BASE/depot.git"
+    mkdir -p "$BASE/sauvegardes" && chmod 700 "$BASE" || stop "dossier $BASE inutilisable."
+    exec 9>"$BASE/verrou"; flock -n 9 || stop "une mise à jour est déjà en cours."
+    TRAVAIL=$(mktemp -d "$BASE/travail.XXXXXX") || stop "pas de dossier de travail."
+    EN_COURS=0
+    trap 'fin' EXIT
+    trap 'exit 130' INT TERM HUP
+
+    INSTALLEE=$(lire INSTALLEE)
+    [ -n "$DEPOT" ] || DEPOT=$(lire DEPOT)
+    [ -n "$URL" ] || URL=$(lire URL)
+    [ -n "$DEPOT" ] || stop "aucun dépôt connu : ajouter --depot <adresse>."
+
+    recuperer
+    case $ACTION in
+        etat) etat ;;
+        raccorder) raccorder ;;
+        essai) comparer; resume ;;
+        installer) comparer; resume; installer ;;
+    esac
+}
+
+lire() { [ -f "$CONF" ] && sed -n "s/^$1=//p" "$CONF" | tail -1; }
+ecrire_conf() {
+    printf 'INSTALLEE=%s\nDEPOT=%s\nURL=%s\n' "$1" "$DEPOT" "$URL" > "$CONF.tmp" && mv "$CONF.tmp" "$CONF"
+}
+g() { git --git-dir="$MIROIR" "$@"; }
+nom() { g describe --tags --always "$1" 2>/dev/null; }
+
+recuperer() {
+    [ -d "$MIROIR" ] || git init -q --bare "$MIROIR" || stop "copie du dépôt impossible."
+    g fetch -q --prune --force "$DEPOT" '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*' || stop "le dépôt ne répond pas : $DEPOT"
+    if [ -z "$VERSION" ]; then
+        VERSION=$(g tag -l 'v*' --sort=-v:refname | grep -vE -- '-(alpha|beta|rc)' | head -1)
+    fi
+    CIBLE=''
+    [ -n "$VERSION" ] && CIBLE=$(g rev-parse -q --verify "$VERSION^{commit}")
+    return 0
+}
+
+etat() {
+    dire "Installée : $([ -n "$INSTALLEE" ] && nom "$INSTALLEE" || echo 'non raccordée')"
+    dire "Publiée   : ${VERSION:-aucune étiquette v…}"
+    [ -n "$CIBLE" ] && [ "$CIBLE" = "$INSTALLEE" ] && dire "Le site est à jour."
+    return 0
+}
+
+# Jamais touchés : réglages, données et caches propres au site.
+EXCLUS=(. ':(exclude).env' ':(exclude)storage' ':(exclude)bootstrap/cache' ':(exclude)public/uploads')
+
+extraire() { # commit, liste, destination
+    mkdir -p "$3"
+    GIT_INDEX_FILE="$TRAVAIL/index" g read-tree "$1" &&
+    GIT_INDEX_FILE="$TRAVAIL/index" g --work-tree="$3" checkout-index -q -z --stdin --prefix="$3/" < "$2"
+}
+pareil() { cmp -s "$1" "$2" || diff -q --strip-trailing-cr "$1" "$2" >/dev/null 2>&1; }
+
+raccorder() {
+    [ -n "$CIBLE" ] || stop "version introuvable dans le dépôt : ${VERSION:-aucune}"
+    g ls-tree -r -z --name-only "$CIBLE" > "$TRAVAIL/tout"
+    grep -zvE '^(\.env$|storage/|bootstrap/cache/|public/uploads/)' "$TRAVAIL/tout" > "$TRAVAIL/suivis"
+    extraire "$CIBLE" "$TRAVAIL/suivis" "$TRAVAIL/ref" || stop "lecture de la version impossible."
+    local f n=0
+    while IFS= read -r -d '' f; do
+        pareil "$TRAVAIL/ref/$f" "$SITE/$f" || { n=$((n + 1)); [ $n -le 30 ] && dire "  différent : $f"; }
+    done < "$TRAVAIL/suivis"
+    [ $n -eq 0 ] || stop "$n fichiers ne correspondent pas à $VERSION. Rien n'a été enregistré."
+    ecrire_conf "$CIBLE"
+    dire "Site raccordé à $VERSION."
+}
+
+comparer() {
+    [ -n "$INSTALLEE" ] || stop "version installée inconnue : lancer d'abord « raccorder »."
+    [ -n "$CIBLE" ] || stop "version introuvable dans le dépôt : ${VERSION:-aucune étiquette v…}"
+    g cat-file -e "$INSTALLEE^{commit}" 2>/dev/null || stop "la version installée n'existe plus dans le dépôt."
+    [ "$CIBLE" != "$INSTALLEE" ] || { dire "Le site est déjà en $VERSION."; exit 0; }
+    g merge-base --is-ancestor "$INSTALLEE" "$CIBLE" || stop "$VERSION n'est pas une suite de la version installée."
+
+    g diff --no-renames -z --name-only --diff-filter=ACMT "$INSTALLEE" "$CIBLE" -- "${EXCLUS[@]}" > "$TRAVAIL/ecrire"
+    g diff --no-renames -z --name-only --diff-filter=D "$INSTALLEE" "$CIBLE" -- "${EXCLUS[@]}" > "$TRAVAIL/retirer"
+    g diff --no-renames -z --name-only --diff-filter=MTD "$INSTALLEE" "$CIBLE" -- "${EXCLUS[@]}" > "$TRAVAIL/anciens"
+    extraire "$INSTALLEE" "$TRAVAIL/anciens" "$TRAVAIL/avant" && extraire "$CIBLE" "$TRAVAIL/ecrire" "$TRAVAIL/apres" ||
+        stop "lecture des versions impossible."
+
+    # Une retouche faite directement sur le site serait perdue : on s'arrête.
+    local f d n=0
+    while IFS= read -r -d '' f; do
+        d="$SITE/$f"
+        if [ -L "$TRAVAIL/apres/$f" ] || [ -L "$d" ]; then dire "  lien symbolique : $f"; n=$((n + 1)); continue; fi
+        if [ -e "$d" ]; then
+            { [ -f "$TRAVAIL/avant/$f" ] && pareil "$TRAVAIL/avant/$f" "$d"; } ||
+            { [ -f "$TRAVAIL/apres/$f" ] && pareil "$TRAVAIL/apres/$f" "$d"; } ||
+            { dire "  retouché sur le site : $f"; n=$((n + 1)); }
+            [ -w "$d" ] || { dire "  non modifiable : $f"; n=$((n + 1)); }
+        else
+            [ ! -f "$TRAVAIL/avant/$f" ] || [ ! -f "$TRAVAIL/apres/$f" ] || { dire "  absent du site : $f"; n=$((n + 1)); }
+        fi
+        d=$(dirname "$d"); while [ ! -d "$d" ]; do d=$(dirname "$d"); done
+        [ -w "$d" ] || { dire "  dossier non modifiable : $d"; n=$((n + 1)); }
+    done < <(cat "$TRAVAIL/ecrire" "$TRAVAIL/retirer")
+    [ $n -eq 0 ] || stop "$n obstacles. Rien n'a été modifié."
+
+    while IFS= read -r -d '' f; do
+        case $f in *.blade.php) ;; app/*.php|config/*.php|routes/*.php|database/*.php|lang/*.php|public/*.php)
+            php -l "$TRAVAIL/apres/$f" >/dev/null 2>&1 || stop "erreur de syntaxe dans $f. Rien n'a été modifié." ;;
+        esac
+    done < "$TRAVAIL/ecrire"
+}
+
+nombre() { tr -cd '\0' < "$1" | wc -c; }
+resume() {
+    dire "De $(nom "$INSTALLEE") à $VERSION : $(nombre "$TRAVAIL/ecrire") fichiers à écrire, $(nombre "$TRAVAIL/retirer") à retirer."
+    dire "Adaptations de la base livrées : $(tr '\0' '\n' < "$TRAVAIL/ecrire" | grep -c '^database/migrations/')"
+    g log --no-merges --format='  - %s' "$INSTALLEE..$CIBLE" | head -20
+}
+
+# Accès à la base lus dans les réglages du site, gardés dans un fichier privé.
+preparer_base() {
+    ( umask 077; cat > "$TRAVAIL/base.php" <<'EOF'
+<?php
+error_reporting(0);
+chdir($argv[1]);
+require 'vendor/autoload.php';
+$app = require 'bootstrap/app.php';
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$c = config('database.connections.'.config('database.default'));
+$q = fn ($v) => '"'.addcslashes((string) $v, "\\\"").'"';
+$t = "[client]\nuser=".$q($c['username'])."\npassword=".$q($c['password'])."\n";
+$t .= empty($c['unix_socket']) ? 'host='.$q($c['host'])."\nport=".((int) $c['port'] ?: 3306)."\n" : 'socket='.$q($c['unix_socket'])."\n";
+file_put_contents($argv[2].'/my.cnf', $t);
+file_put_contents($argv[2].'/base', $c['database']);
+file_put_contents($argv[2].'/prefixe', $c['prefix'] ?? '');
+file_put_contents($argv[2].'/url', config('app.url'));
+EOF
+    php "$TRAVAIL/base.php" "$SITE" "$TRAVAIL" >/dev/null 2>&1 )
+    [ -s "$TRAVAIL/base" ] || stop "réglages de la base illisibles."
+    BDD=$(cat "$TRAVAIL/base"); [ -n "$URL" ] || URL=$(cat "$TRAVAIL/url")
+    sql 'select 1' >/dev/null || stop "la base ne répond pas."
+}
+sql() { mysql --defaults-extra-file="$TRAVAIL/my.cnf" -N -B "$BDD" -e "$1"; }
+tables() { sql "select table_name from information_schema.tables where table_schema=database() order by 1"; }
+migrations() { sql "select count(*) from \`$(cat "$TRAVAIL/prefixe")migrations\`"; }
+
+# Le serveur ne peut pas toujours s'appeler par son adresse publique : second essai en local.
+# X-Forwarded-Proto évite alors la redirection vers https.
+demander() { # chemin, mode
+    local hote=${URL#*://}; hote=${hote%%/*}; hote=${hote%%:*}
+    local o=(-s -m 20 -o "$TRAVAIL/page" -w '%{http_code}' -b "$TRAVAIL/cookies" -c "$TRAVAIL/cookies")
+    if [ "$2" = local ]; then
+        curl "${o[@]}" --resolve "$hote:80:127.0.0.1" -H 'X-Forwarded-Proto: https' "http://$hote$1"
+    else
+        curl "${o[@]}" "${URL%/}$1"
+    fi
+}
+choisir_controle() {
+    for MODE in direct local; do [ "$(demander /auth/login $MODE)" = 200 ] && return 0; done
+    stop "le site ne répond pas avant la mise à jour ($URL). Rien n'a été modifié."
+}
+controler() {
+    local p c
+    # PHP garde les fichiers en mémoire quelques secondes : contrôler trop tôt validerait l'ancienne version.
+    c=$(php -r 'echo (int) ini_get("opcache.revalidate_freq");' 2>/dev/null); sleep $((${c:-2} + 2))
+    ( cd "$SITE" && php artisan --version >/dev/null 2>&1 ) || { dire "  l'application ne démarre plus"; return 1; }
+    for p in / /auth/login /knowledgebase; do
+        c=$(demander "$p" "$MODE")
+        [ "$c" = 200 ] || { dire "  $p répond $c"; return 1; }
+    done
+}
+
+fermer() {
+    JETON=$(php -r 'echo bin2hex(random_bytes(16));')
+    ( cd "$SITE" && php artisan down --retry=60 --secret="$JETON" >/dev/null 2>&1 ) && [ -f "$SITE/storage/framework/down" ]
+}
+ouvrir() { ( cd "$SITE" && php artisan up >/dev/null 2>&1 ); rm -f "$SITE/storage/framework/down"; [ ! -f "$SITE/storage/framework/down" ]; }
+
+installer() {
+    preparer_base; choisir_controle
+    if [ $OUI -eq 0 ]; then
+        read -r -p "Installer $VERSION sur $URL ? (oui/non) " r; [ "$r" = oui ] || stop "annulé, rien n'a été modifié."
+    fi
+    local taille libre
+    taille=$(sql "select ceil(coalesce(sum(data_length+index_length),0)/1024) from information_schema.tables where table_schema=database()")
+    taille=$((taille + $(du -sk "$TRAVAIL" | cut -f1) + 102400)); libre=$(df -Pk "$BASE" | awk 'NR==2{print $4}')
+    [ "$libre" -gt "$taille" ] || stop "place insuffisante : il faut $((taille / 1024)) Mo. Rien n'a été modifié."
+
+    SAUVE="$BASE/sauvegardes/$(date +%Y%m%d-%H%M%S)"; mkdir -m 700 "$SAUVE" || stop "sauvegarde impossible."
+    EN_COURS=1; COPIE=0; MIGRE=0
+    dire "1/5 Site en maintenance"
+    fermer || { annuler "mise en maintenance impossible"; }
+    # Laisse finir une relève de mails ou un rapport déjà lancé.
+    for _ in $(seq 30); do pgrep -u "$(id -u)" -f 'artisan (schedule:run|ticket|report|ia:)' >/dev/null || break; sleep 2; done
+
+    dire "2/5 Sauvegarde dans $SAUVE"
+    sauvegarder || annuler "sauvegarde incomplète"
+
+    dire "3/5 Copie des fichiers"
+    COPIE=1; copier || annuler "copie incomplète"
+
+    dire "4/5 Adaptation de la base"
+    MIGRE=1; ( cd "$SITE" && php artisan migrate --force ) > "$SAUVE/migration.log" 2>&1 || annuler "adaptation de la base en erreur (voir $SAUVE/migration.log)"
+
+    dire "5/5 Contrôle"
+    demander "/$JETON" "$MODE" >/dev/null
+    controler || annuler "le site ne répond pas correctement"
+    ecrire_conf "$CIBLE" || annuler "version non enregistrée"
+    EN_COURS=0
+    ouvrir || stop "mise à jour faite, mais le site reste en maintenance : lancer « php artisan up »."
+    dire "Terminé : le site est en $VERSION."
+    menage
+}
+
+sauvegarder() {
+    local f
+    : > "$SAUVE/fichiers"; : > "$SAUVE/nouveaux"
+    while IFS= read -r -d '' f; do
+        if [ -f "$SITE/$f" ]; then printf '%s\0' "$f" >> "$SAUVE/fichiers"; else printf '%s\0' "$f" >> "$SAUVE/nouveaux"; fi
+    done < <(cat "$TRAVAIL/ecrire" "$TRAVAIL/retirer")
+    tar -C "$SITE" --null --verbatim-files-from -T "$SAUVE/fichiers" -czf "$SAUVE/fichiers.tar.gz" && tar -tzf "$SAUVE/fichiers.tar.gz" >/dev/null || return 1
+    tables > "$SAUVE/tables" && migrations > "$SAUVE/migrations" && [ -s "$SAUVE/tables" ] || return 1
+    ( umask 077; mysqldump --defaults-extra-file="$TRAVAIL/my.cnf" --single-transaction --quick --routines --triggers --no-tablespaces "$BDD" | gzip > "$SAUVE/base.sql.gz" ) || return 1
+    gzip -dc "$SAUVE/base.sql.gz" | tail -c 200 | grep -q 'Dump completed' || return 1
+    printf 'De %s à %s\n' "$INSTALLEE" "$CIBLE" > "$SAUVE/version"
+}
+
+paquets() { # liste des modules mise en cache par Laravel, à refaire si vendor a changé
+    grep -zq '^vendor/composer/' "$TRAVAIL/ecrire" || return 0
+    rm -f "$SITE/bootstrap/cache/packages.php" "$SITE/bootstrap/cache/services.php" &&
+    ( cd "$SITE" && php artisan package:discover >/dev/null 2>&1 )
+}
+copier() {
+    local f
+    while IFS= read -r -d '' f; do
+        mkdir -p "$(dirname "$SITE/$f")" || return 1
+        if [ -e "$SITE/$f" ]; then cat "$TRAVAIL/apres/$f" > "$SITE/$f" || return 1
+        else cp "$TRAVAIL/apres/$f" "$SITE/$f" || return 1; fi
+    done < "$TRAVAIL/ecrire"
+    while IFS= read -r -d '' f; do rm -f "$SITE/$f" || return 1; done < "$TRAVAIL/retirer"
+    rm -f "$SITE"/bootstrap/cache/config.php "$SITE"/bootstrap/cache/routes-v7.php
+    paquets
+}
+
+retablir() {
+    local f t ok=0
+    if [ "$COPIE" = 1 ]; then
+        while IFS= read -r -d '' f; do rm -f "$SITE/$f" || ok=1; done < "$SAUVE/nouveaux"
+        # -m : date du jour, pour que les pages déjà compilées soient refaites.
+        mkdir "$TRAVAIL/retour" && tar -C "$TRAVAIL/retour" -xmzf "$SAUVE/fichiers.tar.gz" || return 1
+        while IFS= read -r -d '' f; do
+            mkdir -p "$(dirname "$SITE/$f")"
+            cat "$TRAVAIL/retour/$f" > "$SITE/$f" || ok=1
+        done < "$SAUVE/fichiers"
+        paquets || ok=1
+    fi
+    if [ "$MIGRE" = 1 ] && { [ "$(migrations)" != "$(cat "$SAUVE/migrations")" ] || [ "$(tables)" != "$(cat "$SAUVE/tables")" ] || ! grep -q 'Nothing to migrate' "$SAUVE/migration.log"; }; then
+        dire "  base rétablie depuis la sauvegarde"
+        while IFS= read -r t; do
+            grep -Fxq -- "$t" "$SAUVE/tables" || sql "set foreign_key_checks=0; drop table if exists \`$t\`" || ok=1
+        done < <(tables)
+        gzip -dc "$SAUVE/base.sql.gz" | mysql --defaults-extra-file="$TRAVAIL/my.cnf" "$BDD" || ok=1
+    fi
+    return $ok
+}
+annuler() {
+    trap '' INT TERM HUP
+    EN_COURS=0
+    dire "ÉCHEC : $1. Retour à la version précédente."
+    if retablir; then
+        demander "/${JETON:-}" "$MODE" >/dev/null
+        if controler && ouvrir; then
+            dire "Le site est revenu à $(nom "$INSTALLEE") et répond. Sauvegarde gardée : $SAUVE"
+            rm -rf "$TRAVAIL"; exit 1
+        fi
+    fi
+    rm -rf "$TRAVAIL"
+    dire "ATTENTION : retour incomplet, le site reste en maintenance. Sauvegarde : $SAUVE"
+    exit 3
+}
+fin() {
+    local code=$?
+    trap - EXIT
+    if [ "${EN_COURS:-0}" = 1 ]; then annuler "interruption"; fi
+    rm -rf "$TRAVAIL"
+    exit $code
+}
+menage() { # garde les 5 dernières sauvegardes
+    ls -1d "$BASE"/sauvegardes/20[0-9][0-9][0-9][0-9][0-9][0-9]-[0-9]* | sort -r | tail -n +6 | while IFS= read -r d; do rm -rf -- "$d"; done
+}
+
+# Tout est lu avant de commencer : la mise à jour peut remplacer ce fichier.
+main "$@"; exit $?

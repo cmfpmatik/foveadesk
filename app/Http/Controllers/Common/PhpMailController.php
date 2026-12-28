@@ -151,7 +151,7 @@ class PhpMailController extends Controller
         if ($template) {
             if (isset($set['id'])) {
                 $template_data = \App\Model\Common\Template::where('set_id', '=', $set->id)->where('type', '=', $template->id)->first();
-                $contents = $template_data->message;
+                $contents = \App\Services\Charte::mail($template_data->message);
                 if ($template_data->variable == 1) {
                     if ($template_data->subject) {
                         $subject = $template_data->subject;

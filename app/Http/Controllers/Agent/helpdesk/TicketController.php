@@ -2825,6 +2825,7 @@ class TicketController extends Controller
                 Lang::get('lang.ticket_id'),
                 Lang::get('lang.from'),
                 Lang::get('lang.assigned_to'),
+                Lang::get('lang.department'),
                 Lang::get('lang.last_activity')
             )->noScript();
     }

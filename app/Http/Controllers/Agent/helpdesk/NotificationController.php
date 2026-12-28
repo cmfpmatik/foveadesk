@@ -117,7 +117,7 @@ class NotificationController extends Controller
 
         try {
             $name = trim($user->first_name.' '.$user->last_name);
-            $contents = View::make($view, $data + ['name' => $name])->render();
+            $contents = \App\Services\Charte::mail(View::make($view, $data + ['name' => $name])->render());
             $this->PhpMailController->sendEmail(
                 $this->PhpMailController->mailfrom('1', '0'),
                 ['name' => $name, 'email' => $user->email],

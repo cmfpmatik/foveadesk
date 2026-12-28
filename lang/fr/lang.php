@@ -18,7 +18,7 @@ return [
       |--------------------------------------
      */
     'success'                                                        => 'Succès',
-    'fails'                                                          => 'Echec',
+    'fails'                                                          => 'Échec',
     'alert'                                                          => 'Alerte',
     'alertes'                                                        => 'Alertes',
     'warning'                                                        => 'Attention',
@@ -98,7 +98,7 @@ return [
     'i_know_my_password'            => 'Je connais mon mot de passe',
     'recover_passord'               => 'Récupérer le mot de passe',
     'send_password_reset_link'      => 'Envoyer un lien et rinitialisez l\'\authentification',
-    'enter_email_to_reset_password' => 'Enter email to reset password',
+    'enter_email_to_reset_password' => 'Saisissez votre email pour réinitialiser le mot de passe',
     'link'                          => 'Lien',
     /*
       |----------------------------------------------------------------------------------------
@@ -110,7 +110,7 @@ return [
       | customize your views to better match your application.
       |
      */
-    'admin_panel' => 'Paneau de l\'admin',
+    'admin_panel' => 'Panneau de l\'admin',
     /*
       |--------------------------------------
       |  Emails Create Page
@@ -123,7 +123,7 @@ return [
     'create_email'                                                                     => 'Créer un email',
     'email_address'                                                                    => 'Adresse email',
     'email_name'                                                                       => 'Nom d\'email',
-    'email_to'                                                                         => 'Email to',
+    'email_to'                                                                         => 'Email à',
     'help_topic'                                                                       => 'Rubrique d\'aide',
     'auto_response'                                                                    => 'Réponse automatique',
     'host_name'                                                                        => 'Nom d\'hôte',
@@ -144,7 +144,7 @@ return [
     'transfer_protocol'                                                                => 'Protocole de transfert',
     'from_name'                                                                        => 'Nom de l\'expéditeur',
     'add_an_email'                                                                     => 'Ajouter un email',
-    'edit_an_email'                                                                    => 'Editer un email',
+    'edit_an_email'                                                                    => 'Éditer un email',
     'disable_for_this_email_address'                                                   => 'Désactivé pour cette adresse email',
     'validate_certificates_from_tls_or_ssl_server'                                     => 'Valider les certificats TLS/SSL',
     'authentication'                                                                   => 'Authentification',
@@ -166,7 +166,7 @@ return [
     'edit_banned_email'                => 'Modifier un e-mail banni',
     'create_a_banned_email'            => 'Ajouter un e-mail banni',
     'email_banned_sucessfully'         => 'E-mail banni avec succès',
-    'email_can_not_ban'                => 'Email can not be banned',
+    'email_can_not_ban'                => 'Cet email ne peut pas être banni',
     'banned_email_updated_sucessfully' => 'E-mail banni mis à jour',
     'banned_email_not_updated'         => 'E-mail banni non mis à jour',
     'banned_removed_sucessfully'       => 'Bannissement retiré',
@@ -177,38 +177,38 @@ return [
       |--------------------------------------
      */
     'templates'                                => 'Modèles',
-    'template_set'                             => 'Template sets',
+    'template_set'                             => 'Jeux de modèles',
     'create_template'                          => 'Créer un modèle',
-    'edit_template'                            => 'Edit template',
+    'edit_template'                            => 'Modifier le modèle',
     'list_of_templates_sets'                   => 'Liste des jeux de modèles',
     'create_set'                               => 'Créer un jeu',
-    'template_name'                            => 'Template name',
+    'template_name'                            => 'Nom du modèle',
     'template_saved_successfully'              => 'Modèle enregistré',
     'template_updated_successfully'            => 'Modèle mis à jour',
-    'in_use'                                   => 'In use',
+    'in_use'                                   => 'Utilisé',
     'you_have_created_a_new_template_set'      => 'Nouveau jeu de modèles créé',
     'you_have_successfully_activated_this_set' => 'Ce jeu de modèles est activé',
     'template_set_deleted_successfully'        => 'Jeu de modèles supprimé',
     //Template Description
-    'Create ticket agent'       => 'Notification email that is sent to agent and admin when ticket is created',
-    'Assign ticket'             => 'Ticket assigned to an agent',
-    'Create ticket'             => 'Mail sent to client for ticket creation successful message',
-    'Check ticket'              => 'if a client wants to check ticket via the customer portal then a link will be sent to the client. This link is for the client to view ticket details with a ticket number, without logging in to system',
-    'Ticket reply agent'        => 'A notification is sent to agent email once client replies to the ticket',
-    'Registration notification' => 'Password and username is sent on email on first registration',
-    'Reset password'            => 'Email with password reset link',
-    'Error report'              => 'Error report',
-    'Ticket creation'           => 'First notification sent by the system about the ticket creation to the client',
-    'Ticket reply'              => 'A reply made by the agent on a ticket, email notification is sent to client and collaborators',
-    'Close ticket'              => 'Mail sent to client on closing a ticket',
-    'Create ticket by agent'    => 'An agent creates a ticket for the client in the name of client',
+    'Create ticket agent'       => 'Mail envoyé aux agents et aux administrateurs à la création d\'un ticket',
+    'Assign ticket'             => 'Ticket attribué à un agent',
+    'Create ticket'             => 'Mail envoyé au client pour confirmer la création du ticket',
+    'Check ticket'              => 'Lien envoyé au client qui demande à suivre un ticket, pour le consulter avec son numéro sans se connecter',
+    'Ticket reply agent'        => 'Mail envoyé à l\'agent quand le client répond au ticket',
+    'Registration notification' => 'Identifiant et mot de passe envoyés à la première inscription',
+    'Reset password'            => 'Mail avec le lien de réinitialisation du mot de passe',
+    'Error report'              => 'Rapport d\'erreur',
+    'Ticket creation'           => 'Premier mail envoyé au client après la création du ticket',
+    'Ticket reply'              => 'Réponse de l\'agent, envoyée au client et aux personnes en copie',
+    'Close ticket'              => 'Mail envoyé au client à la fermeture du ticket',
+    'Create ticket by agent'    => 'Ticket créé par un agent au nom du client',
     /*
       |--------------------------------------
       |  Templates Create Page
       |--------------------------------------
      */
     'template_set_to_clone' => 'Jeu de modèles à copier',
-    'language'              => 'Language',
+    'language'              => 'Langue',
     /*
       |--------------------------------------
       |  Diagnostics Page
@@ -223,9 +223,9 @@ return [
     'choose_an_email'            => 'Choisissez une adresse e-mail',
     'email_diagnostic'           => 'Diagnostic e-mail',
     'send-mail-to-diagnos'       => 'Envoyer un e-mail pour vérifier les réglages d\'envoi',
-    'message_has_been_sent'      => 'Message has been sent',
-    'message_sent_from_php_mail' => 'Message sent from PHP-Mail',
-    'mailer_error'               => 'Mailer error',
+    'message_has_been_sent'      => 'Le message a été envoyé',
+    'message_sent_from_php_mail' => 'Message envoyé avec PHP-Mail',
+    'mailer_error'               => 'Erreur d\'envoi du mail',
     /*
       |----------------------------------------------------------------------------------------
       | Settings Pages [English(en)]
@@ -247,8 +247,8 @@ return [
     'company_settings'             => 'Paramètres de l\'entreprise',
     'website'                      => 'Site Web',
     'phone'                        => 'Téléphone',
-    'address'                      => 'Addresse',
-    'landing'                      => 'Landing page',
+    'address'                      => 'Adresse',
+    'landing'                      => 'Page d\'accueil',
     'offline'                      => 'Page hors ligne',
     'thank'                        => 'Remerciements',
     'logo'                         => 'Logo',
@@ -525,7 +525,7 @@ return [
     'auto_respons'                          => 'Auto réponse',
     'ticket_number_format'                  => 'Format du numéro de ticket',
     'system_default'                        => 'Par défaut',
-    'custom'                                => 'Custom',
+    'custom'                                => 'Personnalisé',
     'internal_notes'                        => 'Notes internes',
     'select_a_parent_topic'                 => 'Sélectionner une branche parente',
     'custom_form'                           => 'formulaire customisé',
@@ -759,8 +759,8 @@ return [
     'assigned_team'                           => 'Equipe assignée',
     'agent_send_mail_error_on_agent_creation' => 'Une erreur est apparue pendant l\'envoi de l\'email à l\'agent. Merci de vérifier les paramètres Email et de réessayer',
     'agent_creation_success'                  => 'Agent créé avec succès',
-    'failed_to_create_agent'                  => 'Echec de la création de l\'agent',
-    'failed_to_edit_agent'                    => 'Echec de la modification de l\'agent',
+    'failed_to_create_agent'                  => 'Échec de la création de l\'agent',
+    'failed_to_edit_agent'                    => 'Échec de la modification de l\'agent',
     'agent_updated_sucessfully'               => 'Agent mis à jour avec succès',
     'unable_to_update_agent'                  => 'Impossible de mettre à jour l\'agent',
     'agent_deleted_sucessfully'               => 'Agent supprimé avec succès',
@@ -780,7 +780,7 @@ return [
     'restrict_ticket_assignment_to_department_members' => 'Restriendre l\'assignation des tickets aux membres du département',
     'outgoing_emails'                                  => 'Emails sortants',
     'outgoing_email'                                   => 'Email sortant',
-    'template_set'                                     => 'Jeu de Modèles',
+    'template_set'                                     => 'Jeux de modèles',
     'auto_responding_settings'                         => 'Paramètres de réponse automatique',
     'disable_for_this_department'                      => 'Désactiver pour ce département',
     'auto_response_email'                              => 'Email de réponse automatique',
@@ -794,7 +794,7 @@ return [
     'select_a_sla'                                     => 'Sélectionner un SLA',
     'select_a_manager'                                 => 'Sélectionner un manager',
     'department_created_sucessfully'                   => 'Département créé avec succès',
-    'failed_to_create_department'                      => 'Echec de la création du département',
+    'failed_to_create_department'                      => 'Échec de la création du département',
     'department_updated_sucessfully'                   => 'Département mis à jour avec succès',
     'department_not_updated'                           => 'Département non mis à jour',
     'you_cannot_delete_default_department'             => 'Vous ne pouvez pas supprimer le département par défaut',
@@ -857,7 +857,7 @@ return [
     'there_are_agents_assigned_to_this_group_please_unassign_them_from_this_group_to_delete' => 'Il ya des agents assignés à ce groupe. Merci de les retirer de ce groupe pour pouvoir le supprimer',
     'group_cannot_delete'                                                                    => 'Le groupe ne peut pas être supprimé',
     'group_deleted_successfully'                                                             => 'Groupe supprimé avec succès',
-    'failed_to_load_the_page'                                                                => 'Echec du chargement de la page',
+    'failed_to_load_the_page'                                                                => 'Échec du chargement de la page',
 
     /*
       |--------------------------------------
@@ -885,7 +885,7 @@ return [
     'sign_out'           => 'Déconnexion',
     'Tickets'            => 'TICKETS',
     'ticket-details'     => 'Détails des tickets',
-    'inbox'              => 'Boite de réception',
+    'inbox'              => 'Boîte de réception',
     'my_tickets'         => 'Mes tickets',
     'unassigned'         => 'Non assignés',
     'trash'              => 'Corbeille',
@@ -913,7 +913,7 @@ return [
       |-----------------------------------------------
      */
     'ticket_created_successfully'                                        => 'Ticket créé avec succès',
-    'failed_to_create_a_new_ticket'                                      => 'Echec de la création d\'un nouveau ticket',
+    'failed_to_create_a_new_ticket'                                      => 'Échec de la création d\'un nouveau ticket',
     'your_ticket_have_been_closed'                                       => 'Votre ticket a été fermé',
     'your_ticket_have_been_resolved'                                     => 'Votre ticket a été résolu',
     'your_ticket_have_been_opened'                                       => 'Votre ticket a été ouvert',
@@ -967,7 +967,7 @@ return [
     'report'            => 'Rapport',
     'Legend'            => 'LEGENDES',
     'total'             => 'Total',
-    'dashboard_reports' => 'Rapports dashboard',
+    'dashboard_reports' => 'Tableau de bord',
     /*
       |------------------------------------------------
       |User Page
@@ -1117,7 +1117,7 @@ return [
     'different-users'                                => 'Tickets d\'utilisateurs différents',
     'clean-up'                                       => 'Supprimer définitivement',
     'hard-delete-success-message'                    => 'Les tickets ont été supprimés définitivement.',
-    'overdue'                                        => 'Echus',
+    'overdue'                                        => 'Échus',
     'overdue-tickets'                                => 'Tickets échus',
     'change_owner_for_ticket'                        => 'Changer le propriétaire du ticket',
 
@@ -1229,7 +1229,7 @@ return [
     'rating_name'                          => 'Nom de l\'avis',
     'add_user_to_this_organization'        => 'Ajouter un utilisateur à cette organisation',
     'Tickets_of'                           => 'Tickets de',
-    'security'                             => 'Securité',
+    'security'                             => 'Sécurité',
     'security_settings'                    => 'Paramètres Sécurité',
     'lockouts'                             => 'Verrouillages',
     'security_settings_saved_successfully' => 'Paramètres Sécurité enregistrés avec succès',
@@ -1264,7 +1264,7 @@ return [
     'be_right_back'                                   => 'De retour rapidement',
     'sorry'                                           => 'Désolé',
     'we_are_working_on_it'                            => 'Nous y travaillons',
-    'category'                                        => 'Categorie',
+    'category'                                        => 'Catégorie',
     'addcategory'                                     => 'Ajouter un catégorie',
     'allcategory'                                     => 'Toutes les catégories',
     'article'                                         => 'Article',
@@ -1424,7 +1424,7 @@ return [
     'hello'                   => 'Bonjour',
     'reset-link-msg'          => ",\r\nVoici le lien de remise à zero de votre mot de passe.\r\n",
     'otp-for-your'            => ",\r\nOTP for your",
-    'account-verification-is' => 'account verification is',
+    'account-verification-is' => 'la vérification du compte est',
     'extra-text'              => ".\r\nYou can login to verify your account via OTP or just click on the link we've sent to your email address.",
     'otp-not-sent'            => 'L\'envoi du code a échoué, veuillez réessayer plus tard.',
     /*     * -------------------------------------------------------------------------------------------
@@ -1452,7 +1452,7 @@ return [
     'start_date'          => 'Date de début',
     'end_date'            => 'Date de fin',
     'select'              => 'Sélectionner',
-    'generate'            => 'Generate',
+    'generate'            => 'Générer',
     'day'                 => 'Jour',
     'week'                => 'Semaine',
     'month'               => 'Mois',
@@ -1533,7 +1533,7 @@ return [
     'role_change'                                                  => 'Changer le rôle',
     'password_generator'                                           => 'Génerateur de mot de passe',
     'depertment'                                                   => 'Département',
-    'duetoday'                                                     => 'A faire aujourd\'hui',
+    'duetoday'                                                     => 'À faire aujourd\'hui',
     'today-due_tickets'                                            => 'Tickets a faire aujourd\'hui',
     'password_change_successfully'                                 => 'Mot de passe modifié avec succès',
     'role_change_successfully'                                     => 'Rôle modifié avec succès',

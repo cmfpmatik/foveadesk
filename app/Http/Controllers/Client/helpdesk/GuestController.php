@@ -275,19 +275,6 @@ class GuestController extends Controller
     }
 
     /**
-     * Get Checked ticket.
-     *
-     * @param type Tickets $ticket
-     * @param type User    $user
-     *
-     * @return type response
-     */
-    public function getCheckTicket(Tickets $ticket, User $user)
-    {
-        return view('themes.default1.client.helpdesk.guest-user.newticket', compact('ticket'));
-    }
-
-    /**
      * Post Check ticket.
      *
      * @param type CheckTicket   $request

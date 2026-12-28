@@ -104,6 +104,7 @@ class FilterController extends Controller
                         ->leftJoin('ticket_priority', 'ticket_priority.priority_id', '=', 'tickets.priority_id')
                         ->leftJoin('users as u1', 'u1.id', '=', 'tickets.user_id')
                         ->leftJoin('teams', 'teams.id', '=', 'tickets.team_id')
+                        ->leftJoin('department as dpt', 'dpt.id', '=', 'tickets.dept_id')
                         ->leftJoin('users as u2', 'u2.id', '=', 'tickets.assigned_to')
                         ->leftJoin('ticket_collaborator', 'ticket_collaborator.ticket_id', '=', 'tickets.id')
                         ->leftJoin('ticket_thread as th', 'th.ticket_id', '=', 'tickets.id')
@@ -129,6 +130,7 @@ class FilterController extends Controller
                             'u2.last_name as a_lname',
                             'u1.active as verified',
                             'teams.name',
+                            'dpt.name as dept_name',
                             'tickets.assigned_to',
                             'ticket_priority.priority_color as color',
                             'ticket_source.css_class as css',

@@ -80,6 +80,27 @@ class Charte
         return $css === '' ? '' : "<style id=\"charte\">\n".$css."</style>\n";
     }
 
+    /**
+     * Couleurs de l'entreprise dans un modèle de mail : couleurs d'accent d'origine et liens sans style.
+     * À appeler avant d'insérer le contenu d'un ticket, qui ne doit pas être modifié.
+     */
+    public static function mail($html)
+    {
+        try {
+            $p = self::valide(Company::where('id', 1)->value('couleur_principale'));
+        } catch (\Throwable $e) {
+            $p = null;
+        }
+        if (!$p || !is_string($html) || $html === '') {
+            return $html;
+        }
+        // La même couleur sert de texte sur fond blanc et de fond sous un texte blanc.
+        $c = self::lisible($p);
+        $html = str_ireplace(['#337ab7', '#158cca', '#3ab4ff', '#0a8cce'], $c, $html);
+
+        return preg_replace('/<a\b(?=\s)(?![^>]*\sstyle\s*=)/i', '<a style="color:'.$c.'"', $html) ?? $html;
+    }
+
     public static function css($espace, $principale, $secondaire, $menu)
     {
         $p = self::valide($principale);

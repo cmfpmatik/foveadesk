@@ -535,7 +535,7 @@
                                 <ul class="nav nav-treeview">
 
                                     <li class="nav-item">
-                                        <a href="{!! url('tickets?departments='.$name.'&status='.$dept->get($status)->status) !!}" @if($status2 == $dept->get($status)->status && $dept2 === $name) @yield('inbox') @endif class="nav-link">
+                                        <a href="{!! url('tickets').'?departments='.rawurlencode($name).'&amp;status='.rawurlencode($dept->get($status)->status) !!}" @if($status2 == $dept->get($status)->status && $dept2 === $name) @yield('inbox') @endif class="nav-link">
                                             <i class="far fa-circle nav-icon"></i>
                                             <p>{!!trans('lang.'.strtolower($dept->get($status)->status)) !!}</p>
                                             <small class="right badge badge-success">{{$dept->get($status)->count}}</small>
@@ -544,6 +544,15 @@
                                 </ul>
                                 @endif
                                 @endforeach
+                            </li>
+                            @endforeach
+                            @foreach($departements_vides as $name)
+                            <li class="nav-item">
+                                <a href="{{ url('tickets').'?departments='.rawurlencode($name) }}" class="nav-link">
+                                    <i class="nav-icon fas fa-folder"></i>
+                                    <p>{{ Lang::has('lang.'.strtolower($name)) ? trans('lang.'.strtolower($name)) : $name }}</p>
+                                    <small class="right badge badge-secondary">0</small>
+                                </a>
                             </li>
                             @endforeach
                             @else

@@ -210,8 +210,9 @@ class="nav-link active"
 //        dd($user_orga_relation_id);
 //        $models = \App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->get();
 
+            $noms_departements = App\Model\helpdesk\Agent\Department::pluck('name', 'id');
         $open = count(\App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->where('status', '=', '1')->get());
-        $counted = count(\App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->where('status', '=', '2')->get());
+        $counted = count(\App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->whereIn('status', getStatusArray('closed'))->get());
         $deleted = count(\App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->where('status', '=', '5')->get());
 //        dd($open);
         ?>
@@ -269,6 +270,7 @@ class="nav-link active"
                                         <th>{!! Lang::get('lang.priority') !!}</th>
                                         <th>{!! Lang::get('lang.last_replier') !!}</th>
                                         <th>{!! Lang::get('lang.assigned_to') !!}</th>
+                                        <th>{!! Lang::get('lang.department') !!}</th>
                                         <th>{!! Lang::get('lang.last_activity') !!}</th>
                                         </thead>
                                         <tbody id="hello">
@@ -312,7 +314,7 @@ class="nav-link active"
                                                 }
                                                 $assigned_to = App\User::where('id', '=', $ticket->assigned_to)->first();
                                                 if ($assigned_to == null) {
-                                                    $assigned = "Unassigned";
+                                                    $assigned = Lang::get('lang.Unassigned');
                                                 } else {
                                                     $assigned = $assigned_to->first_name . " " . $assigned_to->last_name;
                                                 }
@@ -325,7 +327,8 @@ class="nav-link active"
                                                 <td class="mailbox-priority">@if($priority != null)<spam class="btn btn-{{$priority->priority_color}} btn-xs">{{$priority->priority}}</spam>@endif</td>
                                         <?php $from = App\User::where('id', '=', $ticket->user_id)->first(); ?> 
                                         <td class="mailbox-last-reply" style="color:{!! $rep !!}">{!! $username !!}</td>
-                                        <td>{!! $assigned !!}</td>
+                                        <td>{{ $assigned }}</td>
+                                        <td>{{ $noms_departements[$ticket->dept_id] ?? '-' }}</td>
                                         <td class="mailbox-last-activity">{!! UTC::usertimezone($title->updated_at) !!}</td>
                                         </tr>
                                         @endforeach
@@ -342,7 +345,7 @@ class="nav-link active"
                         </div><!-- /.tab-pane -->
                         <div class="tab-pane" id="tab_2">
                             {{-- open tab --}}
-                            <?php $closed = count(\App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->where('status', 2)->get()); ?>
+                            <?php $closed = count(\App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->whereIn('status', getStatusArray('closed'))->get()); ?>
                             
                             <div>
                                 {!! Form::open(['route'=>'select_all','method'=>'post']) !!}
@@ -353,7 +356,7 @@ class="nav-link active"
                                     <input type="submit" class="btn btn-default text-yellow btn-sm" name="submit" value="{!! Lang::get('lang.close') !!}">
                                     <div class="float-right">
                                         <?php
-                                        $counted = count(\App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->where('status', '=', '2')->get());
+                                        $counted = count(\App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->whereIn('status', getStatusArray('closed'))->get());
                                         if ($counted < 20) {
                                             echo $counted . "/" . $counted;
                                         } else {
@@ -374,10 +377,11 @@ class="nav-link active"
                                         <th>{!! Lang::get('lang.priority') !!}</th>
                                         <th>{!! Lang::get('lang.last_replier') !!}</th>
                                         <th>{!! Lang::get('lang.assigned_to') !!}</th>
+                                        <th>{!! Lang::get('lang.department') !!}</th>
                                         <th>{!! Lang::get('lang.last_activity') !!}</th>
                                         </thead>
                                         <tbody id="hello">
-                                            <?php $tickets = \App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->where('status', '=', '2')->orderBy('id', 'DESC')->paginate(20); ?>
+                                            <?php $tickets = \App\Services\VisibiliteTickets::tickets()->whereIn('user_id', $user_orga_relation_id)->whereIn('status', getStatusArray('closed'))->orderBy('id', 'DESC')->paginate(20); ?>
                                             @foreach ($tickets  as $ticket)
                                             <tr <?php if ($ticket->seen_by == null) { ?> style="color:green;" <?php } ?> >
                                                 <td ><input type="checkbox" class="icheckbox_flat-blue" name="select_all[]" value="{{$ticket->id}}"/></td>
@@ -417,7 +421,7 @@ class="nav-link active"
                                                 }
                                                 $assigned_to = App\User::where('id', '=', $ticket->assigned_to)->first();
                                                 if ($assigned_to == null) {
-                                                    $assigned = "Unassigned";
+                                                    $assigned = Lang::get('lang.Unassigned');
                                                 } else {
                                                     $assigned = $assigned_to->first_name . " " . $assigned_to->last_name;
                                                 }
@@ -430,7 +434,8 @@ class="nav-link active"
                                                 <td class="mailbox-priority">@if($priority != null)<spam class="btn btn-{{$priority->priority_color}} btn-xs">{{$priority->priority}}</spam>@endif</td>
                                         <?php $from = App\User::where('id', '=', $ticket->user_id)->first(); ?> 
                                         <td class="mailbox-last-reply" style="color:{!! $rep !!}">{!! $username !!}</td>
-                                        <td>{!! $assigned !!}</td>
+                                        <td>{{ $assigned }}</td>
+                                        <td>{{ $noms_departements[$ticket->dept_id] ?? '-' }}</td>
                                         <td class="mailbox-last-activity">{!! UTC::usertimezone($title->updated_at) !!}</td>
                                         </tr>
                                         @endforeach
@@ -480,6 +485,7 @@ class="nav-link active"
                                         <th>{!! Lang::get('lang.priority') !!}</th>
                                         <th>{!! Lang::get('lang.last_replier') !!}</th>
                                         <th>{!! Lang::get('lang.assigned_to') !!}</th>
+                                        <th>{!! Lang::get('lang.department') !!}</th>
                                         <th>{!! Lang::get('lang.last_activity') !!}</th>
                                         </thead>
                                         <tbody id="hello">
@@ -523,7 +529,7 @@ class="nav-link active"
                                                 }
                                                 $assigned_to = App\User::where('id', '=', $ticket->assigned_to)->first();
                                                 if ($assigned_to == null) {
-                                                    $assigned = "Unassigned";
+                                                    $assigned = Lang::get('lang.Unassigned');
                                                 } else {
                                                     $assigned = $assigned_to->first_name . " " . $assigned_to->last_name;
                                                 }
@@ -536,7 +542,8 @@ class="nav-link active"
                                                 <td class="mailbox-priority">@if($priority != null)<spam class="btn btn-{{$priority->priority_color}} btn-xs">{{$priority->priority}}</spam>@endif</td>
                                         <?php $from = App\User::where('id', '=', $ticket->user_id)->first(); ?> 
                                         <td class="mailbox-last-reply" style="color:{!! $rep !!}">{!! $username !!}</td>
-                                        <td>{!! $assigned !!}</td>
+                                        <td>{{ $assigned }}</td>
+                                        <td>{{ $noms_departements[$ticket->dept_id] ?? '-' }}</td>
                                         <td class="mailbox-last-activity">{!! UTC::usertimezone($title->updated_at) !!}</td>
                                         </tr>
                                         @endforeach

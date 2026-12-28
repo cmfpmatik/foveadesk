@@ -6,21 +6,15 @@ foreach($segments as $seg){
 }
 ?>
 <script type="text/javascript">
+    // Appelée par les cases à cocher du tableau, utile seulement dans la liste principale.
+    window.someFunction = window.someFunction || function () {};
     jQuery(document).ready(function () {
         var clicked = 1;
         var create = false;
         var last = true;
-        var sort = [[6, "desc"]];
+        var sort = [[7, "desc"]];
         var status = "Open";
         oTable = myFunction();
-        $("select[name=label]").change(function () {
-            $("#chumper").dataTable().fnDestroy();
-            myFunction();
-        });
-        $("select[name=tag]").change(function () {
-            $("#chumper").dataTable().fnDestroy();
-            myFunction();
-        });
 
         function myFunction()
         {
@@ -32,10 +26,8 @@ foreach($segments as $seg){
                 "bProcessing": true,
                 "lengthMenu": [[10, 25, 50, 100, 500], [10, 25, 50, 100, 500]],
                 "ajax": {
-                    url: "{{url('filter')}}",
+                    url: "{{url('get-filtered-tickets')}}",
                     data: function (d) {
-                        d.labels = $('select[name=label]').val();
-                        d.tags = $('select[name=tag]').val();
                         d.segment = "{{$segment}}/"+status;
                     }
                 },
@@ -43,20 +35,23 @@ foreach($segments as $seg){
                 "columnDefs": [
                     {"defaultContent": "-",
                         "targets": "_all"},
-                    { "visible": last, "targets": 6 },
-                    {"visible": create, "targets":7},
+                    { "orderable": false, "targets": 0 },
+                    { "visible": last, "targets": 7 },
+                    {"visible": create, "targets": 8},
                 ],
                 "columns":[
                     {data: "id"},
                     {data: "title"},
                     {data: "ticket_number"},
                     {data: "priority"},
-                    {data: "user_name"},
-                    {data: "assign_user_name"},
+                    {data: "c_uname"},
+                    {data: "a_uname"},
+                    {data: "dept_name"},
                     {data: "updated_at"},
+                    {data: "created_at"},
                 ],
                 "fnCreatedRow": function (nRow, aData, iDataIndex) {
-                    var str = aData['ticket_number'];
+                    var str = aData['id'];
                     if (str.search("#000") == -1) {
                         $("td", nRow).css({"background-color": "#F3F3F3", "font-weight": "600", "border-bottom": "solid 0.5px #ddd", "border-right": "solid 0.5px #F3F3F3"});
                         $("td", nRow).mouseenter(function () {
@@ -83,12 +78,12 @@ foreach($segments as $seg){
             if((clicked%2)== 0){
                 last = false;
                 create = true;
-                sort = [[7, "desc"]]
+                sort = [[8, "desc"]]
                 $('a.toggle-vis').html('<i class="fas fa-clock" style="color:green;"> </i> {!!Lang::get("lang.last_activity")!!}');
             } else {
                 last = true;
                 create = false;
-                sort = [[6, "desc"]]
+                sort = [[7, "desc"]]
                 $('a.toggle-vis').html('<i class="fas fa-plus" style="color:green;"> </i> {!!Lang::get("lang.created-at")!!}');
 
             }

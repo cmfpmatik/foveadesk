@@ -54,6 +54,7 @@ class AgentLayout
     public function compose(View $view)
     {
         $notifications = \App\Http\Controllers\Common\NotificationController::getNotifications();
+        $departements = $this->departments();
         $view->with([
             'company'            => $this->company,
             'notifications'      => $notifications,
@@ -62,7 +63,8 @@ class AgentLayout
             'followup_ticket'    => $this->followupTicket(),
             'deleted'            => $this->deleted(),
             'tickets'            => $this->inbox(),
-            'department'         => $this->departments(),
+            'department'         => $departements,
+            'departements_vides' => $this->departementsVides($departements),
             'overdues'           => $this->overdues(),
             'due_today'          => $this->getDueToday(),
             'is_mail_conigured'  => $this->getEmailConfig(),
@@ -100,6 +102,14 @@ class AgentLayout
         }
 
         return collect($status);
+    }
+
+    /** Départements visibles qui n'ont encore aucun ticket. */
+    private function departementsVides($avec_tickets)
+    {
+        return $this->department->whereIn('id', \App\Services\VisibiliteTickets::departements())
+            ->whereNotIn('name', $avec_tickets->keys()->all())
+            ->orderBy('name')->pluck('name');
     }
 
     public function myTicket()

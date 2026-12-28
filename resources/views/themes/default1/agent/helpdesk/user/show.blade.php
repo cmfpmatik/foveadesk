@@ -90,7 +90,7 @@ class="nav-link active"
 @endif
 <?php $table = \Datatable::table()
                 ->addColumn(
-                        "", Lang::get('lang.subject'), Lang::get('lang.ticket_id'), Lang::get('lang.priority'), Lang::get('lang.from'), Lang::get('lang.assigned_to'), Lang::get('lang.last_activity'), Lang::get('lang.created-at'))
+                        "", Lang::get('lang.subject'), Lang::get('lang.ticket_id'), Lang::get('lang.priority'), Lang::get('lang.from'), Lang::get('lang.assigned_to'), Lang::get('lang.department'), Lang::get('lang.last_activity'), Lang::get('lang.created-at'))
                 ->noScript();?>
 
 <div class="row">
@@ -245,14 +245,14 @@ class="nav-link active"
 
         if ($users->role != 'user') {
             $open = count(\App\Services\VisibiliteTickets::tickets()->where('assigned_to', '=', $users->id)->where('status', '=', '1')->get());
-            $tickets = \App\Services\VisibiliteTickets::tickets()->where('assigned_to', '=', $users->id)->where('status', '=', '3')->orderBy('id', 'DESC')->paginate(20);
-            $counted = count(\App\Services\VisibiliteTickets::tickets()->where('assigned_to', '=', $users->id)->where('status', '=', '3')->get());
+            $tickets = \App\Services\VisibiliteTickets::tickets()->where('assigned_to', '=', $users->id)->whereIn('status', getStatusArray('closed'))->orderBy('id', 'DESC')->paginate(20);
+            $counted = count(\App\Services\VisibiliteTickets::tickets()->where('assigned_to', '=', $users->id)->whereIn('status', getStatusArray('closed'))->get());
             $deleted = count(\App\Services\VisibiliteTickets::tickets()->where('assigned_to', '=', $users->id)->where('status', '=', '5')->get());
         }
         if ($users->role == 'user') {
             $open = count(\App\Services\VisibiliteTickets::tickets()->where('user_id', '=', $users->id)->where('status', '=', '1')->get());
-            $tickets = \App\Services\VisibiliteTickets::tickets()->where('user_id', '=', $users->id)->where('status', '=', '3')->orderBy('id', 'DESC')->paginate(20);
-            $counted = count(\App\Services\VisibiliteTickets::tickets()->where('user_id', '=', $users->id)->where('status', '=', '3')->get());
+            $tickets = \App\Services\VisibiliteTickets::tickets()->where('user_id', '=', $users->id)->whereIn('status', getStatusArray('closed'))->orderBy('id', 'DESC')->paginate(20);
+            $counted = count(\App\Services\VisibiliteTickets::tickets()->where('user_id', '=', $users->id)->whereIn('status', getStatusArray('closed'))->get());
             $deleted = count(\App\Services\VisibiliteTickets::tickets()->where('user_id', '=', $users->id)->where('status', '=', '5')->get());
             // dd($deleted);
         }
@@ -1332,7 +1332,7 @@ class="nav-link active"
                             <?php $user = App\User::where('id', $users->id)->first(); ?>
                             <?php
                             $open = count(\App\Services\VisibiliteTickets::tickets()->where('assigned_to', '=', $users->id)->where('status', '=', '1')->get());
-                            $counted = count(\App\Services\VisibiliteTickets::tickets()->where('user_id', '=', $users->id)->where('status', '=', '3')->get());
+                            $counted = count(\App\Services\VisibiliteTickets::tickets()->where('user_id', '=', $users->id)->whereIn('status', getStatusArray('closed'))->get());
                             $deleted = count(\App\Services\VisibiliteTickets::tickets()->where('user_id', '=', $users->id)->where('status', '=', '5')->get());
                             ?>
                             @if($open>0 && $user->role == 'agent')  

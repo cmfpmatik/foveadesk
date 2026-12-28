@@ -2982,6 +2982,9 @@ class TicketController extends Controller
 
                 return '<span style="display:none">' . $updated . '</span>' . UTC::usertimezone($updated);
             })
+            ->editColumn('created_at', function ($tickets) {
+                return $tickets->created_at ? UTC::usertimezone($tickets->created_at) : '--';
+            })
             ->rawColumns(['id', 'title', 'ticket_number', 'c_uname', 'a_uname', 'updated_at'])
             ->make();
     }

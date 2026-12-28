@@ -1871,6 +1871,12 @@ if ($thread->title != "") {
             }
             $("#t2").show();
                     $("#show5").hide();
+            },
+            error: function(xhr) {
+                    $("#show5").hide();
+                    $("#t2").show();
+                    $("#alert23").show();
+                    $('#message-danger2').text((xhr.responseJSON && xhr.responseJSON.erreur) || @json(Lang::get('lang.for_some_reason_your_message_was_not_posted_please_try_again_later')));
             }
     })
             return false;
@@ -1980,10 +1986,23 @@ if ($thread->title != "") {
                     console.log("Erreur lors de l'envoi:", json);
                     $("#show3").hide();
                     $("#t1").show();
-                    var res = "";
-                    $.each(json.responseJSON, function (idx, topic) {
-                    res += "<li>" + topic + "</li>";
-                    });
+                    if (json.responseJSON && json.responseJSON.erreur) {
+                        $("#reply-response").html($("<div class='alert alert-danger'>").text(json.responseJSON.erreur));
+                        return;
+                    }
+                    // Les motifs peuvent être imbriqués : on ne garde que les textes.
+                    var motifs = [];
+                    (function lire(valeur) {
+                        if ($.isPlainObject(valeur) || Array.isArray(valeur)) {
+                            $.each(valeur, function (cle, contenu) { lire(contenu); });
+                        } else if (typeof valeur === 'string' && valeur) {
+                            motifs.push(valeur);
+                        }
+                    })(json.responseJSON);
+                    if (!motifs.length) {
+                        motifs.push(@json(Lang::get('lang.for_some_reason_your_message_was_not_posted_please_try_again_later')));
+                    }
+                    var res = $.map(motifs, function (motif) { return $("<li>").text(motif).prop('outerHTML'); }).join('');
                     $("#reply-response").html("<div class='alert alert-danger'><strong>{!! addslashes(__('Whoops!')) !!}</strong> {!! addslashes(__('There were some problems with your input.')) !!}<br><br><ul>" + res + "</ul></div>");
                     //$('html, body').animate({ scrollTop: $("#heading").offset().top }, 500);
             }

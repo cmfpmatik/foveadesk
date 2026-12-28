@@ -1729,6 +1729,7 @@ return [
     'portnumber' => 'Port number',
     'settingsemail' => 'Email',
     'pofile' => 'Profile',
+    'session-perdue' => 'Your session has expired. Your text is kept: sign in again in a new tab, then come back here and retry.',
     'liens_utiles' => 'Useful links',
     'liens_consoles' => 'Consoles and other tools',
     'liens_externes' => 'External tools',

@@ -921,8 +921,8 @@ return [
     'this_email_have_been_banned'                                        => 'Cet email a été banni',
     'ticket_updated_successfully'                                        => 'Ticket mis à jour avec succès',
     'you_have_successfully_replied_to_your_ticket'                       => 'Vous avez répondu à votre ticket',
-    'for_some_reason_your_message_was_not_posted_please_try_again_later' => 'Pour une raison inconnue, votre message n\'a pas été posté. Merci de réesayer ultérieurement',
-    'for_some_reason_your_reply_was_not_posted_please_try_again_later'   => 'Pour une raison inconnue, votre réponse n\'a pas été postée. Merci de réesayer ultérieurement',
+    'for_some_reason_your_message_was_not_posted_please_try_again_later' => 'Pour une raison inconnue, votre message n\'a pas été posté. Merci de réessayer ultérieurement',
+    'for_some_reason_your_reply_was_not_posted_please_try_again_later'   => 'Pour une raison inconnue, votre réponse n\'a pas été postée. Merci de réessayer ultérieurement',
     'you_have_unassigned_your_ticket'                                    => 'Vous désassigné votre ticket',
     'for_some_reason_your_request_failed'                                => 'Pour une raison inconnue, votre requête n\'a pas abouti',
     'trash-delete-ticket'                                                => 'Supprimer les tickets de manière permanente',
@@ -996,7 +996,7 @@ return [
     'the_user_has_been_removed_from_this_organization' => 'L\'utilisateur a été retiré de cette organisation',
     'user_report'                                      => 'Rapport utilisateur',
     'send_password_via_email'                          => 'Envoyer le mot de passe via email',
-    'user_send_mail_error_on_user_creation'            => 'Une erreur est survenue lors de l\'envoi de l\'email au client. Marci de vérifier les paramètres Email et de réesayer ultérieurement',
+    'user_send_mail_error_on_user_creation'            => 'Une erreur est survenue lors de l\'envoi de l\'email au client. Marci de vérifier les paramètres Email et de réessayer ultérieurement',
     'country_code'                                     => 'Code pays',
     /*
       |------------------------------------------------
@@ -1756,6 +1756,7 @@ return [
     'portnumber' => 'Numéro de port',
     'settingsemail' => 'E-mail',
     'pofile' => 'Profil',
+    'session-perdue' => 'Votre session a expiré. Votre texte est conservé : reconnectez-vous dans un nouvel onglet, puis revenez ici et réessayez.',
     'liens_utiles' => 'Liens utiles',
     'liens_consoles' => 'Consoles et autres outils',
     'liens_externes' => 'Outils externes',

@@ -292,6 +292,11 @@ Route::middleware('web')->group(function () {
         Route::post('notifications-delete-mine', [Common\NotificationController::class, 'deleteMine'])->name('notification.delete.mine');
         Route::post('notification-delete/{id}', [Common\NotificationController::class, 'delete'])->name('notification.delete');
 
+        // Jeton de la session en cours, demandé par une page restée ouverte après expiration
+        Route::get('session/jeton', function () {
+            return response()->json(['jeton' => csrf_token(), 'utilisateur' => \Auth::id()])->header('Cache-Control', 'no-store');
+        })->name('session.jeton');
+
         Route::post('ia/ameliorer', [\App\Http\Controllers\Admin\helpdesk\AssistantIaController::class, 'ameliorer'])->middleware('throttle:20,1')->name('ia.ameliorer');
 
         Route::post('chart-range/{date1}/{date2}', [Agent\helpdesk\DashboardController::class, 'ChartData'])->name('post.chart');

@@ -432,7 +432,7 @@ foreach ($depts as $dept) {
                            <tbody>
                               <tr>
                            		<td valign="middle" style="font-family: Helvetica, arial, sans-serif; font-size: 14px;color: #666666; text-align:center;" st-content="postfooter">
-                                    Basé sur <a href="#" style="text-decoration: none; color: #0a8cce">Faveo</a>
+                                    {!! Lang::get('lang.powered_by') !!} <a href="#" style="text-decoration: none; color: #0a8cce">FoveaDesk</a>
                                  </td>
                               </tr>
                               <!-- Spacing -->
@@ -570,7 +570,7 @@ foreach ($depts as $dept) {
                 
                 <!-- Main Text -->
                 <p style="padding: 0px 30px 20px 50px; margin: 0; font-size: 16px; color: #333; font-weight: normal; font-family: Arial, Helvetica, sans-serif; line-height: 22px; text-align: center; color: #3AB4FF;">
-                    <strong>Basé sur <a href="http://www.faveohelpdesk.com" target="_blank">Faveo</a></strong>
+                    <strong>{!! Lang::get('lang.powered_by') !!} <a href="{{ config('foveadesk.depot') }}" target="_blank" rel="noopener">FoveaDesk</a></strong>
                 </p>
              
             </td>

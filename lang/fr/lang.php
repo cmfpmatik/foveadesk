@@ -1140,7 +1140,7 @@ return [
      */
     'copyright'           => 'Copyright',
     'all_rights_reserved' => 'Tous droits réservés',
-    'powered_by'          => 'Basé sur',
+    'powered_by'          => 'Propulsé par',
     'version'             => 'Version',
     /*
       |------------------------------------------------

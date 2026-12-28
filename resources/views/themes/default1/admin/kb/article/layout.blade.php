@@ -199,7 +199,7 @@
                 <div class="pull-right hidden-xs">
                     <b>{!! Lang::get('lang.version') !!}</b> {{$settings->version}}
                 </div>
-                 <strong>Copyright &copy; {{date("Y")}} <a href="{{$settings->website}}"> {{$settings->company_name}}</a>.  Based on <a href="http://www.faveohelpdesk.com">Faveo</a>.</strong>
+                 <strong>Copyright &copy; {{date("Y")}} <a href="{{$settings->website}}"> {{$settings->company_name}}</a>.  {!! Lang::get('lang.powered_by') !!} <a href="{{ config('foveadesk.depot') }}" target="_blank" rel="noopener">FoveaDesk</a>.</strong>
             </footer>
 
       <!-- Control Sidebar -->

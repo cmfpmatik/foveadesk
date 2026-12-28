@@ -110,7 +110,7 @@ a:active  {color:#000;}
 <body style="background-color:#d2d6de;">
 <div class="login-box">
     @yield('content')
-    <p id="footer">&copy;<?php echo date('Y')?>. Based on <a href="http://www.faveohelpdesk.com">Faveo </a></p>
+    <p id="footer">&copy;<?php echo date('Y')?>. {!! Lang::get('lang.powered_by') !!} <a href="{{ config('foveadesk.depot') }}" target="_blank" rel="noopener">FoveaDesk</a></p>
 </div>
 </body>
 </html>

@@ -260,7 +260,7 @@
                                 <?php
                                 $company = App\Model\helpdesk\Settings\Company::where('id','=','1')->first();
                                 ?>
-                                <strong>Copyright &copy; {!! date('Y') !!}  <a href="{!! $company->website !!}">{!! $company->company_name !!}</a>.</strong> All rights reserved. Based on <a href="http://www.faveohelpdesk.com/" target="blank">Faveo</a>
+                                <strong>Copyright &copy; {!! date('Y') !!}  <a href="{!! $company->website !!}">{!! $company->company_name !!}</a>.</strong> All rights reserved. {!! Lang::get('lang.powered_by') !!} <a href="{{ config('foveadesk.depot') }}" target="_blank" rel="noopener">FoveaDesk</a>
                             </footer>
                     </div><!-- ./wrapper -->
 

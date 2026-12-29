@@ -16,7 +16,7 @@ class="nav-link active"
 
 @section('content')
 <style>
-    .liens-barre { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; margin-bottom: 20px; }
+    .liens-barre { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; justify-content: space-between; margin-bottom: 20px; }
     .liens-recherche { position: relative; flex: 1 1 240px; max-width: 420px; }
     .liens-recherche i { position: absolute; left: 12px; top: 12px; color: #6c757d; }
     .liens-recherche input { padding-left: 36px; }

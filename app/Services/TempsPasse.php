@@ -80,6 +80,22 @@ class TempsPasse
         return trim($ligne->first_name.' '.$ligne->last_name) ?: ($ligne->user_name ?: 'Compte supprimé');
     }
 
+    public static function ajouter($ticket, $agent, $minutes, $type, $commentaire = null)
+    {
+        DB::table('temps_passes')->insert([
+            'ticket_id'     => $ticket->id,
+            'ticket_numero' => $ticket->ticket_number,
+            'org_id'        => self::organisation($ticket->user_id),
+            'user_id'       => $agent,
+            'jour'          => now('Europe/Paris')->format('Y-m-d'),
+            'minutes'       => $minutes,
+            'type'          => $type,
+            'commentaire'   => $commentaire,
+            'created_at'    => now(),
+            'updated_at'    => now(),
+        ]);
+    }
+
     /** Le temps suit les échanges quand un ticket est fusionné dans un autre. */
     public static function fusionner($enfant, $parent)
     {

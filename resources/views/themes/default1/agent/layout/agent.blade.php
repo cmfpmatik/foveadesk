@@ -617,6 +617,9 @@
                             <li class="nav-item d-none d-sm-inline-block">
                               <a href="{{ url('/newticket')}}" @yield('newticket') class="nav-link">{!! Lang::get('lang.create_ticket') !!}</a>
                             </li>
+                            <li class="nav-item d-none d-sm-inline-block">
+                              <a href="{{ url('ticket-audio') }}" @yield('ticket-audio') class="nav-link">Ticket par audio</a>
+                            </li>
                             <?php } ?>
                           </ul>
                         </nav>

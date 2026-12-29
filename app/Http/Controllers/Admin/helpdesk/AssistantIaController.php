@@ -15,39 +15,54 @@ class AssistantIaController extends Controller
     {
         $reglages = [];
         foreach (array_keys(AssistantIa::DEFAUTS) as $nom) {
-            if ($nom != 'cle_api') {
+            if (strpos($nom, 'cle_') !== 0) {
                 $reglages[$nom] = AssistantIa::lire($nom);
             }
         }
+        $reglages['fournisseur'] = AssistantIa::choisi();
         $cle_enregistree = AssistantIa::cleEnregistree();
+        $fournisseurs = AssistantIa::FOURNISSEURS;
 
-        return view('themes.default1.admin.helpdesk.settings.assistant-ia', compact('reglages', 'cle_enregistree'));
+        return view('themes.default1.admin.helpdesk.settings.assistant-ia', compact('reglages', 'cle_enregistree', 'fournisseurs'));
     }
 
     public function enregistrer(Request $request)
     {
+        $modele = ['required', 'string', 'max:100', 'regex:#^[A-Za-z0-9._:/\-]+$#'];
         $donnees = $request->validate([
-            'cle_api'             => 'nullable|string|min:20|max:500|regex:/^\S+$/',
-            'modele'              => ['required', 'string', 'max:100', 'regex:/^[A-Za-z0-9._:\-]+$/'],
+            'fournisseur'           => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys(AssistantIa::FOURNISSEURS))],
+            'cle_api'               => 'nullable|string|min:20|max:500|regex:/^\S+$/',
+            'cle_scaleway'          => 'nullable|string|min:20|max:500|regex:/^\S+$/',
+            'modele'                => $modele,
+            'modele_scaleway'       => $modele,
+            'modele_audio'          => $modele,
+            'modele_audio_scaleway' => $modele,
             'consigne_detail'     => 'required|string|max:5000',
             'consigne_reponse'    => 'required|string|max:5000',
             'consigne_suggestion' => 'required|string|max:5000',
         ], [
+            'fournisseur.*' => 'Choisissez un fournisseur de la liste.',
             'cle_api.*'  => 'La clé saisie ne ressemble pas à une clé OpenAI.',
-            'modele.*'   => 'Le nom du modèle est obligatoire et ne contient ni espace ni accent.',
+            'cle_scaleway.*' => 'La clé saisie ne ressemble pas à une clé Scaleway.',
+            'modele.*'   => 'Le nom de chaque modèle est obligatoire et ne contient ni espace ni accent.',
+            'modele_scaleway.*' => 'Le nom de chaque modèle est obligatoire et ne contient ni espace ni accent.',
+            'modele_audio.*' => 'Le nom de chaque modèle est obligatoire et ne contient ni espace ni accent.',
+            'modele_audio_scaleway.*' => 'Le nom de chaque modèle est obligatoire et ne contient ni espace ni accent.',
             'required'   => 'Chaque consigne doit être remplie.',
             'max'        => 'Une consigne ne peut pas dépasser 5000 caractères.',
         ]);
-        foreach (['modele', 'consigne_detail', 'consigne_reponse', 'consigne_suggestion'] as $nom) {
+        foreach (['fournisseur', 'modele', 'modele_scaleway', 'modele_audio', 'modele_audio_scaleway', 'consigne_detail', 'consigne_reponse', 'consigne_suggestion'] as $nom) {
             AssistantIa::ecrire($nom, $donnees[$nom]);
         }
         foreach (['suggestion_active', 'suggestion_brouillons'] as $nom) {
             AssistantIa::ecrire($nom, $request->input($nom) == '1' ? '1' : '0');
         }
-        if (!empty($donnees['cle_api'])) {
-            AssistantIa::enregistrerCle($donnees['cle_api']);
-        } elseif ($request->input('supprimer_cle') == '1') {
-            AssistantIa::enregistrerCle('');
+        foreach (AssistantIa::FOURNISSEURS as $code => $fournisseur) {
+            if (!empty($donnees[$fournisseur['cle']])) {
+                AssistantIa::enregistrerCle($donnees[$fournisseur['cle']], $code);
+            } elseif ($request->input('supprimer_'.$fournisseur['cle']) == '1') {
+                AssistantIa::enregistrerCle('', $code);
+            }
         }
 
         return redirect()->route('assistant-ia')->with('success', "Réglages de l'assistance IA enregistrés.");

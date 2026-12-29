@@ -340,6 +340,12 @@ Route::middleware('web')->group(function () {
 
         Route::patch('canned/update/{id}', [Agent\helpdesk\CannedController::class, 'update'])->name('canned.update'); /* Canned update */
         Route::delete('canned/destroy/{id}', [Agent\helpdesk\CannedController::class, 'destroy'])->name('canned.destroy'); /* Canned delete */
+        /* Ticket par audio : dictée ou appel enregistré */
+        Route::get('ticket-audio', [Agent\helpdesk\TicketAudioController::class, 'index'])->name('ticket.audio');
+        Route::post('ticket-audio/transcrire', [Agent\helpdesk\TicketAudioController::class, 'transcrire'])->middleware('throttle:60,1')->name('ticket.audio.transcrire');
+        Route::post('ticket-audio/analyser', [Agent\helpdesk\TicketAudioController::class, 'analyser'])->middleware('throttle:20,1')->name('ticket.audio.analyser');
+        Route::get('ticket-audio/clients', [Agent\helpdesk\TicketAudioController::class, 'clients'])->name('ticket.audio.clients');
+        Route::post('ticket-audio/creer', [Agent\helpdesk\TicketAudioController::class, 'creer'])->name('ticket.audio.creer');
         Route::get('/newticket', [Agent\helpdesk\TicketController::class, 'newticket'])->name('newticket'); /*  Get Create New Ticket */
 
         Route::get('/newticket/autofill', [Agent\helpdesk\TicketController::class, 'autofill'])->name('post.newticket.autofill');

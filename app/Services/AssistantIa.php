@@ -11,13 +11,17 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Assistance IA : réglages (table ia_settings), appels à OpenAI et suggestion à l'affectation d'un ticket.
+ * Assistance IA : réglages (table ia_settings), appels au fournisseur choisi (OpenAI ou Scaleway) et suggestion à l'affectation d'un ticket.
  * La clé reste sur le serveur : elle n'est jamais envoyée au navigateur.
  */
 class AssistantIa
 {
     const TABLE = 'ia_settings';
-    const URL = 'https://api.openai.com/v1/chat/completions';
+    /** Fournisseurs compatibles : nom affiché, adresse et réglages propres à chacun. */
+    const FOURNISSEURS = [
+        'openai'   => ['nom' => 'OpenAI', 'url' => 'https://api.openai.com/v1/', 'cle' => 'cle_api', 'modele' => 'modele', 'audio' => 'modele_audio'],
+        'scaleway' => ['nom' => 'Scaleway', 'url' => 'https://api.scaleway.ai/v1/', 'cle' => 'cle_scaleway', 'modele' => 'modele_scaleway', 'audio' => 'modele_audio_scaleway'],
+    ];
     const MARQUEUR = 'data-ia="suggestion"';
     /** Début des notes internes qui portent le diagnostic de la supervision. */
     const DIAGNOSTIC = 'data-supervision="diagnostic"';
@@ -25,7 +29,12 @@ class AssistantIa
     const MAX_PAR_PASSAGE = 5;
 
     const DEFAUTS = [
+        'fournisseur'            => 'openai',
         'cle_api'                => '',
+        'cle_scaleway'           => '',
+        'modele_scaleway'        => 'gemma-4-26b-a4b-it',
+        'modele_audio'           => 'gpt-transcribe',
+        'modele_audio_scaleway'  => 'whisper-large-v3',
         'modele'                 => 'gpt-3.5-turbo',
         'consigne_detail'        => "Améliore uniquement ce texte de détail de ticket en gardant exactement les mêmes informations. Corrige la grammaire, améliore la structure et rends-le plus professionnel, sans ajouter de contenu.",
         'consigne_reponse'       => "Améliore cette réponse de ticket pour qu'elle soit claire, précise et professionnelle. Conserve toutes les informations techniques et la langue d'origine.",
@@ -49,23 +58,34 @@ class AssistantIa
         DB::table(self::TABLE)->updateOrInsert(['nom' => $nom], ['valeur' => (string) $valeur, 'updated_at' => now()]);
     }
 
-    public static function enregistrerCle($cle)
+    public static function enregistrerCle($cle, $fournisseur = 'openai')
     {
-        self::ecrire('cle_api', $cle === '' ? '' : Crypt::encryptString($cle));
+        self::ecrire(self::FOURNISSEURS[$fournisseur]['cle'], $cle === '' ? '' : Crypt::encryptString($cle));
     }
 
-    public static function cleEnregistree()
+    /** Vrai si le fournisseur indiqué (par défaut, celui qui est choisi) a une clé. */
+    public static function cleEnregistree($fournisseur = null)
     {
-        return self::lire('cle_api') !== '';
+        return self::lire(self::FOURNISSEURS[$fournisseur ?: self::choisi()]['cle']) !== '';
+    }
+
+    public static function choisi()
+    {
+        $choix = self::lire('fournisseur');
+
+        return isset(self::FOURNISSEURS[$choix]) ? $choix : 'openai';
+    }
+
+    public static function fournisseur()
+    {
+        return self::FOURNISSEURS[self::choisi()]['nom'];
     }
 
     /** Envoie une demande et renvoie le texte produit. Lève une RuntimeException au message affichable. */
     public static function demander($consigne, $texte, $temperature = 0.7, $delai = 60)
     {
-        if (!self::cleEnregistree()) {
-            throw new \RuntimeException("L'assistance IA n'est pas configurée : aucune clé n'est enregistrée.");
-        }
-        $modele = self::lire('modele');
+        $choisi = self::choisi();
+        $modele = self::lire(self::FOURNISSEURS[$choisi]['modele']);
         $demande = [
             'model'    => $modele,
             'messages' => [
@@ -73,37 +93,65 @@ class AssistantIa
                 ['role' => 'user', 'content' => $texte],
             ],
         ];
-        // Les modèles plus récents refusent une température personnalisée.
-        if (preg_match('/^gpt-(3\.5|4)/', $modele)) {
+        // Les modèles plus récents d'OpenAI refusent une température personnalisée.
+        if ($choisi != 'openai' || preg_match('/^gpt-(3\.5|4)/', $modele)) {
             $demande['temperature'] = $temperature;
         }
-
-        try {
-            $cle = Crypt::decryptString(self::lire('cle_api'));
-        } catch (\Exception $e) {
-            throw new \RuntimeException('La clé enregistrée est illisible : saisissez-la de nouveau.');
-        }
-
-        try {
-            $reponse = Http::withToken($cle)->acceptJson()->connectTimeout(10)->timeout($delai)->post(self::URL, $demande);
-        } catch (\Exception $e) {
-            throw new \RuntimeException("Le service d'IA ne répond pas. Réessayez dans quelques instants.");
-        }
-        if (!$reponse->successful()) {
-            $causes = [
-                401 => 'clé refusée par OpenAI',
-                403 => 'accès refusé par OpenAI',
-                404 => 'modèle « '.$modele.' » introuvable ou non autorisé pour cette clé',
-                429 => 'limite d\'utilisation ou crédit épuisé chez OpenAI',
-            ];
-            throw new \RuntimeException("Échec de l'assistance IA : ".($causes[$reponse->status()] ?? 'erreur '.$reponse->status()).'.');
-        }
-        $sortie = trim((string) $reponse->json('choices.0.message.content'));
+        $sortie = trim((string) self::appeler('chat/completions', $modele, $delai, function ($client, $url) use ($demande) {
+            return $client->post($url, $demande);
+        })->json('choices.0.message.content'));
         if ($sortie === '') {
             throw new \RuntimeException("L'assistance IA a renvoyé une réponse vide.");
         }
 
         return $sortie;
+    }
+
+    /** Transcrit un enregistrement WAV. Renvoie un texte vide si rien n'est dit. */
+    public static function transcrire($wav, $delai = 120)
+    {
+        $modele = self::lire(self::FOURNISSEURS[self::choisi()]['audio']);
+        $champs = ['model' => $modele, 'prompt' => 'Appel ou compte rendu de support informatique, en français.'];
+        if (strpos($modele, 'whisper') === 0) {
+            $champs['language'] = 'fr';
+        }
+
+        return trim((string) self::appeler('audio/transcriptions', $modele, $delai, function ($client, $url) use ($wav, $champs) {
+            return $client->attach('file', $wav, 'enregistrement.wav', ['Content-Type' => 'audio/wav'])->post($url, $champs);
+        })->json('text'));
+    }
+
+    /** Appel commun : clé, délais et causes d'échec lisibles. */
+    private static function appeler($chemin, $modele, $delai, callable $envoi)
+    {
+        $fournisseur = self::FOURNISSEURS[self::choisi()];
+        $nom = $fournisseur['nom'];
+        if (!self::cleEnregistree()) {
+            throw new \RuntimeException("L'assistance IA n'est pas configurée : aucune clé $nom n'est enregistrée.");
+        }
+
+        try {
+            $cle = Crypt::decryptString(self::lire($fournisseur['cle']));
+        } catch (\Exception $e) {
+            throw new \RuntimeException('La clé enregistrée est illisible : saisissez-la de nouveau.');
+        }
+
+        try {
+            $reponse = $envoi(Http::withToken($cle)->acceptJson()->connectTimeout(10)->timeout($delai), $fournisseur['url'].$chemin);
+        } catch (\Exception $e) {
+            throw new \RuntimeException("Le service d'IA ne répond pas. Réessayez dans quelques instants.");
+        }
+        if (!$reponse->successful()) {
+            $causes = [
+                401 => 'clé refusée par '.$nom,
+                403 => 'accès refusé par '.$nom,
+                404 => 'modèle « '.$modele.' » introuvable ou non autorisé pour cette clé',
+                429 => 'limite d\'utilisation ou crédit épuisé chez '.$nom,
+            ];
+            throw new \RuntimeException("Échec de l'assistance IA : ".($causes[$reponse->status()] ?? 'erreur '.$reponse->status()).'.');
+        }
+
+        return $reponse;
     }
 
     /** Appelée à chaque enregistrement d'un ticket ; ne retient que les nouvelles affectations. Ne lève jamais d'erreur. */
@@ -228,7 +276,7 @@ class AssistantIa
         return trim(preg_replace('/\s*\n\s*/', "\n", $texte));
     }
 
-    /** Retire les adresses, téléphones et mots de passe repérables avant l'envoi à OpenAI. */
+    /** Retire les adresses, téléphones et mots de passe repérables avant l'envoi au fournisseur d'IA. */
     public static function masquer($texte)
     {
         $masque = preg_replace([

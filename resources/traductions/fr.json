@@ -634,5 +634,9 @@
     "Other: enter the name…": "Autre : saisir le nom…",
     "Save the key to choose the model from a list.": "Enregistrez la clé pour choisir le modèle dans une liste.",
     "Reading the available models…": "Lecture des modèles disponibles…",
-    "List unavailable, enter the model name.": "Liste indisponible, saisissez le nom du modèle."
+    "List unavailable, enter the model name.": "Liste indisponible, saisissez le nom du modèle.",
+    "Search for a link…": "Rechercher un lien…",
+    "No link matches your search.": "Aucun lien ne correspond à votre recherche.",
+    "Options": "Options",
+    "The site icon is added automatically.": "L'icône du site est ajoutée automatiquement."
 }

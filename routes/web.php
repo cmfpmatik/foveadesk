@@ -629,6 +629,7 @@ Route::middleware('web')->group(function () {
     Route::resource('page', Agent\kb\PageController::class)->except('show');
 
     /* Liens utiles de l'équipe */
+    Route::post('liens-utiles/{id}/icone', [Agent\kb\LienController::class, 'icone'])->name('liens-utiles.icone');
     Route::resource('liens-utiles', Agent\kb\LienController::class)->except('show');
 
     Route::get('get-pages', [Agent\kb\PageController::class, 'getData'])->name('api.page');

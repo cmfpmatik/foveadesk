@@ -50,6 +50,7 @@ class="nav-link active"
                 <div class="col-sm-12 form-group">
                     <label for="url">{{ Lang::get('lang.lien_adresse') }} <span class="text-red">*</span></label>
                     <input type="text" class="form-control" id="url" name="url" maxlength="1000" required placeholder="https://" value="{{ old('url', $lien->url) }}">
+                    <small class="text-muted">{{ __('The site icon is added automatically.') }}</small>
                 </div>
                 <div class="col-sm-12 form-group">
                     <label for="description">{{ Lang::get('lang.description') }}</label>

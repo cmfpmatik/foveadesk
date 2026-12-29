@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Agent\kb;
 
 use App\Http\Controllers\Controller;
 use App\Model\kb\Lien;
+use App\Services\IconeSite;
 use Illuminate\Http\Request;
 use Lang;
 
@@ -67,6 +68,22 @@ class LienController extends Controller
         $lien->delete();
 
         return redirect()->route('liens-utiles.index')->with('success', Lang::get('lang.lien_supprime'));
+    }
+
+    /** Cherche l'icône du site et la garde, à la demande de la page. */
+    public function icone($id)
+    {
+        if (!$lien = Lien::find($id)) {
+            return response()->json(['icone' => null], 404);
+        }
+        if ($lien->icone_a_chercher) {
+            $icone = (new IconeSite())->chercher($lien->url) ?: $lien->icone;
+            // Sans effet si l'adresse a changé pendant la recherche
+            Lien::where('id', $lien->id)->where('url', $lien->url)->toBase()->update(['icone' => $icone, 'icone_le' => now()]);
+            $lien->icone = $icone;
+        }
+
+        return response()->json(['icone' => $lien->icone]);
     }
 
     /** Lien supprimé entre-temps par un collègue. */

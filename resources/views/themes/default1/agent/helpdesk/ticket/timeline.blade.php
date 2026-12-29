@@ -304,7 +304,11 @@ if ($thread->title != "") {
                         <tr><td><b>{!! Lang::get('lang.department') !!}:</b></td>   
                             <?php $dept123 = App\Model\helpdesk\Agent\Department::where('id', '=', $tickets->dept_id)->first(); ?>
                             @if($dept123)
-                            <td title="{{$dept123->name}}">{{$dept123->name}}</td></tr>
+                            <td title="{{$dept123->name}}">{{$dept123->name}}
+                                @if(Auth::user()->role == 'admin' && $group->can_edit_ticket == 1)
+                                <a href="#Edit" data-toggle="modal" class="ml-1" title="{{ __('Change the department') }}" aria-label="{{ __('Change the department') }}"><i class="fas fa-pencil-alt fa-xs"></i></a>
+                                @endif
+                            </td></tr>
                             @endif
                         <tr><td><b>{!! Lang::get('lang.email') !!}:</b></td>        <td>{{Str::limit($user->email,30)}}</td></tr>
                         @if($user->ban > 0)  <tr><td style="color:orange;"><i class="fa fa-warning"></i><b>
@@ -1028,6 +1032,26 @@ if ($thread->title != "") {
                                     <spam id="error-help" style="display:none" class="help-block text-red">{{ __('This is a required field') }}</spam>
                                 </div>
                             </div>
+                            @if(Auth::user()->role == 'admin')
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="edit-departement">{{ __('Department') }} <span class="text-red"> *</span></label>
+                                    <select class="form-control" name="departement" id="edit-departement">
+                                        @foreach(App\Model\helpdesk\Agent\Department::orderBy('name')->pluck('name', 'id') as $id_dept => $nom_dept)
+                                        <option value="{{ $id_dept }}" @if($id_dept == $tickets->dept_id) selected @endif>{{ $nom_dept }}</option>
+                                        @endforeach
+                                    </select>
+                                    <spam id="error-departement" style="display:none" class="help-block text-red">{{ __('This department no longer exists.') }}</spam>
+                                    <script>
+                                        // Changer la rubrique propose son département, encore modifiable
+                                        $('#Edit select[name=help_topic]').on('change', function () {
+                                            var departement = @js($help_topics->pluck('department', 'id'))[this.value];
+                                            if (departement) { $('#edit-departement').val(departement); }
+                                        });
+                                    </script>
+                                </div>
+                            </div>
+                            @endif
                             <div class="col-md-6">
                                 <div class="form-group">
                                     <label>{!! Lang::get('lang.ticket_source') !!} <span class="text-red"> *</span></label>
@@ -1684,6 +1708,9 @@ if ($thread->title != "") {
             }
             else if (response == 5) {
             $("#error-priority").show();
+            }
+            else if (response == 6) {
+            $("#error-departement").show();
             }
             }
     })

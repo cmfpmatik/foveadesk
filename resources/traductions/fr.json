@@ -640,5 +640,7 @@
     "Options": "Options",
     "The site icon is added automatically.": "L'icône du site est ajoutée automatiquement.",
     "According to the help topic": "Selon la rubrique d'aide",
-    "This department no longer exists.": "Ce département n'existe plus."
+    "This department no longer exists.": "Ce département n'existe plus.",
+    "Department changed: :old → :new": "Département modifié : :old → :new",
+    "Change the department": "Changer le département"
 }

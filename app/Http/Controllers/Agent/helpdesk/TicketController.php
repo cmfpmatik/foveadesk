@@ -507,7 +507,25 @@ class TicketController extends Controller
                 $dept = Help_topic::select('department')->where('id', '=', $ticket->help_topic_id)->first();
                 $ticket->dept_id = $dept->department;
             }
+            // Seul un administrateur choisit directement le département
+            if (Auth::user()->role == 'admin' && Input::get('departement')) {
+                $departement = Department::where('id', '=', Input::get('departement'))->value('id');
+                if (!$departement) {
+                    return 6;
+                }
+                $ticket->dept_id = $departement;
+            }
+            $ancien = $ticket->isDirty('dept_id') ? $ticket->getOriginal('dept_id') : null;
             $ticket->save();
+            if ($ancien) {
+                $noms = Department::whereIn('id', [$ancien, $ticket->dept_id])->pluck('name', 'id');
+                $note = new Ticket_Thread();
+                $note->ticket_id = $ticket->id;
+                $note->user_id = Auth::user()->id;
+                $note->is_internal = 1;
+                $note->body = e(__('Department changed: :old → :new', ['old' => $noms[$ancien] ?? '?', 'new' => $noms[$ticket->dept_id] ?? '?']));
+                $note->save();
+            }
 
             $threads = $thread->where('ticket_id', '=', $ticket_id)->first();
             $threads->title = Input::get('subject');

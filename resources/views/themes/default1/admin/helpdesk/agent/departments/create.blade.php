@@ -103,9 +103,9 @@ class="nav-link active"
             </div>
             <!-- jeu de modèles de mail -->
             <div class="col-sm-6 form-group">
-                {!! Form::label('template_set', 'Jeu de modèles de mail') !!}
-                {!! Form::select('template_set', ['' => 'Jeu général du site ('.DB::table('settings_email')->value('template').')'] + App\Model\Common\TemplateSet::orderBy('name')->pluck('name', 'id')->toArray(), null, ['class' => 'form-control select']) !!}
-                <small class="text-muted">Utilisé pour les mails liés aux tickets de ce département. <a href="{{ url('template-sets') }}">Gérer les jeux de modèles</a></small>
+                {!! Form::label('template_set', __('Email template set')) !!}
+                {!! Form::select('template_set', ['' => __('Site default set').' ('.DB::table('settings_email')->value('template').')'] + App\Model\Common\TemplateSet::orderBy('name')->pluck('name', 'id')->toArray(), null, ['class' => 'form-control select']) !!}
+                <small class="text-muted">{{ __('Used for emails about tickets of this department.') }} <a href="{{ url('template-sets') }}">{{ __('Manage template sets') }}</a></small>
             </div>
         </div>
         <div>

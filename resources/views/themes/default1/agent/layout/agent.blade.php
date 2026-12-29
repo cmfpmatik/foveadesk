@@ -618,7 +618,7 @@
                               <a href="{{ url('/newticket')}}" @yield('newticket') class="nav-link">{!! Lang::get('lang.create_ticket') !!}</a>
                             </li>
                             <li class="nav-item d-none d-sm-inline-block">
-                              <a href="{{ url('ticket-audio') }}" @yield('ticket-audio') class="nav-link">Ticket par audio</a>
+                              <a href="{{ url('ticket-audio') }}" @yield('ticket-audio') class="nav-link">{{ __('Ticket from audio') }}</a>
                             </li>
                             <?php } ?>
                           </ul>
@@ -769,7 +769,7 @@
                     url: "{{ url('mark-all-read/'.Auth::user()->id) }}",
                     data: {_token: "{{ csrf_token() }}"},
                     success: function () { location.reload(); },
-                    error: function () { alert("L'action a échoué. Rechargez la page puis réessayez."); }
+                    error: function () { alert(@js(__('The action failed. Reload the page and try again.'))); }
                 });
             });</script>
         <script>

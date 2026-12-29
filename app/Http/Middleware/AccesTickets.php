@@ -77,7 +77,7 @@ class AccesTickets
             return $next($request);
         }
 
-        $message = "Vous n'avez pas accès à ce ticket.";
+        $message = __('You do not have access to this ticket.');
         if ($api || $request->ajax() || $request->wantsJson()) {
             return response()->json(['error' => $message, 'fails' => $message], 403);
         }

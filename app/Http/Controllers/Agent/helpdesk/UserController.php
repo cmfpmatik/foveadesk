@@ -1118,11 +1118,11 @@ class UserController extends Controller
     public function getAgentDetails()
     {
         $users = User::where('role', '<>', 'user')->where('active', '=', 1)->orderBy('first_name')->get();
-        echo '<optgroup label="Agents">';
+        echo '<optgroup label="'.e(__('Agents')).'">';
         foreach ($users as $user) {
             echo "<option value='user_$user->id'>".$user->name().'</option>';
         }
-        echo '</optgroup><optgroup label="Équipes">';
+        echo '</optgroup><optgroup label="'.e(__('Teams')).'">';
         foreach (\App\Model\helpdesk\Agent\Teams::where('status', '=', 1)->orderBy('name')->get() as $team) {
             echo "<option value='team_$team->id'>".e($team->name).'</option>';
         }

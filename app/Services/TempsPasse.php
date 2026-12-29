@@ -10,14 +10,23 @@ use Illuminate\Support\Facades\DB;
  */
 class TempsPasse
 {
+    /** Libellés à traduire : utiliser types() pour l'affichage. */
     const TYPES = [
-        'credit'   => 'Décompté du crédit temps',
-        'facturer' => 'À facturer',
-        'inclus'   => 'Inclus ou offert',
+        'credit'   => 'Deducted from time credit',
+        'facturer' => 'To be invoiced',
+        'inclus'   => 'Included or free',
     ];
 
     /** En dessous de ce solde (en minutes), le crédit est signalé comme bientôt épuisé. */
     const SEUIL = 120;
+
+    /** Libellés des décomptes dans la langue de l'utilisateur. */
+    public static function types()
+    {
+        return array_map(function ($libelle) {
+            return __($libelle);
+        }, self::TYPES);
+    }
 
     public static function duree($minutes)
     {
@@ -77,7 +86,7 @@ class TempsPasse
 
     public static function technicien($ligne)
     {
-        return trim($ligne->first_name.' '.$ligne->last_name) ?: ($ligne->user_name ?: 'Compte supprimé');
+        return trim($ligne->first_name.' '.$ligne->last_name) ?: ($ligne->user_name ?: __('Deleted account'));
     }
 
     public static function ajouter($ticket, $agent, $minutes, $type, $commentaire = null)

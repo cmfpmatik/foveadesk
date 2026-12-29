@@ -98,12 +98,12 @@ class ReportController extends Controller
         }
         $prec = $jour->copy()->subMonthNoOverflow();
         $periodes = [
-            'Un mois'        => [$prec->format('Y-m-d'), $j],
-            'Ce mois-ci'     => [$jour->format('Y-m-01'), $j],
-            'Mois précédent' => [$prec->format('Y-m-01'), $prec->format('Y-m-t')],
-            '3 mois'         => [$jour->copy()->subMonthsNoOverflow(3)->format('Y-m-d'), $j],
-            'Cette année'    => [$jour->format('Y-01-01'), $j],
-            '12 mois'        => [$jour->copy()->subYearNoOverflow()->format('Y-m-d'), $j],
+            __('One month')        => [$prec->format('Y-m-d'), $j],
+            __('This Month')     => [$jour->format('Y-m-01'), $j],
+            __('Previous month') => [$prec->format('Y-m-01'), $prec->format('Y-m-t')],
+            __('3 months')         => [$jour->copy()->subMonthsNoOverflow(3)->format('Y-m-d'), $j],
+            __('This year')    => [$jour->format('Y-01-01'), $j],
+            __('12 months')        => [$jour->copy()->subYearNoOverflow()->format('Y-m-d'), $j],
         ];
 
         return view('themes.default1.agent.helpdesk.report.agents', $stats + compact('debut', 'fin', 'departement', 'departements', 'mois', 'periodes', 'seul', 'par'));
@@ -116,7 +116,7 @@ class ReportController extends Controller
         };
         $f = fopen('php://temp', 'r+');
         fwrite($f, "\xEF\xBB\xBF");
-        fputcsv($f, [$par == 'agent' ? 'Agent' : 'Département', 'Traités', 'Délai moyen (h)', 'Délai médian (h)', 'Première réponse (h)', 'Avant l\'échéance (%)', 'Rouverts', 'Reçus', 'Réponses envoyées', 'En cours', 'En retard', 'En cours sans agent'], ';');
+        fputcsv($f, [$par == 'agent' ? __('Agent') : __('Department'), __('Handled'), __('Average time (h)'), __('Median time (h)'), __('First reply (h)'), __('On time (%)'), __('Reopened'), __('Received'), __('Replies sent'), __('In progress'), __('Overdue'), __('In progress without agent')], ';');
         foreach ($stats['agents'] as $l) {
             // une apostrophe évite qu'un nom commençant par = + - @ soit lu comme une formule
             $nom = preg_match('/^[=+\-@]/', $l['nom']) ? "'".$l['nom'] : $l['nom'];

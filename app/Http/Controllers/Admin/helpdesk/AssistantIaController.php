@@ -43,16 +43,16 @@ class AssistantIaController extends Controller
             'consigne_reponse'    => 'required|string|max:5000',
             'consigne_suggestion' => 'required|string|max:5000',
         ], [
-            'fournisseur.*' => 'Choisissez un fournisseur de la liste.',
-            'fournisseur_audio.*' => 'Choisissez un fournisseur de la liste.',
-            'cle_api.*'  => 'La clé saisie ne ressemble pas à une clé OpenAI.',
-            'cle_scaleway.*' => 'La clé saisie ne ressemble pas à une clé Scaleway.',
-            'modele.*'   => 'Le nom de chaque modèle est obligatoire et ne contient ni espace ni accent.',
-            'modele_scaleway.*' => 'Le nom de chaque modèle est obligatoire et ne contient ni espace ni accent.',
-            'modele_audio.*' => 'Le nom de chaque modèle est obligatoire et ne contient ni espace ni accent.',
-            'modele_audio_scaleway.*' => 'Le nom de chaque modèle est obligatoire et ne contient ni espace ni accent.',
-            'required'   => 'Chaque consigne doit être remplie.',
-            'max'        => 'Une consigne ne peut pas dépasser 5000 caractères.',
+            'fournisseur.*' => __('Choose a provider from the list.'),
+            'fournisseur_audio.*' => __('Choose a provider from the list.'),
+            'cle_api.*'  => __('The key entered does not look like an OpenAI key.'),
+            'cle_scaleway.*' => __('The key entered does not look like a Scaleway key.'),
+            'modele.*'   => __('Each model name is required and contains no spaces or accents.'),
+            'modele_scaleway.*' => __('Each model name is required and contains no spaces or accents.'),
+            'modele_audio.*' => __('Each model name is required and contains no spaces or accents.'),
+            'modele_audio_scaleway.*' => __('Each model name is required and contains no spaces or accents.'),
+            'required'   => __('Each instruction must be filled in.'),
+            'max'        => __('An instruction cannot exceed 5000 characters.'),
         ]);
         foreach (['fournisseur', 'fournisseur_audio', 'modele', 'modele_scaleway', 'modele_audio', 'modele_audio_scaleway', 'consigne_detail', 'consigne_reponse', 'consigne_suggestion'] as $nom) {
             AssistantIa::ecrire($nom, $donnees[$nom]);
@@ -68,7 +68,7 @@ class AssistantIaController extends Controller
             }
         }
 
-        return redirect()->route('assistant-ia')->with('success', "Réglages de l'assistance IA enregistrés.");
+        return redirect()->route('assistant-ia')->with('success', __('AI assistance settings saved.'));
     }
 
     public function tester(Request $request)
@@ -86,14 +86,14 @@ class AssistantIaController extends Controller
             return redirect()->route('assistant-ia')->with('fails', e($e->getMessage()));
         }
 
-        return redirect()->route('assistant-ia')->with('success', ($usage == 'audio' ? 'Audio' : 'Textes').' : connexion réussie, '.AssistantIa::fournisseur($usage).' répond avec la clé et le modèle enregistrés.');
+        return redirect()->route('assistant-ia')->with('success', __($usage == 'audio' ? 'Audio: connection successful, :provider answers with the saved key and model.' : 'Texts: connection successful, :provider answers with the saved key and model.', ['provider' => AssistantIa::fournisseur($usage)]));
     }
 
     /** Liste des modèles utilisables avec la clé enregistrée d'un fournisseur. */
     public function modeles($code)
     {
         if (!isset(AssistantIa::FOURNISSEURS[$code])) {
-            return response()->json(['erreur' => 'Fournisseur inconnu.'], 404);
+            return response()->json(['erreur' => __('Unknown provider.')], 404);
         }
 
         try {
@@ -113,10 +113,10 @@ class AssistantIaController extends Controller
         $consigne = trim((string) $request->input('consigne'));
         $texte = trim((string) $request->input('texte'));
         if (!is_string($type) || !isset($intros[$type]) || $consigne === '' || $texte === '') {
-            return response()->json(['erreur' => 'Demande incomplète.'], 422);
+            return response()->json(['erreur' => __('Incomplete request.')], 422);
         }
         if (mb_strlen($consigne) > 5000 || mb_strlen($texte) > 30000) {
-            return response()->json(['erreur' => "Le texte est trop long pour l'assistance IA."], 422);
+            return response()->json(['erreur' => __('The text is too long for the AI assistance.')], 422);
         }
 
         try {

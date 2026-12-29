@@ -31,7 +31,7 @@ class UpgradeController extends Controller
 
     public function downloadLatestCode()
     {
-        throw new \Exception('Mise à jour automatique désactivée : passer par le dépôt Git.');
+        throw new \Exception(__('Automatic update disabled: use the Git repository.'));
     }
 
     public function saveLatestCodeAtTemp($download_url)

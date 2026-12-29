@@ -547,7 +547,7 @@
                                     <li class="nav-item">
                                         <a href="{{route('assistant-ia')}}" @yield('assistant-ia') class="nav-link">
                                             <i class="nav-icon fas fa-robot"></i>
-                                            <p>Assistance IA</p>
+                                            <p>{{ __('AI assistance') }}</p>
                                         </a>
                                     </li>
 
@@ -844,7 +844,7 @@
                     url: "{{ url('mark-all-read/'.Auth::user()->id) }}",
                     data: {_token: "{{ csrf_token() }}"},
                     success: function () { location.reload(); },
-                    error: function () { alert("L'action a échoué. Rechargez la page puis réessayez."); }
+                    error: function () { alert(@js(__('The action failed. Reload the page and try again.'))); }
                 });
             });</script>
 

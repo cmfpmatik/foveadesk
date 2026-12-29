@@ -202,7 +202,7 @@ class="active"
                             <div class="form-group">
                                 <label>{!! Lang::get('lang.assign_to') !!}:</label>
                                 <?php $agents = App\User::where('role', '!=', 'user')->where('active', '=', 1)->get(); ?>
-                                {!! Form::select('assignto', ['' => 'Choisir un agent ou une équipe', 'Agents' => $agents->pluck('first_name', 'id')->toArray(), 'Équipes' => App\Model\helpdesk\Agent\Teams::where('status', '=', 1)->orderBy('name')->get()->mapWithKeys(function ($equipe) { return ['team_'.$equipe->id => $equipe->name]; })->toArray()],null,['class' => 'form-control select']) !!}
+                                {!! Form::select('assignto', ['' => __('Choose an agent or a team'), __('Agents') => $agents->pluck('first_name', 'id')->toArray(), __('Teams') => App\Model\helpdesk\Agent\Teams::where('status', '=', 1)->orderBy('name')->get()->mapWithKeys(function ($equipe) { return ['team_'.$equipe->id => $equipe->name]; })->toArray()],null,['class' => 'form-control select']) !!}
                             </div>
                         </div>
                         <div id="response" class="col-md-6 form-group"></div>
@@ -252,13 +252,13 @@ class="active"
                     <div class="form-group">
                         <div class="row">
                             <div class="col-md-1">
-                                <label>Prompt détail :</label>
+                                <label>{{ __('Instructions for the detail:') }}</label>
                             </div>
                             <div class="col-md-9">
-                                <textarea class="form-control" id="detail-prompt" rows="2" placeholder="Instructions pour améliorer le détail...">{{ \App\Services\AssistantIa::lire('consigne_detail') }}</textarea>
+                                <textarea class="form-control" id="detail-prompt" rows="2" placeholder="{{ __('Instructions to improve the detail...') }}">{{ \App\Services\AssistantIa::lire('consigne_detail') }}</textarea>
                             </div>
                             <div class="col-md-2">
-                                <button id="improve-detail-btn" type="button" class="btn btn-info"><i class="fas fa-robot"></i> Améliorer détail</button>
+                                <button id="improve-detail-btn" type="button" class="btn btn-info"><i class="fas fa-robot"></i> {{ __('Improve the detail') }}</button>
                             </div>
                         </div>
                     </div>
@@ -283,14 +283,14 @@ class="active"
     <div class="card-footer">
         <div class="row">
             <div class="col-md-3">
-                <input type="submit" value="{!! Lang::get('lang.create_ticket') !!}" class="btn btn-primary" onclick="this.disabled=true;this.value='Envoi en cours…';this.form.submit();">
+                <input type="submit" value="{!! Lang::get('lang.create_ticket') !!}" class="btn btn-primary" onclick="this.disabled=true;this.value=@js(__('Sending…'));this.form.submit();">
             </div>
             <div class="col-md-6">
                 <div class="form-group">
                     <div class="form-check">
                         <input type="checkbox" name="do_not_send" id="ne-pas-prevenir" value="1" class="form-check-input" autocomplete="off" @if(old('do_not_send') == '1') checked @endif>
-                        <label class="form-check-label" for="ne-pas-prevenir"><strong>Ne pas prévenir le client par e-mail de l'ouverture de ce ticket</strong></label>
-                        <small class="form-text text-muted">Si vous cochez, le ticket est créé normalement, mais le client ne reçoit ni la confirmation d'ouverture ni, s'il est nouveau, ses identifiants de connexion. L'agent affecté est prévenu comme d'habitude.</small>
+                        <label class="form-check-label" for="ne-pas-prevenir"><strong>{{ __('Do not notify the customer by email that this ticket was opened') }}</strong></label>
+                        <small class="form-text text-muted">{{ __('If you tick this, the ticket is created as usual, but the customer receives neither the opening confirmation nor, if they are new, their login details. The assigned agent is notified as usual.') }}</small>
                     </div>
                 </div>
             </div>
@@ -418,17 +418,17 @@ class="active"
             }
             
             if (!detailContent.trim()) {
-                alert("Veuillez entrer un détail à améliorer");
+                alert(@js(__('Please enter a detail to improve')));
                 return;
             }
             
             var detailPrompt = $('#detail-prompt').val();
             if (!detailPrompt.trim()) {
-                alert("Veuillez entrer un prompt pour le détail");
+                alert(@js(__('Please enter instructions for the detail')));
                 return;
             }
             
-            $(this).html('<i class="fas fa-spinner fa-spin"></i> Amélioration...');
+            $(this).html('<i class="fas fa-spinner fa-spin"></i> {{ __('Improving...') }}');
             $(this).prop('disabled', true);
             
             $.ajax({
@@ -450,24 +450,24 @@ class="active"
                             <div class="modal-dialog modal-lg" role="document">
                                 <div class="modal-content">
                                     <div class="modal-header">
-                                        <h4 class="modal-title">Détail amélioré par l'IA</h4>
+                                        <h4 class="modal-title">{{ __('Detail improved by AI') }}</h4>
                                         <button type="button" class="close" data-dismiss="modal">&times;</button>
                                     </div>
                                     <div class="modal-body">
-                                        <h5>Détail amélioré:</h5>
+                                        <h5>{{ __('Improved detail:') }}</h5>
                                         <div class="alert alert-info">
                                             ${improvedDetail}
                                         </div>
                                         <div class="form-check mt-3">
                                             <input class="form-check-input" type="checkbox" id="useImprovedDetail" checked>
                                             <label class="form-check-label" for="useImprovedDetail">
-                                                Utiliser ce détail amélioré
+                                                {{ __('Use this improved detail') }}
                                             </label>
                                         </div>
                                     </div>
                                     <div class="modal-footer">
-                                        <button type="button" class="btn btn-default" data-dismiss="modal">Annuler</button>
-                                        <button type="button" class="btn btn-primary" id="applyDetailChanges">Appliquer</button>
+                                        <button type="button" class="btn btn-default" data-dismiss="modal">{{ __('Cancel') }}</button>
+                                        <button type="button" class="btn btn-primary" id="applyDetailChanges">{{ __('Apply') }}</button>
                                     </div>
                                 </div>
                             </div>
@@ -490,12 +490,12 @@ class="active"
                         }
                     });
                     
-                    $("#improve-detail-btn").html('<i class="fas fa-robot"></i> Améliorer détail');
+                    $("#improve-detail-btn").html('<i class="fas fa-robot"></i> {{ __('Improve the detail') }}');
                     $("#improve-detail-btn").prop('disabled', false);
                 },
                 error: function(xhr, status, error) {
-                    alert((xhr.responseJSON && xhr.responseJSON.erreur) || "Une erreur s'est produite lors de l'amélioration du détail. Veuillez réessayer.");
-                    $("#improve-detail-btn").html('<i class="fas fa-robot"></i> Améliorer détail');
+                    alert((xhr.responseJSON && xhr.responseJSON.erreur) || @js(__('An error occurred while improving the detail. Please try again.')));
+                    $("#improve-detail-btn").html('<i class="fas fa-robot"></i> {{ __('Improve the detail') }}');
                     $("#improve-detail-btn").prop('disabled', false);
                 }
             });

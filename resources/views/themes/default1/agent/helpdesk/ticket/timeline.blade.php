@@ -55,7 +55,7 @@ $group = App\Model\helpdesk\Agent\Groups::where('id', '=', $agent_group)->where(
     @endif
     @if($equipe)
     <div class="nav-link">
-        <span>ÉQUIPE</span>
+        <span>{{ __('TEAM') }}</span>
         </br><i class="fa fa-users"></i> {{ $equipe->name }}
     </div>
     @endif
@@ -465,18 +465,18 @@ if ($thread->title != "") {
                                             }
 
                                             if (!replyContent.trim()) {
-                                                alert("Veuillez entrer du texte pour l'analyse IA");
+                                                alert(@js(__('Please enter some text for the AI analysis')));
                                                 return;
                                             }
 
                                             // Récupérer le prompt personnalisé
                                             var improvementPrompt = $('#improvement-prompt').val();
                                             if (!improvementPrompt.trim()) {
-                                                alert("Veuillez entrer un prompt d'amélioration");
+                                                alert(@js(__('Please enter improvement instructions')));
                                                 return;
                                             }
 
-                                            $(this).html('<i class="fas fa-spinner fa-spin"></i> Analyse en cours...');
+                                            $(this).html('<i class="fas fa-spinner fa-spin"></i> {{ __('Analyzing...') }}');
                                             $(this).prop('disabled', true);
 
                                             $.ajax({
@@ -498,24 +498,24 @@ if ($thread->title != "") {
                                             <div class="modal-dialog modal-lg" role="document">
                                                 <div class="modal-content">
                                                     <div class="modal-header">
-                                                        <h4 class="modal-title" id="aiAnalysisModalLabel">Analyse IA de votre réponse</h4>
+                                                        <h4 class="modal-title" id="aiAnalysisModalLabel">{{ __('AI analysis of your reply') }}</h4>
                                                         <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
                                                     </div>
                                                     <div class="modal-body">
-                                                        <h5>Réponse améliorée:</h5>
+                                                        <h5>{{ __('Improved reply:') }}</h5>
                                                         <div class="alert alert-info">
                                                             ${improvedText}
                                                         </div>
                                                         <div class="form-check mt-3">
                                                             <input class="form-check-input" type="checkbox" id="useAiText" checked>
                                                             <label class="form-check-label" for="useAiText">
-                                                                Utiliser cette réponse améliorée
+                                                                {{ __('Use this improved reply') }}
                                                             </label>
                                                         </div>
                                                     </div>
                                                     <div class="modal-footer justify-content-between">
-                                                        <button type="button" class="btn btn-default" data-dismiss="modal">Annuler</button>
-                                                        <button type="button" class="btn btn-primary" id="applyAiChanges">Appliquer les modifications</button>
+                                                        <button type="button" class="btn btn-default" data-dismiss="modal">{{ __('Cancel') }}</button>
+                                                        <button type="button" class="btn btn-primary" id="applyAiChanges">{{ __('Apply changes') }}</button>
                                                     </div>
                                                 </div>
                                             </div>
@@ -544,11 +544,11 @@ if ($thread->title != "") {
                                                     });
                                                 },
                                                 error: function (xhr, status, error) {
-                                                    alert((xhr.responseJSON && xhr.responseJSON.erreur) || "Une erreur s'est produite lors de l'analyse IA. Veuillez réessayer.");
+                                                    alert((xhr.responseJSON && xhr.responseJSON.erreur) || @js(__('An error occurred during the AI analysis. Please try again.')));
                                                 },
                                                 complete: function () {
                                                     // Restaurer le bouton à son état initial
-                                                    $("#ai-analyze-btn").html('<i class="fas fa-robot"></i> Analyser avec IA');
+                                                    $("#ai-analyze-btn").html('<i class="fas fa-robot"></i> {{ __('Improve with AI') }}');
                                                     $("#ai-analyze-btn").prop('disabled', false);
                                                 }
                                             });
@@ -573,10 +573,10 @@ if ($thread->title != "") {
                             
                                     <div class="row">
                                         <div class="col-md-2">
-                                            <label>Prompt d'amélioration :</label>
+                                            <label>{{ __('Improvement instructions:') }}</label>
                                         </div>
                                         <div class="col-md-10">
-                                            <textarea class="form-control" id="improvement-prompt" rows="2" placeholder="Instructions pour améliorer le texte...">{{ \App\Services\AssistantIa::lire('consigne_reponse') }}</textarea>
+                                            <textarea class="form-control" id="improvement-prompt" rows="2" placeholder="{{ __('Instructions to improve the text...') }}">{{ \App\Services\AssistantIa::lire('consigne_reponse') }}</textarea>
                                         </div>
                                     </div>
                                 </div>
@@ -586,7 +586,7 @@ if ($thread->title != "") {
                                         <div class="col-md-10">
                                             <div id="t5">
                                                 <button id="ai-analyze-btn" type="button" class="btn btn-info mr-2"><i
-                                                        class="fas fa-robot"></i> Amélioration par IA</button>
+                                                        class="fas fa-robot"></i> {{ __('Improve with AI') }}</button>
                                             </div>
                                         </div>
                                     </div>
@@ -617,8 +617,8 @@ if ($thread->title != "") {
                                     <div id="t5">
                                         <div class="form-check mb-2">
                                                 <input type="checkbox" id="ne-pas-prevenir" class="form-check-input" autocomplete="off">
-                                                <label class="form-check-label" for="ne-pas-prevenir"><strong>Ne pas envoyer cette réponse par e-mail au client</strong></label>
-                                                <small class="form-text text-muted">Si vous cochez, la réponse est enregistrée et reste visible par le client dans son espace, mais ni lui ni les personnes en copie ne reçoivent d'e-mail.</small>
+                                                <label class="form-check-label" for="ne-pas-prevenir"><strong>{{ __('Do not send this reply to the customer by email') }}</strong></label>
+                                                <small class="form-text text-muted">{{ __('If you tick this, the reply is saved and stays visible to the customer in their area, but neither they nor the people in copy receive an email.') }}</small>
                                             </div>
                                             <button id="replybtn" type="submit" class="btn btn-primary"><i class="fas fa-check-square" style="color:white;"> </i> {!! Lang::get('lang.update') !!}</button>
                                     </div>
@@ -1223,12 +1223,12 @@ if ($thread->title != "") {
                                 $count_teams = count($teams);
                                 ?>
                                
-                                <optgroup label="Agents ( {!! $count_assign !!} )">
+                                <optgroup label="{{ __('Agents') }} ( {!! $count_assign !!} )">
                                     @foreach($assign as $user)
                                     <option  value="user_{{$user->id}}">{{$user->first_name." ".$user->last_name}}</option>
                                     @endforeach
                                 </optgroup>
-                                <optgroup label="Équipes ( {{ $count_teams }} )">
+                                <optgroup label="{{ __('Teams') }} ( {{ $count_teams }} )">
                                     @foreach($teams as $team)
                                     <option value="team_{{ $team->id }}">{{ $team->name }}</option>
                                     @endforeach

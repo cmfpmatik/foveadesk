@@ -108,11 +108,11 @@ class StatistiquesAgents
                 continue;
             }
             if ($parDepartement) {
-                $resultat[$id] = self::resumer($ligne) + ['nom' => $groupes[$id]->name ?? 'Sans département', 'inactif' => false, 'mois' => $mois[$id] ?? []];
+                $resultat[$id] = self::resumer($ligne) + ['nom' => $groupes[$id]->name ?? __('No department'), 'inactif' => false, 'mois' => $mois[$id] ?? []];
                 continue;
             }
             $agent = $agents[$id] ?? null;
-            $nom = $agent ? trim($agent->first_name.' '.$agent->last_name) : 'Sans agent';
+            $nom = $agent ? trim($agent->first_name.' '.$agent->last_name) : __('No agent');
             if ($agent && $agent->first_name == $agent->last_name) {
                 $nom = $agent->first_name;
             }
@@ -139,7 +139,7 @@ class StatistiquesAgents
             return intdiv($minutes, 60).' h '.str_pad($minutes % 60, 2, '0', STR_PAD_LEFT);
         }
 
-        return number_format($heures / 24, 1, ',', ' ').' j';
+        return __(':number d', ['number' => number_format($heures / 24, 1, ',', ' ')]);
     }
 
     /**

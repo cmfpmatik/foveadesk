@@ -76,10 +76,10 @@ class="nav-link active"
 
         <div class="card card-light">
             <div class="card-header">
-                <h3 class="card-title">Départements visibles</h3>
+                <h3 class="card-title">{{ __('Visible departments') }}</h3>
             </div>
             <div class="card-body">
-                <p class="text-muted">Cochez les départements dont les membres du groupe peuvent voir et traiter les tickets. Seuls les départements cochés comptent, même si le département principal d'un agent est différent. Sans aucune case cochée, chaque agent voit son département principal. Un agent voit toujours les tickets qui lui sont affectés, à lui ou à une équipe active dont il est membre ; les administrateurs voient tout.</p>
+                <p class="text-muted">{{ __('Tick the departments whose tickets the group members can see and handle. Only ticked departments count, even if an agent\'s main department is different. With no box ticked, each agent sees their main department. An agent always sees the tickets assigned to them or to an active team they belong to; administrators see everything.') }}</p>
                 @foreach(App\Model\helpdesk\Agent\Department::orderBy('name')->get() as $departement)
                 <div class="form-check">
                     <input type="checkbox" class="form-check-input" name="departements[]" id="departement{{ $departement->id }}" value="{{ $departement->id }}" @if(in_array($departement->id, (array) old('departements', $visibles ?? []))) checked @endif>

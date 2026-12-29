@@ -361,7 +361,7 @@
                                 </span>
                             </a>
                         </div>
-                        <div class="text-center text-sm">Assistance IA</div>
+                        <div class="text-center text-sm">{{ __('AI assistance') }}</div>
                     </div>
                 </div>
 

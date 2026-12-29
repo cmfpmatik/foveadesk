@@ -23,11 +23,11 @@ class TempsController extends Controller
     public function enregistrer(Request $request, $id)
     {
         if (!$ticket = $this->ticket($request, $id)) {
-            return response()->json(['erreur' => 'Ticket introuvable ou non autorisé.'], 404);
+            return response()->json(['erreur' => __('Ticket not found or not allowed.')], 404);
         }
         $ligne = null;
         if ($request->filled('ligne') && !$ligne = $this->ligne($request, $ticket, $request->input('ligne'))) {
-            return response()->json(['erreur' => 'Cette ligne n\'existe plus ou ne vous appartient pas.'], 403);
+            return response()->json(['erreur' => __('This line no longer exists or is not yours.')], 403);
         }
         [$donnees, $erreur] = $this->lire($request);
         if ($erreur) {
@@ -36,10 +36,10 @@ class TempsController extends Controller
         $organisation = ($ligne->org_id ?? null) ?: TempsPasse::organisation($ticket->user_id);
         $type = $request->input('type');
         if (!is_string($type) || !isset(TempsPasse::TYPES[$type])) {
-            return response()->json(['erreur' => 'Choisissez comment compter ce temps.'], 422);
+            return response()->json(['erreur' => __('Choose how to count this time.')], 422);
         }
         if ($type == 'credit' && !$organisation) {
-            return response()->json(['erreur' => 'Ce client n\'est rattaché à aucune organisation : son temps ne peut pas être décompté d\'un crédit.'], 422);
+            return response()->json(['erreur' => __('This customer belongs to no organization: their time cannot be deducted from a credit.')], 422);
         }
         $donnees += ['type' => $type, 'org_id' => $organisation, 'commentaire' => $this->texte($request->input('commentaire'), 500), 'updated_at' => now()];
         if ($ligne) {
@@ -60,7 +60,7 @@ class TempsController extends Controller
     {
         $ticket = $this->ticket($request, $id);
         if (!$ticket || !$ligne = $this->ligne($request, $ticket, $ligne)) {
-            return response()->json(['erreur' => 'Cette ligne n\'existe plus ou ne vous appartient pas.'], 403);
+            return response()->json(['erreur' => __('This line no longer exists or is not yours.')], 403);
         }
         DB::table('temps_passes')->where('id', $ligne->id)->delete();
 
@@ -71,7 +71,7 @@ class TempsController extends Controller
     public function client(Request $request, $id)
     {
         if (!$client = Organization::find($id)) {
-            return redirect()->route('report.temps')->with('fails', 'Client introuvable.');
+            return redirect()->route('report.temps')->with('fails', __('Customer not found.'));
         }
         $admin = $request->user()->role == 'admin';
         $solde = TempsPasse::solde($client->id);
@@ -88,10 +88,10 @@ class TempsController extends Controller
     public function crediter(Request $request, $id)
     {
         if ($request->user()->role != 'admin') {
-            return redirect()->route('temps.client', $id)->with('fails', 'Seul un administrateur peut modifier le crédit temps.');
+            return redirect()->route('temps.client', $id)->with('fails', __('Only an administrator can change the time credit.'));
         }
         if (!$client = Organization::find($id)) {
-            return redirect()->route('report.temps')->with('fails', 'Client introuvable.');
+            return redirect()->route('report.temps')->with('fails', __('Customer not found.'));
         }
         [$donnees, $erreur] = $this->lire($request, 60000);
         if ($erreur) {
@@ -108,17 +108,17 @@ class TempsController extends Controller
             'updated_at' => now(),
         ]);
 
-        return redirect()->route('temps.client', $id)->with('success', 'Crédit temps enregistré.');
+        return redirect()->route('temps.client', $id)->with('success', __('Time credit saved.'));
     }
 
     public function supprimerCredit(Request $request, $id, $credit)
     {
         if ($request->user()->role != 'admin') {
-            return redirect()->route('temps.client', $id)->with('fails', 'Seul un administrateur peut modifier le crédit temps.');
+            return redirect()->route('temps.client', $id)->with('fails', __('Only an administrator can change the time credit.'));
         }
         $fait = DB::table('credits_temps')->where('org_id', $id)->where('id', $credit)->delete();
 
-        return redirect()->route('temps.client', $id)->with($fait ? 'success' : 'fails', $fait ? 'Ligne de crédit supprimée.' : 'Cette ligne n\'existe plus.');
+        return redirect()->route('temps.client', $id)->with($fait ? 'success' : 'fails', $fait ? __('Credit line deleted.') : __('This line no longer exists.'));
     }
 
     /** Rapport : tout pour un administrateur, son propre temps pour un agent. */
@@ -144,7 +144,7 @@ class TempsController extends Controller
         $total = $vide;
         foreach ($lignes as $l) {
             $c = (int) $l->org_id;
-            $clients[$c] = $clients[$c] ?? $vide + ['nom' => $c ? ($l->client ?? 'Client supprimé') : 'Sans organisation'];
+            $clients[$c] = $clients[$c] ?? $vide + ['nom' => $c ? ($l->client ?? __('Deleted customer')) : __('No organization')];
             $techniciens[$l->user_id] = $techniciens[$l->user_id] ?? $vide + ['nom' => TempsPasse::technicien($l)];
             foreach ([&$clients[$c], &$techniciens[$l->user_id], &$total] as &$groupe) {
                 $groupe[$l->type] += $l->minutes;
@@ -166,11 +166,11 @@ class TempsController extends Controller
         $oublis = $oublis->limit(100)->get();
         $prec = $jour->copy()->subMonthNoOverflow();
         $periodes = [
-            'Un mois'        => [$prec->format('Y-m-d'), $j],
-            'Ce mois-ci'     => [$jour->format('Y-m-01'), $j],
-            'Mois précédent' => [$prec->format('Y-m-01'), $prec->format('Y-m-t')],
-            '3 mois'         => [$jour->copy()->subMonthsNoOverflow(3)->format('Y-m-d'), $j],
-            'Cette année'    => [$jour->format('Y-01-01'), $j],
+            __('One month')        => [$prec->format('Y-m-d'), $j],
+            __('This Month')     => [$jour->format('Y-m-01'), $j],
+            __('Previous month') => [$prec->format('Y-m-01'), $prec->format('Y-m-t')],
+            __('3 months')         => [$jour->copy()->subMonthsNoOverflow(3)->format('Y-m-d'), $j],
+            __('This year')    => [$jour->format('Y-01-01'), $j],
         ];
 
         return view('themes.default1.agent.helpdesk.temps.rapport', compact('debut', 'fin', 'periodes', 'clients', 'techniciens', 'total', 'soldes', 'noms', 'seul', 'oublis', 'nombreOublis'));
@@ -184,11 +184,11 @@ class TempsController extends Controller
         };
         $f = fopen('php://temp', 'r+');
         fwrite($f, "\xEF\xBB\xBF");
-        fputcsv($f, ['Date', 'Client', 'Ticket', 'Technicien', 'Minutes', 'Heures', 'Décompte', 'Commentaire'], ';');
+        fputcsv($f, [__('Date'), __('Customer'), __('Ticket'), __('Technician'), __('Minutes'), __('Hours'), __('Counted as'), __('Comment')], ';');
         foreach ($lignes as $l) {
             fputcsv($f, [
-                date('d/m/Y', strtotime($l->jour)), $sur($l->client ?? ($l->org_id ? 'Client supprimé' : 'Sans organisation')), $sur($l->ticket_numero), $sur(TempsPasse::technicien($l)),
-                $l->minutes, number_format($l->minutes / 60, 2, ',', ''), TempsPasse::TYPES[$l->type] ?? $l->type, $sur($l->commentaire),
+                date('d/m/Y', strtotime($l->jour)), $sur($l->client ?? ($l->org_id ? __('Deleted customer') : __('No organization'))), $sur($l->ticket_numero), $sur(TempsPasse::technicien($l)),
+                $l->minutes, number_format($l->minutes / 60, 2, ',', ''), TempsPasse::types()[$l->type] ?? $l->type, $sur($l->commentaire),
             ], ';');
         }
         rewind($f);
@@ -224,19 +224,19 @@ class TempsController extends Controller
     {
         $jour = $this->date($request->input('jour'));
         if (!$jour || $jour > now('Europe/Paris')->format('Y-m-d') || $jour < '2015-01-01') {
-            return [null, 'La date est obligatoire et ne peut pas être dans le futur.'];
+            return [null, __('The date is required and cannot be in the future.')];
         }
         $minutes = 0;
         foreach (['heures' => 60, 'minutes' => 1] as $champ => $facteur) {
             $valeur = $request->input($champ);
             $valeur = $valeur === null || $valeur === '' ? '0' : $valeur;
             if (!is_scalar($valeur) || !preg_match('/^\d{1,4}$/', (string) $valeur)) {
-                return [null, 'La durée doit être écrite en heures et minutes entières.'];
+                return [null, __('The duration must be written in whole hours and minutes.')];
             }
             $minutes += (int) $valeur * $facteur;
         }
         if ($minutes < 1 || $minutes > $maximum) {
-            return [null, 'La durée doit être comprise entre 1 minute et '.intdiv($maximum, 60).' heures.'];
+            return [null, __('The duration must be between 1 minute and :hours hours.', ['hours' => intdiv($maximum, 60)])];
         }
 
         return [compact('jour', 'minutes'), null];

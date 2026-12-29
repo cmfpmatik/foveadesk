@@ -149,7 +149,7 @@ class AssistantIa
             return $client->post($url, $demande);
         })->json('choices.0.message.content'));
         if ($sortie === '') {
-            throw new \RuntimeException("L'assistance IA a renvoyé une réponse vide.");
+            throw new \RuntimeException(__('The AI assistance returned an empty answer.'));
         }
 
         return $sortie;
@@ -176,31 +176,31 @@ class AssistantIa
         $fournisseur = self::FOURNISSEURS[$code];
         $nom = $fournisseur['nom'];
         if (!self::cleEnregistree($code)) {
-            throw new \RuntimeException("L'assistance IA n'est pas configurée : aucune clé $nom n'est enregistrée.");
+            throw new \RuntimeException(__('AI assistance is not set up: no :provider key is saved.', ['provider' => $nom]));
         }
 
         try {
             $cle = Crypt::decryptString(self::lire($fournisseur['cle']));
         } catch (\Exception $e) {
-            throw new \RuntimeException('La clé enregistrée est illisible : saisissez-la de nouveau.');
+            throw new \RuntimeException(__('The saved key is unreadable: enter it again.'));
         }
 
         try {
             $reponse = $envoi(Http::withToken($cle)->acceptJson()->connectTimeout(10)->timeout($delai), $fournisseur['url'].$chemin);
         } catch (\Exception $e) {
-            throw new \RuntimeException("Le service d'IA ne répond pas. Réessayez dans quelques instants.");
+            throw new \RuntimeException(__('The AI service is not responding. Try again in a moment.'));
         }
         if (!$reponse->successful()) {
             if (stripos($reponse->body(), 'missing scopes') !== false) {
-                throw new \RuntimeException('La clé '.$nom.' est valide mais ses droits sont limités : '.($chemin == 'models' ? 'elle ne peut pas lire la liste des modèles.' : 'elle ne permet pas cette opération.'));
+                throw new \RuntimeException(__($chemin == 'models' ? 'The :provider key is valid but restricted: it cannot read the list of models.' : 'The :provider key is valid but restricted: it does not allow this operation.', ['provider' => $nom]));
             }
             $causes = [
-                401 => 'clé refusée par '.$nom,
-                403 => 'accès refusé par '.$nom,
-                404 => 'modèle « '.$modele.' » introuvable ou non autorisé pour cette clé',
-                429 => 'limite d\'utilisation ou crédit épuisé chez '.$nom,
+                401 => __('key refused by :provider', ['provider' => $nom]),
+                403 => __('access refused by :provider', ['provider' => $nom]),
+                404 => __('model ":model" not found or not allowed for this key', ['model' => $modele]),
+                429 => __('usage limit or credit exhausted at :provider', ['provider' => $nom]),
             ];
-            throw new \RuntimeException("Échec de l'assistance IA : ".($causes[$reponse->status()] ?? 'erreur '.$reponse->status()).'.');
+            throw new \RuntimeException(__('AI assistance failed: :cause.', ['cause' => $causes[$reponse->status()] ?? __('error :code', ['code' => $reponse->status()])]));
         }
 
         return $reponse;
@@ -237,10 +237,10 @@ class AssistantIa
 
             try {
                 if (self::suggerer($id, $demande->auteur_id)) {
-                    self::ecrire('dernier_resultat', now()->toIso8601String().'|ok|Suggestion ajoutée au ticket');
+                    self::ecrire('dernier_resultat', now()->toIso8601String().'|ok|'.__('Suggestion added to the ticket'));
                 }
             } catch (\Throwable $e) {
-                $message = $e instanceof \RuntimeException && !$e instanceof \PDOException ? $e->getMessage() : 'Erreur interne, voir le journal.';
+                $message = $e instanceof \RuntimeException && !$e instanceof \PDOException ? $e->getMessage() : __('Internal error, see the log.');
                 Log::warning('Suggestion IA du ticket '.$id.' : '.$e->getMessage());
 
                 try {
@@ -305,14 +305,14 @@ class AssistantIa
         $echapper = function ($texte) {
             return str_replace('\\', '&#92;', e($texte));
         };
-        $html = '<div '.self::MARQUEUR.'><p><strong>Suggestion de l\'assistant IA</strong> (note privée, à vérifier avant application)</p><p>'.nl2br($echapper($marche)).'</p>';
+        $html = '<div '.self::MARQUEUR.'><p><strong>'.e(__('AI assistant suggestion')).'</strong> '.e(__('(private note, check it before applying)')).'</p><p>'.nl2br($echapper($marche)).'</p>';
         if (count($articles)) {
             $liens = [];
             foreach ($articles as $article) {
                 $nom = $echapper(trim($article->name));
-                $liens[] = $article->status == 1 ? '<a href="'.e(url('show/'.$article->slug)).'" target="_blank">'.$nom.'</a>' : $nom.' (non publié)';
+                $liens[] = $article->status == 1 ? '<a href="'.e(url('show/'.$article->slug)).'" target="_blank">'.$nom.'</a>' : $nom.' ('.e(__('not published')).')';
             }
-            $html .= '<p><em>Articles fournis à l\'IA :</em> '.implode(', ', $liens).'</p>';
+            $html .= '<p><em>'.e(__('Articles given to the AI:')).'</em> '.implode(', ', $liens).'</p>';
         }
 
         return $html.'</div>';

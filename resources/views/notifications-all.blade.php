@@ -8,13 +8,13 @@
 @endif
 <div class="card card-light">
     <div class="card-header">
-        <h3 class="card-title">Toutes les notifications ({{ $notifications->total() }}, dont {{ $non_lues }} non {{ $non_lues > 1 ? 'lues' : 'lue' }})</h3>
+        <h3 class="card-title">{{ __('All notifications (:total, unread: :unread)', ['total' => $notifications->total(), 'unread' => $non_lues]) }}</h3>
         @if($notifications->total())
         <div class="card-tools">
             @if($non_lues)
-            <button type="button" class="btn btn-sm btn-default" id="tout-lire"><i class="fas fa-check"></i> Tout marquer comme lu</button>
+            <button type="button" class="btn btn-sm btn-default" id="tout-lire"><i class="fas fa-check"></i> {{ __('Mark all as read') }}</button>
             @endif
-            <button type="button" class="btn btn-sm btn-danger" id="tout-supprimer"><i class="fas fa-trash"></i> Tout supprimer</button>
+            <button type="button" class="btn btn-sm btn-danger" id="tout-supprimer"><i class="fas fa-trash"></i> {{ __('Delete all') }}</button>
         </div>
         @endif
     </div>
@@ -26,7 +26,7 @@
             $inscription = optional($type)->type == 'registration';
             $ticket = $inscription ? null : optional($ligne->notification)->model;
             $adresse = $inscription ? route('user.show', $ligne->notification->model_id) : ($ticket ? route('ticket.thread', $ticket->id) : null);
-            $texte = $type ? __($type->message) : 'Notification';
+            $texte = $type ? __($type->message) : __('Notification');
             ?>
             <li class="list-group-item d-flex align-items-center" id="notification-{{ $ligne->notification_id }}">
                 <i class="{{ $inscription ? 'fas fa-user' : 'fas fa-envelope' }} text-muted mr-3"></i>
@@ -34,12 +34,12 @@
                     @if($adresse)
                     <a href="{{ $adresse }}" class="lien-notification {{ $ligne->is_read ? 'text-muted' : 'font-weight-bold' }}" data-id="{{ $ligne->notification_id }}">{{ $texte }}@if($ticket) : {{ $ticket->ticket_number }}@endif</a>
                     @else
-                    <span class="text-muted">{{ $texte }} (ticket supprimé)</span>
+                    <span class="text-muted">{{ $texte }} ({{ __('ticket deleted') }})</span>
                     @endif
                     <br><small class="text-muted">{{ UTC::usertimezone($ligne->created_at) }}</small>
                 </div>
-                @if(!$ligne->is_read)<span class="badge badge-info mr-3">Non lue</span>@endif
-                <button type="button" class="btn btn-sm btn-default supprimer-notification" data-id="{{ $ligne->notification_id }}" title="Supprimer"><i class="fas fa-trash"></i></button>
+                @if(!$ligne->is_read)<span class="badge badge-info mr-3">{{ __('Unread') }}</span>@endif
+                <button type="button" class="btn btn-sm btn-default supprimer-notification" data-id="{{ $ligne->notification_id }}" title="{{ __('Delete') }}"><i class="fas fa-trash"></i></button>
             </li>
             @empty
             <li class="list-group-item">{!! Lang::get('lang.no_notification_available') !!}</li>
@@ -53,7 +53,7 @@
 <script>
     $(document).ready(function () {
         function envoyer(adresse, suite) {
-            $.ajax({type: "POST", url: adresse, data: {_token: "{{ csrf_token() }}"}, success: suite, error: function () { alert("L'action a échoué. Rechargez la page puis réessayez."); }});
+            $.ajax({type: "POST", url: adresse, data: {_token: "{{ csrf_token() }}"}, success: suite, error: function () { alert(@js(__('The action failed. Reload the page and try again.'))); }});
         }
         $('.supprimer-notification').click(function () {
             var id = $(this).data('id');
@@ -72,7 +72,7 @@
             }});
         });
         $('#tout-supprimer').click(function () {
-            if (confirm("Supprimer toutes vos notifications ? Cette action est définitive. Les tickets ne sont pas touchés.")) {
+            if (confirm(@js(__('Delete all your notifications? This cannot be undone. Tickets are not affected.')))) {
                 envoyer("{{ route('notification.delete.mine') }}", function () {
                     window.location = "{{ route('notification.list') }}";
                 });

@@ -29,7 +29,7 @@ TEXTE;
         $fin = strrpos($sortie, '}');
         $lu = $debut !== false && $fin > $debut ? json_decode(substr($sortie, $debut, $fin - $debut + 1), true) : null;
         if (!is_array($lu)) {
-            throw new \RuntimeException("L'IA n'a pas renvoyé un résultat lisible. Réessayez, ou remplissez le ticket à partir de la transcription.");
+            throw new \RuntimeException(__('The AI did not return a readable result. Try again, or fill in the ticket from the transcription.'));
         }
         $texte = function ($cle) use ($lu) {
             $valeur = $lu[$cle] ?? '';

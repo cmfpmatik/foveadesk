@@ -13,7 +13,7 @@
             success: function (reponse) { zone.html(reponse.html); },
             error: function (xhr) {
                 boutons.prop('disabled', false);
-                zone.find('.temps-erreur').text((xhr.responseJSON && xhr.responseJSON.erreur) || "Le temps n'a pas été enregistré. Veuillez réessayer.").show();
+                zone.find('.temps-erreur').text((xhr.responseJSON && xhr.responseJSON.erreur) || @js(__('The time was not saved. Please try again.'))).show();
             }
         });
     }
@@ -23,7 +23,7 @@
         $.each(['ligne', 'jour', 'heures', 'minutes', 'type', 'commentaire'], function (i, nom) {
             f.find('[name=' + nom + ']').val(ligne[nom]);
         });
-        f.find('.temps-libelle').text(ligne.ligne ? 'Enregistrer' : 'Ajouter');
+        f.find('.temps-libelle').text(ligne.ligne ? @js(__('Save')) : @js(__('Add')));
         f.find('.temps-annuler').toggle(!!ligne.ligne);
         f.find('[name=heures]').trigger('focus');
     }
@@ -37,7 +37,7 @@
         var f = zone.find('.temps-form')[0];
         remplir({ligne: '', jour: f.dataset.aujourdhui, heures: '', minutes: '', type: $(f).find('option[selected]').val(), commentaire: ''});
     }).on('click', '.temps-supprimer', function () {
-        if (confirm('Supprimer cette ligne de temps ?')) {
+        if (confirm(@js(__('Delete this time line?')))) {
             envoyer(this.dataset.url, {_token: zone.find('[name=_token]').val()});
         }
     });

@@ -30,7 +30,7 @@ class TicketAudioController extends Controller
                 return $next($request);
             }
 
-            return $request->ajax() ? response()->json(['erreur' => 'Votre groupe ne peut pas créer de ticket.'], 403) : redirect('dashboard')->with('fails', 'Votre groupe ne peut pas créer de ticket.');
+            return $request->ajax() ? response()->json(['erreur' => __('Your group cannot create tickets.')], 403) : redirect('dashboard')->with('fails', __('Your group cannot create tickets.'));
         });
     }
 
@@ -52,7 +52,7 @@ class TicketAudioController extends Controller
     {
         $wav = $request->getContent();
         if (strlen($wav) < 100 || strlen($wav) > self::TAILLE || substr($wav, 0, 4) !== 'RIFF' || substr($wav, 8, 4) !== 'WAVE') {
-            return response()->json(['erreur' => "L'enregistrement reçu est vide ou illisible."], 422);
+            return response()->json(['erreur' => __('The recording received is empty or unreadable.')], 422);
         }
 
         return $this->essayer(function () use ($wav) {
@@ -64,10 +64,10 @@ class TicketAudioController extends Controller
     {
         $texte = trim(is_string($request->input('transcription')) ? $request->input('transcription') : '');
         if ($texte === '') {
-            return response()->json(['erreur' => "Aucune parole n'a été reconnue dans l'enregistrement."], 422);
+            return response()->json(['erreur' => __('No speech was recognized in the recording.')], 422);
         }
         if (mb_strlen($texte) > 100000) {
-            return response()->json(['erreur' => 'La transcription est trop longue pour être analysée.'], 422);
+            return response()->json(['erreur' => __('The transcription is too long to be analyzed.')], 422);
         }
         $appel = $request->input('mode') == 'appel';
 
@@ -97,29 +97,29 @@ class TicketAudioController extends Controller
             'minutes'       => 'nullable|integer|min:0|max:999',
             'type'          => 'required|in:auto,'.implode(',', array_keys(TempsPasse::TYPES)),
         ], [
-            'client_id.*'          => 'Choisissez le client dans la liste.',
-            'sujet.*'              => 'Le sujet est obligatoire, en 150 caractères au plus.',
-            'probleme.*'           => 'Décrivez le problème, en 20 000 caractères au plus.',
-            'solution.required_if' => 'Indiquez la solution, ou décochez « Problème résolu ».',
-            'rubrique.*'           => "Choisissez une rubrique d'aide.",
-            'heures.*'             => 'La durée doit être écrite en heures et minutes entières.',
-            'minutes.*'            => 'La durée doit être écrite en heures et minutes entières.',
-            'type.*'               => 'Choisissez comment compter ce temps.',
+            'client_id.*'          => __('Choose the customer from the list.'),
+            'sujet.*'              => __('The subject is required, 150 characters at most.'),
+            'probleme.*'           => __('Describe the problem, 20,000 characters at most.'),
+            'solution.required_if' => __('Enter the solution, or untick "Problem solved".'),
+            'rubrique.*'           => __('Choose a help topic.'),
+            'heures.*'             => __('The duration must be written in whole hours and minutes.'),
+            'minutes.*'            => __('The duration must be written in whole hours and minutes.'),
+            'type.*'               => __('Choose how to count this time.'),
         ]);
         $refus = function ($message) {
             return redirect()->back()->withInput()->with('fails', $message);
         };
         $client = TicketAudio::client($donnees['client_id']) ? User::find($donnees['client_id']) : null;
         if (!$client) {
-            return $refus('Ce client est introuvable : choisissez-le de nouveau dans la liste.');
+            return $refus(__('This customer cannot be found: choose them again from the list.'));
         }
         $rubrique = Help_topic::where('status', 1)->where('id', $donnees['rubrique'])->first();
         if (!$rubrique) {
-            return $refus("Cette rubrique d'aide n'est plus active.");
+            return $refus(__('This help topic is no longer active.'));
         }
         $minutes = (int) ($donnees['heures'] ?? 0) * 60 + (int) ($donnees['minutes'] ?? 0);
         if ($minutes > 1440) {
-            return $refus('Le temps passé ne peut pas dépasser 24 heures.');
+            return $refus(__('The time spent cannot exceed 24 hours.'));
         }
         $organisation = TempsPasse::organisation($client->id);
         $type = $donnees['type'];
@@ -127,7 +127,7 @@ class TicketAudioController extends Controller
             $type = TempsPasse::solde($organisation) === null ? 'facturer' : 'credit';
         }
         if ($minutes && $type == 'credit' && !$organisation) {
-            return $refus("Ce client n'est rattaché à aucune organisation : son temps ne peut pas être décompté d'un crédit.");
+            return $refus(__('This customer belongs to no organization: their time cannot be deducted from a credit.'));
         }
 
         $moi = $request->user();
@@ -151,12 +151,12 @@ class TicketAudioController extends Controller
         }
         $ticket = Tickets::where('ticket_number', $numero)->first();
         if (!$ticket) {
-            return $refus("Le ticket n'a pas pu être créé. Réessayez.");
+            return $refus(__('The ticket could not be created. Try again.'));
         }
 
         DB::transaction(function () use ($donnees, $ticket, $moi, $resolu, $request, $minutes, $type) {
             $note = '';
-            foreach (['echanges' => 'Déroulé'] + ($resolu ? [] : ['solution' => 'Pistes et actions']) + ($request->input('garder') == '1' ? ['transcription' => 'Transcription'] : []) as $champ => $titre) {
+            foreach (['echanges' => __('Steps')] + ($resolu ? [] : ['solution' => __('Leads and actions')]) + ($request->input('garder') == '1' ? ['transcription' => __('Transcription')] : []) as $champ => $titre) {
                 if (trim($donnees[$champ] ?? '') !== '') {
                     $note .= '<p><strong>'.$titre.'</strong></p>'.TicketAudio::enHtml($donnees[$champ]);
                 }
@@ -176,11 +176,11 @@ class TicketAudioController extends Controller
             $this->fermer($tickets, $ticket->id, $moi, $prevenir && $client->email);
         }
 
-        $message = 'Ticket '.$numero.($resolu ? ' créé et fermé.' : ' créé.');
+        $message = __($resolu ? 'Ticket :number created and closed.' : 'Ticket :number created.', ['number' => $numero]);
 
         return VisibiliteTickets::voit($moi, $ticket->id)
             ? redirect()->route('ticket.thread', $ticket->id)->with('success', $message)
-            : redirect()->route('ticket.audio')->with('success', $message.' Il est dans un département que vous ne voyez pas.');
+            : redirect()->route('ticket.audio')->with('success', $message.' '.__('It is in a department you cannot see.'));
     }
 
     private function fermer($tickets, $id, $moi, $prevenir)

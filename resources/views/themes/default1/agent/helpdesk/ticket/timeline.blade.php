@@ -305,7 +305,7 @@ if ($thread->title != "") {
                             <?php $dept123 = App\Model\helpdesk\Agent\Department::where('id', '=', $tickets->dept_id)->first(); ?>
                             @if($dept123)
                             <td title="{{$dept123->name}}">{{$dept123->name}}
-                                @if(Auth::user()->role == 'admin' && $group->can_edit_ticket == 1)
+                                @if(Auth::user()->role == 'admin')
                                 <a href="#Edit" data-toggle="modal" class="ml-1" title="{{ __('Change the department') }}" aria-label="{{ __('Change the department') }}"><i class="fas fa-pencil-alt fa-xs"></i></a>
                                 @endif
                             </td></tr>
@@ -983,7 +983,7 @@ if ($thread->title != "") {
 <!-- page modals -->
 <div>
     <!-- Edit Ticket modal -->
-    <?php if ($group->can_edit_ticket == 1) { ?>
+    <?php if ($group->can_edit_ticket == 1 || Auth::user()->role == 'admin') { ?>
         <div class="modal fade" id="Edit">
             <div class="modal-dialog modal-lg" style="width:60%;height:70%;">
                 <div class="modal-content">

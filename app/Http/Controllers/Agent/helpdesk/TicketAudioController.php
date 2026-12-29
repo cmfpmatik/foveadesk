@@ -37,6 +37,8 @@ class TicketAudioController extends Controller
     public function index(Request $request)
     {
         $rubriques = Help_topic::where('status', 1)->orderBy('topic')->pluck('topic', 'id');
+        $par_rubrique = Help_topic::where('status', 1)->pluck('department', 'id');
+        $departements = DB::table('department')->orderBy('name')->pluck('name', 'id');
         $rubrique = DB::table('settings_ticket')->value('help_topic');
         $ia_texte = AssistantIa::fournisseur();
         $ia_audio = AssistantIa::fournisseur('audio');
@@ -44,7 +46,7 @@ class TicketAudioController extends Controller
         $pret = !$manque;
         $client = TicketAudio::client(old('client_id', $request->query('client')));
 
-        return view('themes.default1.agent.helpdesk.ticket.audio', compact('rubriques', 'rubrique', 'pret', 'manque', 'ia_texte', 'ia_audio', 'client'));
+        return view('themes.default1.agent.helpdesk.ticket.audio', compact('rubriques', 'rubrique', 'par_rubrique', 'departements', 'pret', 'manque', 'ia_texte', 'ia_audio', 'client'));
     }
 
     /** Reçoit un morceau WAV dans le corps de la demande et renvoie son texte. */
@@ -93,6 +95,7 @@ class TicketAudioController extends Controller
             'solution'      => 'nullable|required_if:resolu,1|string|max:20000',
             'transcription' => 'nullable|string|max:100000',
             'rubrique'      => 'required|integer',
+            'departement'   => 'nullable|integer|exists:department,id',
             'heures'        => 'nullable|integer|min:0|max:24',
             'minutes'       => 'nullable|integer|min:0|max:999',
             'type'          => 'required|in:auto,'.implode(',', array_keys(TempsPasse::TYPES)),
@@ -102,6 +105,7 @@ class TicketAudioController extends Controller
             'probleme.*'           => __('Describe the problem, 20,000 characters at most.'),
             'solution.required_if' => __('Enter the solution, or untick "Problem solved".'),
             'rubrique.*'           => __('Choose a help topic.'),
+            'departement.*'        => __('This department no longer exists.'),
             'heures.*'             => __('The duration must be written in whole hours and minutes.'),
             'minutes.*'            => __('The duration must be written in whole hours and minutes.'),
             'type.*'               => __('Choose how to count this time.'),
@@ -117,6 +121,7 @@ class TicketAudioController extends Controller
         if (!$rubrique) {
             return $refus(__('This help topic is no longer active.'));
         }
+        $departement = ($donnees['departement'] ?? null) ?: $rubrique->department;
         $minutes = (int) ($donnees['heures'] ?? 0) * 60 + (int) ($donnees['minutes'] ?? 0);
         if ($minutes > 1440) {
             return $refus(__('The time spent cannot exceed 24 hours.'));
@@ -145,9 +150,9 @@ class TicketAudioController extends Controller
 
         if (!$resolu && $client->email) {
             // Même chemin que le formulaire habituel : l'équipe est prévenue du nouveau ticket.
-            $numero = $tickets->create_user($client->email, $client->first_name.'%$%'.$client->last_name, $sujet, $probleme, null, null, null, $rubrique->id, $sla, $priorite, $source, null, $rubrique->department, $affecte, [], $prevenir ? 0 : 1, 1)[0];
+            $numero = $tickets->create_user($client->email, $client->first_name.'%$%'.$client->last_name, $sujet, $probleme, null, null, null, $rubrique->id, $sla, $priorite, $source, null, $departement, $affecte, [], $prevenir ? 0 : 1, 1)[0];
         } else {
-            $numero = $tickets->createTicket($client->id, $sujet, $probleme, $rubrique->id, $sla, $priorite, $source, null, $rubrique->department, $affecte, null, 1);
+            $numero = $tickets->createTicket($client->id, $sujet, $probleme, $rubrique->id, $sla, $priorite, $source, null, $departement, $affecte, null, 1);
         }
         $ticket = Tickets::where('ticket_number', $numero)->first();
         if (!$ticket) {

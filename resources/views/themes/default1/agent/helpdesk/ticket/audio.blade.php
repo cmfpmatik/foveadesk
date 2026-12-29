@@ -71,6 +71,13 @@ class="nav-link active"
                         <option value="{{ $id }}" @if($id == old('rubrique', $rubrique)) selected @endif>{{ $nom }}</option>
                         @endforeach
                     </select>
+                    <label for="departement" class="mt-3">{{ __('Department') }}</label>
+                    <select class="form-control" name="departement" id="departement">
+                        <option value="">{{ __('According to the help topic') }}</option>
+                        @foreach($departements as $id => $nom)
+                        <option value="{{ $id }}" @if($id == old('departement')) selected @endif>{{ $nom }}</option>
+                        @endforeach
+                    </select>
                 </div>
             </div>
             <div class="form-group"><label for="sujet">{{ __('Subject') }}</label><input type="text" class="form-control" name="sujet" id="sujet" maxlength="150" value="{{ old('sujet') }}" required></div>
@@ -104,6 +111,13 @@ class="nav-link active"
 
 <script type="text/javascript">
 $(function () {
+    // Rappelle quel département la rubrique donnera
+    var departements = @js($departements), parRubrique = @js($par_rubrique);
+    $('#rubrique').on('change', function () {
+        var nom = departements[parRubrique[this.value]];
+        $('#departement option[value=""]').text(@js(__('According to the help topic')) + (nom ? ' (' + nom + ')' : ''));
+    }).trigger('change');
+
     var FREQUENCE = 16000, MORCEAU = 180, MAXIMUM = 3600;
     var son = null, mode = 'dictee', enregistreur = null, chrono = null, occupe = false, attente = null, demande = 0;
 

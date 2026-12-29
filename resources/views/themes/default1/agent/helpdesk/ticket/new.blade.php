@@ -173,15 +173,22 @@ class="active"
                 <!-- ticket options -->
                 <div class="form-group">
                     <div class="row">
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <div class="form-group">
                                 <label>{!! Lang::get('lang.help_topic') !!}:</label>
                                 <!-- helptopic -->
-                                <?php $helptopic = App\Model\helpdesk\Manage\Help_topic::where('status', '=', 1)->select('topic', 'id')->get(); ?>
+                                <?php $helptopic = App\Model\helpdesk\Manage\Help_topic::where('status', '=', 1)->select('topic', 'id', 'department')->get(); ?>
                                 {!! Form::select('helptopic', ['Helptopic'=>$helptopic->pluck('topic','id')->toArray()],null,['class' => 'form-control select','id'=>'selectid']) !!}
                             </div>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
+                            <!-- department -->
+                            <div class="form-group">
+                                <label for="departement">{{ __('Department:') }}</label>
+                                {!! Form::select('departement', ['' => __('According to the help topic')] + $departements->toArray(),null,['class' => 'form-control select','id'=>'departement']) !!}
+                            </div>
+                        </div>
+                        <div class="col-md-4">
                             <!-- sla plan -->
                             <div class="form-group">
                                 <label>{!! Lang::get('lang.sla_plan') !!}:</label>
@@ -189,7 +196,7 @@ class="active"
                                 {!! Form::select('sla', ['SLA'=>$sla_plan->pluck('grace_period','id')->toArray()],null,['class' => 'form-control select']) !!}
                             </div>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <!-- due date -->
                             <div class="form-group" id="duedate">
                                 <label>{!! Lang::get('lang.due_date') !!}:</label>
@@ -197,7 +204,7 @@ class="active"
                                 <button class="btn  clear-input" id="duedates" style="display: none" type="button"><i class="fas fa-times"></i></button>
                             </div>
                         </div>
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <!-- assign to -->
                             <div class="form-group">
                                 <label>{!! Lang::get('lang.assign_to') !!}:</label>
@@ -302,6 +309,14 @@ class="active"
     $(document).ready(function () {
         var helpTopic = $("#selectid").val();
         send(helpTopic);
+        // Rappelle quel département la rubrique donnera
+        var departements = @js($departements), parRubrique = @js($helptopic->pluck('department', 'id'));
+        function departementParDefaut() {
+            var nom = departements[parRubrique[$("#selectid").val()]];
+            $('#departement option[value=""]').text(@js(__('According to the help topic')) + (nom ? ' (' + nom + ')' : ''));
+        }
+        departementParDefaut();
+        $("#selectid").on("change", departementParDefaut);
         $("#selectid").on("change", function () {
             helpTopic = $("#selectid").val();
             send(helpTopic);

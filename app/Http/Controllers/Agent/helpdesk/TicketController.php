@@ -116,7 +116,9 @@ class TicketController extends Controller
         $settings = CommonSettings::select('status')->where('option_name', '=', 'send_otp')->first();
         $email_mandatory = CommonSettings::select('status')->where('option_name', '=', 'email_mandatory')->first();
 
-        return view('themes.default1.agent.helpdesk.ticket.new', compact('email_mandatory', 'settings'))->with('phonecode', $pcode);
+        $departements = Department::orderBy('name')->pluck('name', 'id');
+
+        return view('themes.default1.agent.helpdesk.ticket.new', compact('email_mandatory', 'settings', 'departements'))->with('phonecode', $pcode);
     }
 
     /**
@@ -157,11 +159,23 @@ class TicketController extends Controller
             $source = Ticket_source::where('name', '=', 'agent')->first();
             $headers = null;
             $help = Help_topic::where('id', '=', $helptopic)->first();
-            $form_data = $request->except('name', 'phone', 'email', 'subject', 'body', 'helptopic', '_wysihtml5_mode', '_token', 'mobile', 'code', 'priority', 'attachment', 'first_name', 'last_name', 'sla', 'duedate', 'assignto', 'files', 'do_not_send'); //added "files" in exception list because some genius has added a new editor 'summernote' to impress his boss and screwed the functional code with his genius ability. Hence to make world capable of handling this genius's work I am adding a shitty workaround for it. After looking for solution everywhere and referring to https://stackoverflow.com/questions/59938588/summernote-adds-files-field-to-post
+            $form_data = $request->except('name', 'phone', 'email', 'subject', 'body', 'helptopic', '_wysihtml5_mode', '_token', 'mobile', 'code', 'priority', 'attachment', 'first_name', 'last_name', 'sla', 'duedate', 'assignto', 'files', 'do_not_send', 'departement'); //added "files" in exception list because some genius has added a new editor 'summernote' to impress his boss and screwed the functional code with his genius ability. Hence to make world capable of handling this genius's work I am adding a shitty workaround for it. After looking for solution everywhere and referring to https://stackoverflow.com/questions/59938588/summernote-adds-files-field-to-post
             // If the form requests not to send emails at creation, set auto_response to 1 to skip sending
             $auto_response = ($request->input('do_not_send') == '1') ? 1 : 0;
+            // Département choisi, sinon celui de la rubrique d'aide
+            $departement = $help ? $help->department : null;
+            if ($request->input('departement')) {
+                $departement = Department::where('id', '=', $request->input('departement'))->value('id');
+                if (!$departement) {
+                    if ($api != false) {
+                        return response()->json(['error' => __('This department no longer exists.')], 422);
+                    }
+
+                    return Redirect()->back()->with('fails', __('This department no longer exists.'))->withInput($request->except('password'));
+                }
+            }
             // Alerte ouverte par la supervision (API) : le client reçoit le mail d'alerte, jamais les mails de création de compte.
-            $this->alerteSupervision = $api && $help && config('foveadesk.departement_alertes') && $help->department == config('foveadesk.departement_alertes');
+            $this->alerteSupervision = $api && config('foveadesk.departement_alertes') && $departement == config('foveadesk.departement_alertes');
             $status = 1;
             // Indicatif facultatif : il n'est vérifié que s'il est rempli
             if (($phone != null || $mobile_number != null) && $phonecode != null) {
@@ -180,7 +194,7 @@ class TicketController extends Controller
                 }
             }
             //create user
-            $result = $this->create_user($email, $fullname, $subject, $body, $phone, $phonecode, $mobile_number, $helptopic, $sla, $priority, $source->id, $headers, $help->department, $assignto, $form_data, $auto_response, $status, $duedate);
+            $result = $this->create_user($email, $fullname, $subject, $body, $phone, $phonecode, $mobile_number, $helptopic, $sla, $priority, $source->id, $headers, $departement, $assignto, $form_data, $auto_response, $status, $duedate);
             if ($result[1]) {
                 $status = $this->checkUserVerificationStatus();
                 if ($status == 1) {
@@ -488,8 +502,11 @@ class TicketController extends Controller
             $ticket->help_topic_id = Input::get('help_topic');
             $ticket->source = Input::get('ticket_source');
             $ticket->priority_id = Input::get('ticket_priority');
-            $dept = Help_topic::select('department')->where('id', '=', $ticket->help_topic_id)->first();
-            $ticket->dept_id = $dept->department;
+            // Le département choisi à la création ou au transfert reste, sauf si la rubrique change
+            if ($ticket->isDirty('help_topic_id')) {
+                $dept = Help_topic::select('department')->where('id', '=', $ticket->help_topic_id)->first();
+                $ticket->dept_id = $dept->department;
+            }
             $ticket->save();
 
             $threads = $thread->where('ticket_id', '=', $ticket_id)->first();

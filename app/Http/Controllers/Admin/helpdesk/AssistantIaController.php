@@ -20,17 +20,19 @@ class AssistantIaController extends Controller
             }
         }
         $reglages['fournisseur'] = AssistantIa::choisi();
-        $cle_enregistree = AssistantIa::cleEnregistree();
+        $reglages['fournisseur_audio'] = AssistantIa::choisi('audio');
         $fournisseurs = AssistantIa::FOURNISSEURS;
 
-        return view('themes.default1.admin.helpdesk.settings.assistant-ia', compact('reglages', 'cle_enregistree', 'fournisseurs'));
+        return view('themes.default1.admin.helpdesk.settings.assistant-ia', compact('reglages', 'fournisseurs'));
     }
 
     public function enregistrer(Request $request)
     {
+        $fournisseur = ['required', 'string', \Illuminate\Validation\Rule::in(array_keys(AssistantIa::FOURNISSEURS))];
         $modele = ['required', 'string', 'max:100', 'regex:#^[A-Za-z0-9._:/\-]+$#'];
         $donnees = $request->validate([
-            'fournisseur'           => ['required', 'string', \Illuminate\Validation\Rule::in(array_keys(AssistantIa::FOURNISSEURS))],
+            'fournisseur'           => $fournisseur,
+            'fournisseur_audio'     => $fournisseur,
             'cle_api'               => 'nullable|string|min:20|max:500|regex:/^\S+$/',
             'cle_scaleway'          => 'nullable|string|min:20|max:500|regex:/^\S+$/',
             'modele'                => $modele,
@@ -42,6 +44,7 @@ class AssistantIaController extends Controller
             'consigne_suggestion' => 'required|string|max:5000',
         ], [
             'fournisseur.*' => 'Choisissez un fournisseur de la liste.',
+            'fournisseur_audio.*' => 'Choisissez un fournisseur de la liste.',
             'cle_api.*'  => 'La clé saisie ne ressemble pas à une clé OpenAI.',
             'cle_scaleway.*' => 'La clé saisie ne ressemble pas à une clé Scaleway.',
             'modele.*'   => 'Le nom de chaque modèle est obligatoire et ne contient ni espace ni accent.',
@@ -51,7 +54,7 @@ class AssistantIaController extends Controller
             'required'   => 'Chaque consigne doit être remplie.',
             'max'        => 'Une consigne ne peut pas dépasser 5000 caractères.',
         ]);
-        foreach (['fournisseur', 'modele', 'modele_scaleway', 'modele_audio', 'modele_audio_scaleway', 'consigne_detail', 'consigne_reponse', 'consigne_suggestion'] as $nom) {
+        foreach (['fournisseur', 'fournisseur_audio', 'modele', 'modele_scaleway', 'modele_audio', 'modele_audio_scaleway', 'consigne_detail', 'consigne_reponse', 'consigne_suggestion'] as $nom) {
             AssistantIa::ecrire($nom, $donnees[$nom]);
         }
         foreach (['suggestion_active', 'suggestion_brouillons'] as $nom) {
@@ -68,15 +71,36 @@ class AssistantIaController extends Controller
         return redirect()->route('assistant-ia')->with('success', "Réglages de l'assistance IA enregistrés.");
     }
 
-    public function tester()
+    public function tester(Request $request)
     {
+        $usage = $request->input('usage') == 'audio' ? 'audio' : 'texte';
+
         try {
-            AssistantIa::demander('Réponds uniquement par le mot OK.', 'Test de connexion.', 0, 30);
+            if ($usage == 'audio') {
+                // Une seconde de silence, en WAV mono 16 kHz.
+                AssistantIa::transcrire('RIFF'.pack('V', 32036).'WAVEfmt '.pack('VvvVVvv', 16, 1, 1, 16000, 32000, 2, 16).'data'.pack('V', 32000).str_repeat("\0", 32000), 30);
+            } else {
+                AssistantIa::demander('Réponds uniquement par le mot OK.', 'Test de connexion.', 0, 30);
+            }
         } catch (\RuntimeException $e) {
             return redirect()->route('assistant-ia')->with('fails', e($e->getMessage()));
         }
 
-        return redirect()->route('assistant-ia')->with('success', "Connexion réussie : l'IA répond avec la clé et le modèle enregistrés.");
+        return redirect()->route('assistant-ia')->with('success', ($usage == 'audio' ? 'Audio' : 'Textes').' : connexion réussie, '.AssistantIa::fournisseur($usage).' répond avec la clé et le modèle enregistrés.');
+    }
+
+    /** Liste des modèles utilisables avec la clé enregistrée d'un fournisseur. */
+    public function modeles($code)
+    {
+        if (!isset(AssistantIa::FOURNISSEURS[$code])) {
+            return response()->json(['erreur' => 'Fournisseur inconnu.'], 404);
+        }
+
+        try {
+            return response()->json(AssistantIa::modeles($code));
+        } catch (\RuntimeException $e) {
+            return response()->json(['erreur' => $e->getMessage()], 502);
+        }
     }
 
     public function ameliorer(Request $request)

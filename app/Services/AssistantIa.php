@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Assistance IA : réglages (table ia_settings), appels au fournisseur choisi (OpenAI ou Scaleway) et suggestion à l'affectation d'un ticket.
+ * Assistance IA : réglages (table ia_settings), appels aux fournisseurs choisis (OpenAI ou Scaleway, un pour les textes et un pour l'audio) et suggestion à l'affectation d'un ticket.
  * La clé reste sur le serveur : elle n'est jamais envoyée au navigateur.
  */
 class AssistantIa
@@ -30,6 +30,8 @@ class AssistantIa
 
     const DEFAUTS = [
         'fournisseur'            => 'openai',
+        // Vide : le même que pour les textes.
+        'fournisseur_audio'      => '',
         'cle_api'                => '',
         'cle_scaleway'           => '',
         'modele_scaleway'        => 'gemma-4-26b-a4b-it',
@@ -43,8 +45,6 @@ class AssistantIa
         'consigne_suggestion'    => "Tu assistes un technicien d'un service de support informatique. À partir du ticket, rédige en français une marche à suivre pour résoudre le problème :\n1. le diagnostic probable, en une ou deux phrases ;\n2. les étapes à suivre, numérotées, de la plus simple à la plus lourde, avec les commandes ou menus utiles ;\n3. les informations à demander au client s'il en manque.\nSois concret et bref. N'invente rien : si tu n'es pas sûr, dis-le. Signale toute étape qui risque de faire perdre des données.",
         'dernier_resultat'       => '',
     ];
-
-    
 
     public static function lire($nom)
     {
@@ -63,22 +63,70 @@ class AssistantIa
         self::ecrire(self::FOURNISSEURS[$fournisseur]['cle'], $cle === '' ? '' : Crypt::encryptString($cle));
     }
 
-    /** Vrai si le fournisseur indiqué (par défaut, celui qui est choisi) a une clé. */
+    /** Vrai si le fournisseur indiqué (par défaut, celui des textes) a une clé. */
     public static function cleEnregistree($fournisseur = null)
     {
         return self::lire(self::FOURNISSEURS[$fournisseur ?: self::choisi()]['cle']) !== '';
     }
 
-    public static function choisi()
+    /** Code du fournisseur choisi pour les textes ou pour l'audio. */
+    public static function choisi($usage = 'texte')
     {
-        $choix = self::lire('fournisseur');
+        $choix = self::lire($usage == 'audio' ? 'fournisseur_audio' : 'fournisseur');
+        if (isset(self::FOURNISSEURS[$choix])) {
+            return $choix;
+        }
 
-        return isset(self::FOURNISSEURS[$choix]) ? $choix : 'openai';
+        return $usage == 'audio' ? self::choisi() : 'openai';
     }
 
-    public static function fournisseur()
+    public static function fournisseur($usage = 'texte')
     {
-        return self::FOURNISSEURS[self::choisi()]['nom'];
+        return self::FOURNISSEURS[self::choisi($usage)]['nom'];
+    }
+
+    /** Modèles proposés par un fournisseur pour la clé enregistrée, triés par usage. Lève une RuntimeException au message affichable. */
+    public static function modeles($code)
+    {
+        $listes = ['texte' => [], 'audio' => []];
+        foreach ((array) self::appeler($code, 'models', '', 20, function ($client, $url) {
+            return $client->get($url);
+        })->json('data') as $modele) {
+            $id = is_array($modele) && isset($modele['id']) && is_string($modele['id']) ? $modele['id'] : '';
+            if (!preg_match('#^[A-Za-z0-9._:/\-]{1,100}$#', $id)) {
+                continue;
+            }
+            $retrait = is_string($modele['shutdown_date'] ?? null) ? strtotime($modele['shutdown_date']) : (int) ($modele['shutdown_date'] ?? 0);
+            if ($retrait && $retrait < time()) {
+                continue;
+            }
+            foreach (self::usages($code, $id) as $usage) {
+                $listes[$usage][$id] = ['id' => $id, 'retrait' => $retrait ? date('d/m/Y', $retrait) : null];
+            }
+        }
+        foreach ($listes as $usage => $liste) {
+            krsort($liste, SORT_NATURAL);
+            $listes[$usage] = array_values($liste);
+        }
+
+        return $listes;
+    }
+
+    /** Les fournisseurs ne disent pas à quoi sert un modèle : on le déduit de son nom. */
+    private static function usages($code, $id)
+    {
+        if (preg_match('/realtime|diarize|tts|embed|rerank|guard|moderation|image|dall-e|sora/i', $id)) {
+            return [];
+        }
+        if (preg_match('/whisper|transcri/i', $id)) {
+            return ['audio'];
+        }
+        if ($code == 'openai') {
+            // Écartés : modèles sans l'interface de conversation utilisée ici.
+            return preg_match('/^(ft:)?(gpt-|chatgpt-|o\d)/', $id) && !preg_match('/audio|search|instruct|codex|deep-research|-pro\b/', $id) ? ['texte'] : [];
+        }
+
+        return preg_match('/bge|paraphrase|sentence/i', $id) ? [] : ['texte'];
     }
 
     /** Envoie une demande et renvoie le texte produit. Lève une RuntimeException au message affichable. */
@@ -97,7 +145,7 @@ class AssistantIa
         if ($choisi != 'openai' || preg_match('/^gpt-(3\.5|4)/', $modele)) {
             $demande['temperature'] = $temperature;
         }
-        $sortie = trim((string) self::appeler('chat/completions', $modele, $delai, function ($client, $url) use ($demande) {
+        $sortie = trim((string) self::appeler($choisi, 'chat/completions', $modele, $delai, function ($client, $url) use ($demande) {
             return $client->post($url, $demande);
         })->json('choices.0.message.content'));
         if ($sortie === '') {
@@ -110,23 +158,24 @@ class AssistantIa
     /** Transcrit un enregistrement WAV. Renvoie un texte vide si rien n'est dit. */
     public static function transcrire($wav, $delai = 120)
     {
-        $modele = self::lire(self::FOURNISSEURS[self::choisi()]['audio']);
+        $choisi = self::choisi('audio');
+        $modele = self::lire(self::FOURNISSEURS[$choisi]['audio']);
         $champs = ['model' => $modele, 'prompt' => 'Appel ou compte rendu de support informatique, en français.'];
         if (strpos($modele, 'whisper') === 0) {
             $champs['language'] = 'fr';
         }
 
-        return trim((string) self::appeler('audio/transcriptions', $modele, $delai, function ($client, $url) use ($wav, $champs) {
+        return trim((string) self::appeler($choisi, 'audio/transcriptions', $modele, $delai, function ($client, $url) use ($wav, $champs) {
             return $client->attach('file', $wav, 'enregistrement.wav', ['Content-Type' => 'audio/wav'])->post($url, $champs);
         })->json('text'));
     }
 
     /** Appel commun : clé, délais et causes d'échec lisibles. */
-    private static function appeler($chemin, $modele, $delai, callable $envoi)
+    private static function appeler($code, $chemin, $modele, $delai, callable $envoi)
     {
-        $fournisseur = self::FOURNISSEURS[self::choisi()];
+        $fournisseur = self::FOURNISSEURS[$code];
         $nom = $fournisseur['nom'];
-        if (!self::cleEnregistree()) {
+        if (!self::cleEnregistree($code)) {
             throw new \RuntimeException("L'assistance IA n'est pas configurée : aucune clé $nom n'est enregistrée.");
         }
 
@@ -142,6 +191,9 @@ class AssistantIa
             throw new \RuntimeException("Le service d'IA ne répond pas. Réessayez dans quelques instants.");
         }
         if (!$reponse->successful()) {
+            if (stripos($reponse->body(), 'missing scopes') !== false) {
+                throw new \RuntimeException('La clé '.$nom.' est valide mais ses droits sont limités : '.($chemin == 'models' ? 'elle ne peut pas lire la liste des modèles.' : 'elle ne permet pas cette opération.'));
+            }
             $causes = [
                 401 => 'clé refusée par '.$nom,
                 403 => 'accès refusé par '.$nom,

@@ -142,7 +142,7 @@ $thread = App\Model\helpdesk\Ticket\Ticket_Thread::where('ticket_id', '=', \Cryp
 
                                 <tr>
 
-                                    <th><div class="ticketratingtitle">{!! $rating->name !!} &nbsp;</div></th>&nbsp
+                                    <th><div class="ticketratingtitle">{{ $rating->nom }} &nbsp;</div></th>&nbsp
 
                                     <td>
 
@@ -335,7 +335,7 @@ $thread = App\Model\helpdesk\Ticket\Ticket_Thread::where('ticket_id', '=', \Cryp
                                                 <form class="foo2">
                                                 {{ csrf_field() }}
                                                     <tr>
-                                                        <th><div class="ticketratingtitle">{!! $rating->name !!} &nbsp;</div></th>&nbsp;
+                                                        <th><div class="ticketratingtitle">{{ $rating->nom }} &nbsp;</div></th>&nbsp;
 
                                                         <td>
                                                         <?php for ($i = 1; $i <= $rating->rating_scale; $i++) { ?>

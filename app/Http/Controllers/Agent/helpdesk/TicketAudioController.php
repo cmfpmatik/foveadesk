@@ -38,11 +38,13 @@ class TicketAudioController extends Controller
     {
         $rubriques = Help_topic::where('status', 1)->orderBy('topic')->pluck('topic', 'id');
         $rubrique = DB::table('settings_ticket')->value('help_topic');
-        $pret = AssistantIa::cleEnregistree();
-        $fournisseur = AssistantIa::fournisseur();
+        $ia_texte = AssistantIa::fournisseur();
+        $ia_audio = AssistantIa::fournisseur('audio');
+        $manque = array_unique(array_merge(AssistantIa::cleEnregistree(AssistantIa::choisi('audio')) ? [] : [$ia_audio], AssistantIa::cleEnregistree() ? [] : [$ia_texte]));
+        $pret = !$manque;
         $client = TicketAudio::client(old('client_id', $request->query('client')));
 
-        return view('themes.default1.agent.helpdesk.ticket.audio', compact('rubriques', 'rubrique', 'pret', 'fournisseur', 'client'));
+        return view('themes.default1.agent.helpdesk.ticket.audio', compact('rubriques', 'rubrique', 'pret', 'manque', 'ia_texte', 'ia_audio', 'client'));
     }
 
     /** Reçoit un morceau WAV dans le corps de la demande et renvoie son texte. */

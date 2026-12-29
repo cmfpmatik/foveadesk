@@ -86,6 +86,7 @@ Route::middleware('web')->group(function () {
         Route::get('assistant-ia', [\App\Http\Controllers\Admin\helpdesk\AssistantIaController::class, 'reglages'])->name('assistant-ia');
         Route::post('assistant-ia', [\App\Http\Controllers\Admin\helpdesk\AssistantIaController::class, 'enregistrer'])->name('assistant-ia.enregistrer');
         Route::post('assistant-ia/tester', [\App\Http\Controllers\Admin\helpdesk\AssistantIaController::class, 'tester'])->name('assistant-ia.tester');
+        Route::get('assistant-ia/modeles/{code}', [\App\Http\Controllers\Admin\helpdesk\AssistantIaController::class, 'modeles'])->name('assistant-ia.modeles');
 
         //Notification marking
 

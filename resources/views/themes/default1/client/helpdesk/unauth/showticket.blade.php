@@ -113,7 +113,7 @@ $thread = App\Model\helpdesk\Ticket\Ticket_Thread::where('ticket_id', '=', $tick
 
                                     <tr>
 
-                                        <th><div class="ticketratingtitle">{!! $rating->name !!} &nbsp;</div></th>&nbsp
+                                        <th><div class="ticketratingtitle">{{ $rating->nom }} &nbsp;</div></th>&nbsp
 
                                         <td>
 
@@ -352,7 +352,7 @@ foreach ($conversations as $conversation) {
                                     ?>
                                 <form class="foo2">
                                     <tr>
-                                        <th><div class="ticketratingtitle">{!! $rating->name !!} &nbsp;</div></th>&nbsp
+                                        <th><div class="ticketratingtitle">{{ $rating->nom }} &nbsp;</div></th>&nbsp
 
                                     <td>
                                         <?php for ($i = 1; $i <= $rating->rating_scale; $i++) { ?>

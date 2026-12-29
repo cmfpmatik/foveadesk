@@ -90,7 +90,7 @@ class="nav-link active"
         </div>
         <div class="form-group {{ $errors->has('rating_area') ? 'has-error' : '' }}">
             {!! Form::label('rating_area',Lang::get('lang.rating_area')) !!}<span style="color:red;">*</span>
-            {!! Form::select('rating_area',['Helpdesk Area' => 'Helpdesk Area','Comment Area'=>'Comment Area'],null,['class' => 'form-control']) !!}
+            {!! Form::select('rating_area',['Helpdesk Area' => __('Helpdesk Area'), 'Comment Area' => __('Comment Area')],null,['class' => 'form-control']) !!}
         </div>
         <div class="form-group {{ $errors->has('restrict') ? 'has-error' : '' }}">
             <!-- gender -->

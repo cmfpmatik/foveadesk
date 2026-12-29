@@ -22,7 +22,7 @@ class="nav-link active"
 <div class="alert alert-danger"><ul class="mb-0">@foreach(array_unique($errors->all()) as $erreur)<li>{{ $erreur }}</li>@endforeach</ul></div>
 @endif
 @if(!$pret)
-<div class="alert alert-warning">Aucune clé {{ $fournisseur }} n'est enregistrée : un administrateur doit l'ajouter dans Administration > Ticket > Assistance IA.</div>
+<div class="alert alert-warning">Aucune clé {{ implode(' ni ', $manque) }} n'est enregistrée : un administrateur doit l'ajouter dans Administration > Ticket > Assistance IA.</div>
 @endif
 
 <div class="card card-light" id="audio">
@@ -46,7 +46,7 @@ class="nav-link active"
             <button type="button" class="btn btn-success" id="audio-analyser"><i class="fas fa-magic"></i> Préparer le ticket</button>
         </div>
         <div id="audio-etat" class="mt-3" role="status"></div>
-        <small class="text-muted">Le son est envoyé à {{ $fournisseur }} pour être transcrit. Il n'est pas conservé sur ce serveur. Évitez de dicter des mots de passe.</small>
+        <small class="text-muted">Le son est envoyé à {{ $ia_audio }} pour être transcrit{{ $ia_audio == $ia_texte ? '' : ', puis le texte obtenu à '.$ia_texte.' pour préparer le ticket' }}. Il n'est pas conservé sur ce serveur. Évitez de dicter des mots de passe.</small>
     </div>
 </div>
 

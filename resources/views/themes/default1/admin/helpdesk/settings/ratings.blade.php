@@ -52,9 +52,9 @@ class="nav-link active"
             <tbody>
                 @foreach($ratings as $rating)
                 <tr>
-                    <td>{!! $rating->name !!}</td>
+                    <td>{{ $rating->nom }}</td>
                     <td>{!! $rating->display_order !!}</td>
-                    <td>{!! $rating->rating_area !!}</td>
+                    <td>{{ __($rating->rating_area) }}</td>
                     <td>
                         {!! link_to_route('rating.edit',trans('lang.edit_ratings'),[$rating->id],['class'=>'btn btn-primary btn-sm']) !!}
                         <button class="btn btn-danger btn-sm" data-toggle="modal" data-target="#delete{{$rating->id}}">{{trans('lang.delete')}}</button>

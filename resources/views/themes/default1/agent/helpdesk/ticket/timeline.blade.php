@@ -78,7 +78,7 @@ $group = App\Model\helpdesk\Agent\Groups::where('id', '=', $agent_group)->where(
     }
     ?>
     <a href="#" class="nav-link">
-        {!! $rating->name !!}:
+        {{ $rating->nom }} :
         <small class="float-right">
             <?php for ($i = 1; $i <= $rating->rating_scale; $i++) { ?>
                 <input type="radio" class="star not-apply" id="star5" name="{!! $rating->name !!}" value="{!! $i !!}"<?php echo ($ratingval == $i) ? 'checked' : '' ?> />
@@ -97,7 +97,7 @@ $group = App\Model\helpdesk\Agent\Groups::where('id', '=', $agent_group)->where(
     }
     ?>
     <a href="#" class="nav-link">
-        {!! $rating->name !!}:
+        {{ $rating->nom }} :
         <small class="float-right">
             <?php for ($i = 1; $i <= $rating->rating_scale; $i++) { ?>
                 <input type="radio" class="star not-apply" id="star5" name="{!! $rating->name !!}" value="{!! $i !!}"<?php echo ($avg_rating == $i) ? 'checked' : '' ?> />
@@ -794,7 +794,7 @@ if ($thread->title != "") {
                                                         }
                                                         ?>
                                                         <tr>
-                                                            <th><div class="ticketratingtitle" style="color:#3c8dbc;" >{!! $rating->name !!} &nbsp;</div></th>&nbsp
+                                                            <th><div class="ticketratingtitle" style="color:#3c8dbc;" >{{ $rating->nom }} &nbsp;</div></th>&nbsp
                                                         <td style="button:disabled;">
                                                         <?php for ($i = 1; $i <= $rating->rating_scale; $i++) { ?>
                                                             <input type="radio" class="star star-rating-readonly not-apply" id="star5" name="{!! $rating->name !!},{!! $conversation->id !!}" value="{!! $i !!}"<?php echo ($ratingval == $i) ? 'checked' : '' ?> />

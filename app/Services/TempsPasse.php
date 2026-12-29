@@ -42,8 +42,8 @@ class TempsPasse
         $filtre = function ($q) use ($organisation) {
             $q->where('org_id', $organisation);
         };
-        $soldes = DB::table('credits_temps')->when($organisation, $filtre)->groupBy('org_id')
-            ->selectRaw('org_id, sum(minutes) as total')->pluck('total', 'org_id')->map('intval')->all();
+        $soldes = array_map('intval', DB::table('credits_temps')->when($organisation, $filtre)->groupBy('org_id')
+            ->selectRaw('org_id, sum(minutes) as total')->pluck('total', 'org_id')->all());
         $utilise = DB::table('temps_passes')->where('type', 'credit')->whereNotNull('org_id')->when($organisation, $filtre)
             ->groupBy('org_id')->selectRaw('org_id, sum(minutes) as total')->pluck('total', 'org_id');
         foreach ($utilise as $id => $total) {

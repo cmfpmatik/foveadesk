@@ -79,7 +79,6 @@ class CreateTicketRequest extends Request
                 'subject'  => 'required|min:5',
                 'body'     => 'required|min:10',
                 'priority' => 'required',
-                'code'     => 'required',
                 'mobile'   => 'required',
             ];
         } elseif (($settings->status == '0' || $settings->status == 0) && ($email_mandatory->status == '1' || $email_mandatory->status == 1)) {

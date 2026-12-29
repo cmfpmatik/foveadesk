@@ -163,13 +163,13 @@ class TicketController extends Controller
             // Alerte ouverte par la supervision (API) : le client reçoit le mail d'alerte, jamais les mails de création de compte.
             $this->alerteSupervision = $api && $help && config('foveadesk.departement_alertes') && $help->department == config('foveadesk.departement_alertes');
             $status = 1;
-            if ($phone != null || $mobile_number != null) {
-                $location = GeoIP::getLocation();
-                $geoipcode = $code->where('iso', '=', $location->iso_code)->first();
-                if ($phonecode == null) {
+            // Indicatif facultatif : il n'est vérifié que s'il est rempli
+            if (($phone != null || $mobile_number != null) && $phonecode != null) {
+                if (!CountryCode::where('phonecode', '=', $phonecode)->exists()) {
+                    $geoipcode = $code->where('iso', '=', GeoIP::getLocation()->iso_code)->first();
                     $data = [
-                        'fails' => Lang::get('lang.country-code-required-error'),
-                        'phonecode' => $geoipcode->phonecode,
+                        'fails' => Lang::get('lang.incorrect-country-code-error'),
+                        'phonecode' => $geoipcode ? $geoipcode->phonecode : '',
                         'country_code_error' => 1,
                     ];
                     if ($api != false) {
@@ -177,20 +177,6 @@ class TicketController extends Controller
                     }
 
                     return Redirect()->back()->with($data)->withInput($request->except('password'));
-                } else {
-                    $code = CountryCode::select('phonecode')->where('phonecode', '=', $phonecode)->get();
-                    if (!count($code)) {
-                        $data = [
-                            'fails' => Lang::get('lang.incorrect-country-code-error'),
-                            'phonecode' => $geoipcode->phonecode,
-                            'country_code_error' => 1,
-                        ];
-                        if ($api != false) {
-                            return $data;
-                        }
-
-                        return Redirect()->back()->with($data)->withInput($request->except('password'));
-                    }
                 }
             }
             //create user

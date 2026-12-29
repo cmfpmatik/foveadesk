@@ -22,6 +22,9 @@ class AccesTickets
         'mergeTickets', 'checkLock', 'ban',
     ];
 
+    /** Actions réservées aux groupes qui ont le droit « modifier un ticket ». */
+    const MODIFICATIONS = ['ticketEditPost', 'updateSubject', 'changeOwner', 'editTicket'];
+
     /** Champs de formulaire qui contiennent des tickets. */
     const CHAMPS = ['ticket_ID', 'ticket_id', 'ticketid', 't_id', 'p_id', 'select_all'];
 
@@ -73,16 +76,26 @@ class AccesTickets
                 $permis = $permis && !($ligne->is_internal && $utilisateur->role == 'user');
             }
         }
+        $message = __('You do not have access to this ticket.');
         if ($permis && (!$numeros || VisibiliteTickets::voit($utilisateur, $numeros))) {
-            return $next($request);
+            if (!in_array($methode, self::MODIFICATIONS) || self::peutModifier($utilisateur)) {
+                return $next($request);
+            }
+            $message = __('Your group cannot edit tickets.');
         }
 
-        $message = __('You do not have access to this ticket.');
         if ($api || $request->ajax() || $request->wantsJson()) {
             return response()->json(['error' => $message, 'fails' => $message], 403);
         }
 
         return redirect($utilisateur->role == 'agent' ? route('inbox.ticket') : url('mytickets'))->with('fails', $message);
+    }
+
+    /** Droit de groupe « modifier un ticket », toujours acquis pour un administrateur. */
+    public static function peutModifier($utilisateur)
+    {
+        return $utilisateur->role == 'admin' || ($utilisateur->role == 'agent'
+            && DB::table('groups')->where('id', $utilisateur->assign_group)->where('group_status', 1)->value('can_edit_ticket') == 1);
     }
 
     /** Numéros de tickets, ou null si une valeur n'en est pas un (MySQL lirait « 12abc » comme 12). */

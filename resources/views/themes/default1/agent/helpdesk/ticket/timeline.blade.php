@@ -146,7 +146,9 @@ if ($thread->title != "") {
                 <input type="text" id="subject-input" value="{!! $thread->getSubject() !!}" style="display: none!important;" class="form-control d-inline-block w-auto">
             </div>
             <div>
+                @if(App\Http\Middleware\AccesTickets::peutModifier(Auth::user()))
                 <button id="edit-subject-btn" class="btn btn-sm btn-primary">{{ __('Edit Subject') }}</button>
+                @endif
                 <button id="save-subject-btn" class="btn btn-sm btn-success" style="display: none;">{{ __('Save') }}</button>
                 <button id="cancel-subject-btn" class="btn btn-sm btn-secondary" style="display: none;">{{ __('Cancel') }}</button>
             </div>
@@ -224,7 +226,9 @@ if ($thread->title != "") {
                         {!! Lang::get('lang.more') !!} <span class="caret"></span>
                     </button>
                     <div  class="dropdown-menu dropdown-menu-right">
+                        @if(App\Http\Middleware\AccesTickets::peutModifier(Auth::user()))
                         <a href="#" data-toggle="modal" data-target="#ChangeOwner" class="dropdown-item"><i class="fas fa-users" style="color:green;"> </i>{!! Lang::get('lang.change_owner_for_ticket') !!}</a>
+                        @endif
                         @if($tickets->status != 3 && $tickets->status != 2)
                         <a href="#" class="dropdown-item" data-toggle="modal" data-target="#MergeTickets"><i class="fas fa-cogs" style="color:teal;"> </i> {!! Lang::get('lang.merge-ticket') !!}</a>
                         @endif

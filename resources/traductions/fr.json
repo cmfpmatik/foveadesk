@@ -642,5 +642,6 @@
     "According to the help topic": "Selon la rubrique d'aide",
     "This department no longer exists.": "Ce département n'existe plus.",
     "Department changed: :old → :new": "Département modifié : :old → :new",
-    "Change the department": "Changer le département"
+    "Change the department": "Changer le département",
+    "Your group cannot edit tickets.": "Votre groupe ne peut pas modifier les tickets."
 }

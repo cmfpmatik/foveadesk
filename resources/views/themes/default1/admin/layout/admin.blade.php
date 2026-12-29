@@ -552,6 +552,13 @@
                                     </li>
 
                                     <li class="nav-item">
+                                        <a href="{{route('suivi-clients')}}" @yield('suivi-clients') class="nav-link">
+                                            <i class="nav-icon fas fa-user-clock"></i>
+                                            <p>{{ __('Customer follow-up') }}</p>
+                                        </a>
+                                    </li>
+
+                                    <li class="nav-item">
                                         <a href="{{url('getalert')}}" @yield('alert') class="nav-link">
                                             <i class="nav-icon fas fa-bell"></i>
                                             {!! Lang::get('lang.alert_notices') !!}
@@ -821,7 +828,7 @@
             <script>
             $(function () {
             //Add text editor
-                $("textarea").summernote({
+                $("textarea:not(.texte-simple)").summernote({
                     height: 300,
                     tabsize: 2,
                     toolbar: [

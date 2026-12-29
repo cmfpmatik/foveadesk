@@ -23,6 +23,9 @@ class="nav-item active"
 </style>
 <!-- Main content -->
 <div id="content" class="site-content col-md-12">
+    @if($credit = App\Services\SuiviClients::creditDuClient(Auth::user()))
+    <p>{{ __('Remaining credit:') }} <b class="text-{{ App\Services\TempsPasse::couleur($credit->solde) }}">{{ App\Services\TempsPasse::duree($credit->solde) }}</b> - <a href="{{ route('client.credit') }}">{{ __('View the details') }}</a></p>
+    @endif
     <?php
     $open = App\Model\helpdesk\Ticket\Tickets::where('user_id', '=', Auth::user()->id)
             ->where('status', '=', 1)

@@ -678,6 +678,7 @@ if ($thread->title != "") {
             </div>
         </div>
 
+            @include('themes.default1.agent.helpdesk.ticket.relance')
             @include('themes.default1.agent.helpdesk.temps.ticket')
 
             <!-- ticket  conversations -->

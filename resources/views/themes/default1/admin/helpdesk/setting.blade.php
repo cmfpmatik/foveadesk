@@ -368,6 +368,19 @@
             <div class="col-md-2 col-sm-6">
                 <div class="settingiconblue">
                     <div class="settingdivblue">
+                        <a href="{{route('suivi-clients')}}">
+                            <span class="fa-stack fa-2x">
+                                <i class="fas fa-user-clock fa-stack-1x"></i>
+                            </span>
+                        </a>
+                    </div>
+                    <div class="text-center text-sm">{{ __('Customer follow-up') }}</div>
+                </div>
+            </div>
+
+            <div class="col-md-2 col-sm-6">
+                <div class="settingiconblue">
+                    <div class="settingdivblue">
                         <a href="{{url('getalert')}}">
                             <span class="fa-stack fa-2x">
                                 <i class="fas fa-bell fa-stack-1x"></i>

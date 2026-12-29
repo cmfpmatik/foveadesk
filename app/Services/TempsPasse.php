@@ -18,7 +18,10 @@ class TempsPasse
     ];
 
     /** En dessous de ce solde (en minutes), le crédit est signalé comme bientôt épuisé. */
-    const SEUIL = 120;
+    public static function seuil()
+    {
+        return (int) SuiviClients::lire('credit_seuil');
+    }
 
     /** Libellés des décomptes dans la langue de l'utilisateur. */
     public static function types()
@@ -70,7 +73,7 @@ class TempsPasse
 
     public static function couleur($solde)
     {
-        return $solde <= 0 ? 'danger' : ($solde < self::SEUIL ? 'warning' : 'success');
+        return $solde <= 0 ? 'danger' : ($solde < self::seuil() ? 'warning' : 'success');
     }
 
     /** Lignes de temps avec technicien, client et ticket. */

@@ -28,6 +28,7 @@ class Kernel extends ConsoleKernel
         \App\Console\Commands\FixUtf8Titles::class,      
         SyncFaveoToLatestVersion::class,
         \App\Console\Commands\SuggestionsIa::class,
+        \App\Console\Commands\SuiviDesClients::class,
     ];
 
     /**
@@ -45,6 +46,8 @@ class Kernel extends ConsoleKernel
             $this->execute($schedule, 'work');
             // Suggestions IA à l'affectation d'un ticket, en arrière-plan pour ne pas retarder la relève des mails.
             $schedule->command('ia:suggestions')->everyMinute()->withoutOverlapping(10)->runInBackground();
+            // Relances des clients et alertes de crédit temps, aux heures de bureau ; chaque heure, pour rattraper un passage manqué.
+            $schedule->command('suivi:clients')->timezone('Europe/Paris')->hourlyAt(10)->weekdays()->between('9:00', '18:00')->withoutOverlapping(30)->runInBackground();
             if ($this->getCurrentQueue() != 'sync') {
                 $schedule->command('queue:listen '.$this->getCurrentQueue().' --sleep 60')->everyMinute();
             }

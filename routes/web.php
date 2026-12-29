@@ -88,6 +88,11 @@ Route::middleware('web')->group(function () {
         Route::post('assistant-ia/tester', [\App\Http\Controllers\Admin\helpdesk\AssistantIaController::class, 'tester'])->name('assistant-ia.tester');
         Route::get('assistant-ia/modeles/{code}', [\App\Http\Controllers\Admin\helpdesk\AssistantIaController::class, 'modeles'])->name('assistant-ia.modeles');
 
+        // Relances des clients et alertes de crédit temps
+        Route::get('suivi-clients', [\App\Http\Controllers\Admin\helpdesk\SuiviClientsController::class, 'reglages'])->name('suivi-clients');
+        Route::post('suivi-clients', [\App\Http\Controllers\Admin\helpdesk\SuiviClientsController::class, 'enregistrer'])->name('suivi-clients.enregistrer');
+        Route::post('suivi-clients/essayer', [\App\Http\Controllers\Admin\helpdesk\SuiviClientsController::class, 'essayer'])->middleware('throttle:5,1')->name('suivi-clients.essayer');
+
         //Notification marking
 
         Route::get('notifications-list/delete', [Common\NotificationController::class, 'deleteAll'])->name('notification.delete.all');
@@ -407,6 +412,7 @@ Route::middleware('web')->group(function () {
         Route::get('temps/client/{id}', [Agent\helpdesk\TempsController::class, 'client'])->name('temps.client');
         Route::post('temps/client/{id}', [Agent\helpdesk\TempsController::class, 'crediter'])->name('temps.crediter');
         Route::post('temps/client/{id}/supprimer/{credit}', [Agent\helpdesk\TempsController::class, 'supprimerCredit'])->name('temps.credit.supprimer');
+        Route::post('relance/ticket/{id}', [\App\Http\Controllers\Admin\helpdesk\SuiviClientsController::class, 'arreter'])->middleware('role.agent')->name('relance.ticket');
         Route::get('report', [Agent\helpdesk\ReportController::class, 'index'])->name('report.index'); /* To show dashboard pages */
 
         // default route to get the data for the first time
@@ -536,6 +542,7 @@ Route::middleware('web')->group(function () {
         Route::get('client-profile', [Client\helpdesk\GuestController::class, 'getProfile'])->name('client.profile'); /*  User profile get  */
         Route::post('select/all', [Agent\helpdesk\TicketController::class, 'select_all'])->name('select_all');
 
+        Route::get('mon-credit-temps', [Client\helpdesk\CreditTempsController::class, 'index'])->name('client.credit'); /* Crédit temps vu par le client */
         Route::get('mytickets', [Client\helpdesk\GuestController::class, 'getMyticket'])->name('ticket2');
         Route::get('myticket/{id}', [Client\helpdesk\GuestController::class, 'thread'])->name('ticket'); /* Get my tickets */
         Route::patch('client-profile-edit', [Client\helpdesk\GuestController::class, 'postProfile']); /* User Profile Post */

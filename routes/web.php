@@ -393,6 +393,13 @@ Route::middleware('web')->group(function () {
         // route for graphical reporting
         Route::get('report/departements', [Agent\helpdesk\ReportController::class, 'departements'])->name('report.departements'); /* Statistiques par département */
         Route::get('report/agents', [Agent\helpdesk\ReportController::class, 'agents'])->name('report.agents'); /* Statistiques par agent */
+        /* Temps passé et crédit temps */
+        Route::get('report/temps', [Agent\helpdesk\TempsController::class, 'rapport'])->name('report.temps');
+        Route::post('temps/ticket/{id}', [Agent\helpdesk\TempsController::class, 'enregistrer'])->name('temps.enregistrer');
+        Route::post('temps/ticket/{id}/supprimer/{ligne}', [Agent\helpdesk\TempsController::class, 'supprimer'])->name('temps.supprimer');
+        Route::get('temps/client/{id}', [Agent\helpdesk\TempsController::class, 'client'])->name('temps.client');
+        Route::post('temps/client/{id}', [Agent\helpdesk\TempsController::class, 'crediter'])->name('temps.crediter');
+        Route::post('temps/client/{id}/supprimer/{credit}', [Agent\helpdesk\TempsController::class, 'supprimerCredit'])->name('temps.credit.supprimer');
         Route::get('report', [Agent\helpdesk\ReportController::class, 'index'])->name('report.index'); /* To show dashboard pages */
 
         // default route to get the data for the first time

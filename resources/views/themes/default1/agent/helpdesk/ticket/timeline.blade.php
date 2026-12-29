@@ -670,6 +670,8 @@ if ($thread->title != "") {
             </div>
         </div>
 
+            @include('themes.default1.agent.helpdesk.temps.ticket')
+
             <!-- ticket  conversations -->
             <?php
             $conversations = App\Model\helpdesk\Ticket\Ticket_Thread::where('ticket_id', '=', $tickets->id)->orderBy('id', 'DESC')->simplePaginate(10);

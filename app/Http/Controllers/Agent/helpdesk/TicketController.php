@@ -2374,6 +2374,7 @@ class TicketController extends Controller
                 ->update(['ticket_id' => $p_id]);
             Tickets::where('id', '=', $value)
                 ->update(['status' => 3]);
+            \App\Services\TempsPasse::fusionner($value, $p_id);
             //event has $p_id and $value
             event('ticket.merge', [['parent' => $p_id, 'child' => $value]]);
             if (!empty(Input::get('reason'))) {

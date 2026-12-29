@@ -110,6 +110,11 @@ class="nav-link active"
                     @endif
                 </ul>
 
+                <?php $tp_solde = App\Services\TempsPasse::solde($orgs->id); ?>
+                <a href="{{ route('temps.client', $orgs->id) }}" class="btn btn-{{ $tp_solde === null ? 'default' : App\Services\TempsPasse::couleur($tp_solde) }} btn-block">
+                    <i class="fas fa-stopwatch"></i> {{ $tp_solde === null ? 'Crédit temps' : 'Crédit temps : '.App\Services\TempsPasse::duree($tp_solde) }}
+                </a>
+
                 <button data-toggle="modal" data-target="#assign_head" id="button_select" class="btn btn-primary btn-block">
                     <i class="fas fa-plus"> </i> {!! Lang::get('lang.select_organization_manager') !!}
                 </button>

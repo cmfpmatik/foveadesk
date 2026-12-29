@@ -1,15 +1,6 @@
 @extends('themes.default1.agent.layout.agent')
 @section('sidebar')
-<li class="nav-header">{!! Lang::get('lang.Report') !!}</li>
-<li class="nav-item">
-    <a href="{{ route('report.index') }}" class="nav-link"><i class="fas fa-chart-area"></i> <p>{!! Lang::get('lang.help_topic') !!}</p></a>
-</li>
-<li class="nav-item">
-    <a href="{{ route('report.agents') }}" class="nav-link {{ $par == 'agent' ? 'active' : '' }}"><i class="fas fa-user-clock"></i> <p>Statistiques par agent</p></a>
-</li>
-<li class="nav-item">
-    <a href="{{ route('report.departements') }}" class="nav-link {{ $par == 'departement' ? 'active' : '' }}"><i class="fas fa-building"></i> <p>Statistiques par département</p></a>
-</li>
+@include('themes.default1.agent.helpdesk.report.menu')
 @stop
 @section('Report')
 class="nav-link active"
